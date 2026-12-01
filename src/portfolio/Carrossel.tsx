@@ -2,7 +2,8 @@
 
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
-import type { Imagem } from './conteudo';
+import type { Idioma, Imagem } from './conteudo';
+import { UI } from './textos/ui';
 
 const n2 = (i: number) => String(i + 1).padStart(2, '0');
 
@@ -33,7 +34,8 @@ const suave = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 
  * não trocarem todas juntas. Só a capa carrega junto com a página; as outras telas chegam quando o
  * carrossel se aproxima da tela.
  */
-export function Carrossel({ imagens, nome }: { imagens: Imagem[]; nome: string }) {
+export function Carrossel({ imagens, nome, idioma = 'pt' }: { imagens: Imagem[]; nome: string; idioma?: Idioma }) {
+  const t = UI[idioma];
   const raiz = useRef<HTMLDivElement>(null);
   const trilho = useRef<HTMLDivElement>(null);
   const [atual, setAtual] = useState(0);
@@ -148,7 +150,7 @@ export function Carrossel({ imagens, nome }: { imagens: Imagem[]; nome: string }
       className="carrossel"
       role="region"
       aria-roledescription="carrossel"
-      aria-label={`Telas de ${nome}`}
+      aria-label={t.telasDe(nome)}
       onPointerEnter={(e) => { if (e.pointerType === 'mouse') sobOMouse.current = true; }}
       onPointerLeave={() => { sobOMouse.current = false; }}
     >
@@ -168,7 +170,7 @@ export function Carrossel({ imagens, nome }: { imagens: Imagem[]; nome: string }
               className="slide"
               aria-hidden={copia || undefined}
               aria-roledescription={copia ? undefined : 'slide'}
-              aria-label={copia ? undefined : `${i + 1} de ${total}`}
+              aria-label={copia ? undefined : t.deTotal(i + 1, total)}
             >
               <Image src={img.src} alt={copia ? '' : img.alt} fill sizes="(min-width: 981px) 45vw, 100vw" />
             </figure>
@@ -177,13 +179,13 @@ export function Carrossel({ imagens, nome }: { imagens: Imagem[]; nome: string }
       </div>
       {total > 1 && (
         <>
-          <button type="button" className="seta anterior chanfro" aria-label="Tela anterior" onClick={() => ir(posicao() - 1)}>←</button>
-          <button type="button" className="seta proxima chanfro" aria-label="Próxima tela" onClick={() => ir(posicao() + 1)}>→</button>
+          <button type="button" className="seta anterior chanfro" aria-label={t.telaAnterior} onClick={() => ir(posicao() - 1)}>←</button>
+          <button type="button" className="seta proxima chanfro" aria-label={t.proximaTela} onClick={() => ir(posicao() + 1)}>→</button>
           <div className="rodape-carrossel mono">
             <span className="legenda">{imagens[atual]?.legenda}</span>
             <span className="pontos">
               {imagens.map((img, i) => (
-                <button key={img.src} type="button" aria-label={`Ir para a tela ${i + 1}`} aria-current={i === atual} onClick={() => ir(i)} />
+                <button key={img.src} type="button" aria-label={t.irParaTela(i + 1)} aria-current={i === atual} onClick={() => ir(i)} />
               ))}
             </span>
             <span className="contador">{n2(atual)} / {String(total).padStart(2, '0')}</span>

@@ -21,21 +21,21 @@ const cormorant = Cormorant_Garamond({
 });
 
 const DESCRICAO =
-  'Software Engineer e Technical Product Manager em Brasília. Projetos, experiência e uma jornada interativa em 3D.';
+  'Engenheiro de Software e Produto em Brasília. Três produtos no ar, feitos do banco de dados à tela.';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://guilhermetrent.com.br'),
-  title: { default: 'Guilherme Trent · Software Engineer', template: '%s · Guilherme Trent' },
+  title: { default: 'Guilherme Trent · Engenheiro de Software e Produto', template: '%s · Guilherme Trent' },
   description: DESCRICAO,
   authors: [{ name: 'Guilherme Trent' }],
   openGraph: {
     type: 'website',
     locale: 'pt_BR',
     siteName: 'Guilherme Trent',
-    title: 'Guilherme Trent · Software Engineer',
+    title: 'Guilherme Trent · Engenheiro de Software e Produto',
     description: DESCRICAO,
   },
-  twitter: { card: 'summary_large_image', title: 'Guilherme Trent · Software Engineer', description: DESCRICAO },
+  twitter: { card: 'summary_large_image', title: 'Guilherme Trent · Engenheiro de Software e Produto', description: DESCRICAO },
 };
 
 export const viewport: Viewport = {
