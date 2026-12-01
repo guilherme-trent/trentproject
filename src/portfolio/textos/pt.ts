@@ -10,13 +10,13 @@ export const PT: Conteudo = {
       'Engenheiro de Software e Produto em Brasília. Três produtos no ar, feitos do banco de dados à tela: MEI Place, o registro oficial do Gamifica e SUNVOID.',
   },
   aba: 'Software // Produto',
-  cabecalho: { casos: 'Casos', outros: 'Outros projetos', experiencia: 'Experiência', contato: 'Contato', estado: 'Aberto a propostas', trocarIdioma: 'Read in English' },
+  cabecalho: { casos: 'Projetos', outros: 'Mais projetos', experiencia: 'Experiência', contato: 'Contato', estado: 'Aberto a propostas', trocarIdioma: 'Read in English' },
   topo: {
     local: 'Brasília, DF · remoto, híbrido ou presencial',
     cargo: 'Engenheiro de Software e Produto',
     prova: 'Três produtos no ar, feitos do banco de dados à tela.',
     provaForte: 'Um deles virou o registro oficial de um projeto de educação pública do DF.',
-    verCasos: 'Ver os casos',
+    verCasos: 'Ver os projetos',
     curriculo: 'Ver currículo',
     ficha: {
       titulo: 'Ficha técnica',
@@ -30,32 +30,32 @@ export const PT: Conteudo = {
     },
   },
   secoes: {
-    casos: { titulo: 'Casos', lado: '3 produtos em uso real' },
-    outros: { titulo: 'Outros projetos', lado: 'Experimentos e trabalho sob sigilo' },
+    casos: { titulo: 'Projetos', lado: '3 produtos em uso real' },
+    outros: { titulo: 'Mais projetos', lado: 'Experimentos e trabalho sob sigilo' },
     experiencia: { titulo: 'Experiência', lado: 'Desde 2020' },
     formacao: 'Formação',
     ferramentas: 'Ferramentas',
   },
-  rotulosCaso: { caso: 'Caso', problema: 'Problema', decisoes: 'Decisões', provas: 'Provas', papel: 'Meu papel', lerCompleto: 'Ler o caso completo' },
+  rotulosCaso: { caso: 'Projeto', destaques: 'Destaques', provas: 'Números', papel: 'Meu papel', conhecer: 'Conhecer o projeto' },
   casos: [
     {
       id: 'mei-place',
       nome: 'MEI Place',
       status: ['No ar', 'meiplace.com.br', 'Web e Android'],
-      problema:
-        'O MEI cuida sozinho de DAS, limite anual e declaração, quase sempre sem contador, e se vira entre o portal do governo, planilha e WhatsApp. Um limite estourado ou um DAS esquecido vira multa.',
-      decisoes: [
-        { titulo: 'Os dados vivem no aparelho; a nuvem é a cópia.', texto: 'O app grava local e sincroniza em segundo plano.', resultado: 'Funciona sem internet, e nada espera a rede.' },
-        { titulo: 'Dois aparelhos, nenhum registro perdido.', texto: 'Junção em três vias contra a última versão que os dois conheciam: entra o que cada lado mudou de verdade.', resultado: 'Nada que alguém registrou some.' },
-        { titulo: 'Assinatura pela Google Play, conferida no servidor.', texto: 'Cada compra é validada com a conta de serviço do Google antes de liberar.', resultado: 'Nada se libera só porque o app pediu.' },
+      ideia: 'O app que acompanha o negócio do MEI e conversa com ele.',
+      resumo: 'Para o microempreendedor que cuida de tudo sozinho, quase sempre sem contador: vendas, DAS, limite do ano e a ficha da empresa num só lugar, no celular e no computador.',
+      destaques: [
+        { titulo: 'O app conversa com a pessoa.', texto: 'Conforme ela registra vendas e contas, o Início traz uma mensagem por vez, na ordem do que mais importa: um DAS vencendo, um cliente devendo, o limite do ano chegando perto, um cliente que sumiu. Quando o assunto se resolve, a mensagem sai sozinha.' },
+        { titulo: 'Aprende com o ritmo do negócio.', texto: 'Na assinatura completa, o Rumo ao teto prevê o ano juntando o que já foi vendido, o que já está combinado e o ritmo dos últimos meses, e entrega tudo como bilhetes de uma secretária, com as ações prontas para confirmar.' },
+        { titulo: 'Fica de olho na Receita.', texto: 'Com o CNPJ, o app busca sozinho a ficha da empresa e avisa se ela ficar inapta, for baixada ou deixar de ser MEI.' },
       ],
       provas: [
         { num: '242', rotulo: 'testes automatizados' },
         { num: '17', rotulo: 'capítulos do guia do MEI' },
         { num: '471', rotulo: 'ocupações mapeadas' },
-        { num: '1', rotulo: 'código para web e Android' },
+        { num: '2', rotulo: 'plataformas: web e Android' },
       ],
-      papel: 'Tudo: produto, design, código, publicação na Google Play e suporte.',
+      papel: 'Idealizei, desenhei e desenvolvi do zero.',
       stack: 'React Native (Expo) · TypeScript · Hono · Neon / PostgreSQL · Better Auth · Vercel',
       imagem: { src: '/portfolio/cotton.webp', alt: 'O Início do MEI Place no computador: faturado no ano, uso do limite, próximas datas e atalhos (dados fictícios)', legenda: 'Início' },
       galeria: [
@@ -67,37 +67,17 @@ export const PT: Conteudo = {
       celularAoVivo: { endereco: 'https://meiplace.com.br/painel?demo', nota: 'o app de verdade, com um negócio fictício' },
       links: [
         { rotulo: 'Usar o app', href: 'https://meiplace.com.br' },
-        { rotulo: 'Ver o projeto', href: 'https://github.com/guilherme-trent/mei-place' },
+        { rotulo: 'Vitrine no GitHub', href: 'https://github.com/guilherme-trent/mei-place' },
       ],
-      completo: {
-        contexto: [
-          'A maior parte dos MEIs não tem contador. Cuida sozinha do DAS de todo mês, do limite de faturamento do ano e da declaração anual, com a informação espalhada entre o portal do governo, planilhas e conversas no WhatsApp.',
-          'O MEI Place junta tudo num lugar: um guia do MEI em 17 capítulos, vendas com Pix, recibo e contrato, DAS e limite do ano sob controle, e a ficha da empresa consultada na Receita, que avisa se o CNPJ ficar inapto. É gratuito; a assinatura soma agenda, estoque, orçamentos e planejamento.',
+      pagina: {
+        ideia: [
+          'A maior parte dos MEIs não tem contador e cuida sozinha do DAS de todo mês, do limite de faturamento do ano e da declaração anual. O MEI Place nasceu para ser o lugar onde o negócio inteiro mora, e para acompanhar a pessoa em vez de esperar que ela lembre de tudo.',
+          'É gratuito, com uma assinatura que soma agenda, estoque, orçamentos, documentos, página profissional, planejamento e o Rumo ao teto.',
         ],
-        arquitetura: {
-          blocos: [
-            { titulo: 'Aparelho', linhas: ['Android ou navegador', 'dados gravados no próprio aparelho', 'funciona sem internet'] },
-            { seta: 'sincroniza', titulo: 'API', linhas: ['Hono numa função da Vercel', 'login com Better Auth', 'confere cada assinatura'], escuro: true },
-            { seta: 'grava', titulo: 'Neon · PostgreSQL', linhas: ['a cópia na nuvem, por conta', 'consultas para os relatórios'] },
-          ],
-          nota: 'As compras feitas na Google Play chegam à API, que confere cada uma com a conta de serviço do Google antes de liberar a assinatura.',
-        },
-        escolhas: [
-          { titulo: 'Local primeiro', porque: 'o MEI registra a venda na hora, no balcão ou na rua, com ou sem sinal. O app responde na hora e sincroniza depois.' },
-          { titulo: 'Um código para Android e web', porque: 'a mesma regra de negócio no celular e no computador: o que muda no cálculo do DAS muda nos dois de uma vez.' },
-          { titulo: 'PostgreSQL', porque: 'os relatórios do mês e do ano pedem consultas de verdade sobre o histórico do negócio.' },
-          { titulo: 'Assinatura pela Google Play', porque: 'cobrança, renovação e cancelamento pelo canal que a pessoa já usa e em que já confia.' },
-        ],
-        confianca: [
-          { titulo: 'Nenhum registro perdido.', texto: 'Quando dois aparelhos mudam os dados ao mesmo tempo, a junção em três vias guarda o que cada um fez. O que alguém registrou não some.' },
-          { titulo: 'Nada se libera sem conferência.', texto: 'Cada assinatura é validada no servidor, com a conta de serviço do Google, antes de liberar qualquer ferramenta.' },
-          { titulo: 'Os dados são da pessoa.', texto: 'Ela pode excluir a conta e tudo o que está nela pelo próprio app, a qualquer momento.' },
-        ],
-        numeros: [
-          { num: '242', rotulo: 'testes em 40 arquivos' },
-          { num: '14', rotulo: 'tipos de registro sincronizados' },
-          { num: '17', rotulo: 'capítulos do guia' },
-          { num: '471', rotulo: 'ocupações mapeadas' },
+        maisDestaques: [
+          { titulo: 'Funciona sem internet.', texto: 'Tudo fica registrado no próprio aparelho e é sincronizado depois, entre o celular e o computador.' },
+          { titulo: 'Venda numa conversa.', texto: 'Uma pergunta por vez, com o recibo se montando no papel enquanto a pessoa responde, e a cobrança por Pix pronta para mandar no WhatsApp.' },
+          { titulo: 'Ensina o caminho.', texto: 'Guia do MEI em 17 capítulos, com as 471 ocupações permitidas, e tutoriais em vídeo de cada ferramenta.' },
         ],
       },
     },
@@ -105,12 +85,12 @@ export const PT: Conteudo = {
       id: 'gamifica',
       nome: 'Gamifica',
       status: ['Em produção', 'Registro oficial do projeto', 'Uso diário'],
-      problema:
-        'O Gamifica leva cursos de tecnologia a escolas públicas do DF, com laboratórios móveis em 7 trilhas. A presença chegava em listas de papel e planilhas, e os números precisavam valer na prestação de contas ao governo, sem expor dados de alunos, muitos deles menores de idade.',
-      decisoes: [
-        { titulo: 'A equipe fotografa a lista; a IA lê.', texto: 'Cada CPF passa pela validação dos dígitos antes de seguir.', resultado: 'Acabou a digitação de lista.' },
-        { titulo: 'Permissão no banco, não na tela.', texto: 'As regras vivem no PostgreSQL (RLS) e valem até para quem chama a API direto.', resultado: 'Dados de menores protegidos, como pede a LGPD.' },
-        { titulo: 'Nada conta sem revisão.', texto: 'O que a equipe envia espera aprovação antes de entrar nos indicadores.', resultado: 'O número da prestação de contas é conferido.' },
+      ideia: 'O sistema que virou o registro oficial de um projeto de educação pública do DF.',
+      resumo: 'Inscrições e presença de milhares de alunos de escolas públicas e laboratórios móveis, com os números que vão para a prestação de contas ao governo.',
+      destaques: [
+        { titulo: 'A lista de papel vira registro com uma foto.', texto: 'A equipe fotografa a lista de presença no fim da aula, a IA lê o nome e o CPF de cada linha, e o sistema confere os dígitos antes de seguir.' },
+        { titulo: 'Indicadores em tempo real.', texto: 'Alunos, atendimentos, o avanço da meta do contrato, o volume por trilha e o mapa de atendimentos por região, atualizados a cada aprovação.' },
+        { titulo: 'Revisão antes de contar.', texto: 'Tudo o que a equipe envia, por foto, planilha ou cadastro, espera a aprovação de um administrador antes de entrar nos números.' },
       ],
       provas: [
         { num: '22 mil+', rotulo: 'atendimentos registrados' },
@@ -118,7 +98,7 @@ export const PT: Conteudo = {
         { num: '7', rotulo: 'trilhas acompanhadas' },
         { num: '53', rotulo: 'testes automatizados' },
       ],
-      papel: 'Criei por iniciativa própria, do banco à interface, e sou o administrador. Virou o sistema oficial do projeto.',
+      papel: 'Criei por iniciativa própria, do banco à interface. Virou o sistema oficial do projeto.',
       stack: 'React · TypeScript · Vite · Supabase / PostgreSQL (RLS) · Vercel · API da Anthropic',
       imagem: { src: '/portfolio/gamifica.webp', alt: 'Visão geral do Dashboard do Gamifica: alunos, atendimentos, volume por trilha e atendimentos por região (dados fictícios)', legenda: 'Visão geral' },
       galeria: [
@@ -134,37 +114,16 @@ export const PT: Conteudo = {
         { src: '/portfolio/gamifica/celular/alunos.webp', alt: 'Lista de alunos no celular, com busca, filtros e trilhas (dados fictícios)', legenda: 'Alunos' },
         { src: '/portfolio/gamifica/celular/aluno.webp', alt: 'Ficha do aluno no celular, com a presença em cada trilha (dados fictícios)', legenda: 'Registrar presença' },
       ],
-      links: [{ rotulo: 'Ver o projeto', href: 'https://github.com/guilherme-trent/dashboard-gamifica' }],
-      completo: {
-        contexto: [
+      links: [{ rotulo: 'Vitrine no GitHub', href: 'https://github.com/guilherme-trent/dashboard-gamifica' }],
+      pagina: {
+        ideia: [
           'O Gamifica Tecnologia em Jogos leva cursos de programação, jogos, design e marketing a escolas públicas do DF, com laboratórios móveis em 7 trilhas, em parceria com a Secretaria de Ciência, Tecnologia e Inovação.',
-          'A operação precisava de um registro único de inscrições e atendimentos, alimentado por listas de presença em papel e planilhas, com números confiáveis para a prestação de contas. Criei a plataforma por iniciativa própria, e ela virou o registro oficial do projeto.',
+          'A presença chegava em listas de papel e planilhas, e os números precisavam valer na prestação de contas. Criei a plataforma por iniciativa própria, e ela virou o registro oficial do projeto, usado pela equipe todos os dias.',
         ],
-        arquitetura: {
-          blocos: [
-            { titulo: 'Equipe no celular', linhas: ['fotografa a lista em papel', 'ou importa a planilha'] },
-            { seta: 'foto', titulo: 'Função na Vercel', linhas: ['chama a IA (Claude Haiku)', 'a chave nunca vai ao navegador'], escuro: true },
-            { seta: 'linhas', titulo: 'Fila de revisão', linhas: ['CPF validado pelos dígitos', 'linhas suspeitas marcadas'] },
-            { seta: 'aprovado', titulo: 'Supabase · PostgreSQL', linhas: ['permissões no banco (RLS)', '3 perfis de acesso'] },
-          ],
-          nota: 'O painel web (React) lê o mesmo banco. A visão pública mostra só totais por região, sem nenhum nome ou CPF.',
-        },
-        escolhas: [
-          { titulo: 'Leitura por foto com IA', porque: 'a presença chega em papel, e fotografar a lista é o que a equipe já faz no fim da aula.' },
-          { titulo: 'Permissões no banco (RLS)', porque: 'são dados de alunos, muitos menores de idade: a regra vale para a tela e para qualquer acesso à API.' },
-          { titulo: 'Fluxo de aprovação', porque: 'os números vão para a prestação de contas ao governo e precisam ser conferidos antes de contar.' },
-          { titulo: 'Filtros no próprio link', porque: 'a equipe compartilha uma lista já filtrada por região, local ou turma, e quem abre vê o mesmo recorte.' },
-        ],
-        confianca: [
-          { titulo: 'CPF conferido pelos dígitos.', texto: 'Toda leitura da IA passa pela validação dos dígitos verificadores; linha suspeita fica marcada para conferência.' },
-          { titulo: 'Dados pessoais ocultos.', texto: 'Só aparecem quando um administrador pede. A visão pública mostra apenas totais por região.' },
-          { titulo: 'A chave da IA nunca vai ao navegador.', texto: 'A leitura das fotos roda numa função no servidor.' },
-        ],
-        numeros: [
-          { num: '22 mil+', rotulo: 'atendimentos' },
-          { num: '10 mil+', rotulo: 'alunos' },
-          { num: '3', rotulo: 'perfis de acesso no banco' },
-          { num: '53', rotulo: 'testes, inclusive do banco' },
+        maisDestaques: [
+          { titulo: 'Listas para compartilhar.', texto: 'Os filtros ficam no próprio link: quem abre vê a mesma lista, já filtrada por região, local ou turma.' },
+          { titulo: 'Uma visão pública.', texto: 'Só com os totais por região, para escolas e parceiros acompanharem, sem nenhum nome ou CPF.' },
+          { titulo: 'Feito para o campo.', texto: 'A equipe registra presença e fotografa listas direto do celular, nas escolas e nos laboratórios.' },
         ],
       },
     },
@@ -172,20 +131,20 @@ export const PT: Conteudo = {
       id: 'sunvoid',
       nome: 'SUNVOID',
       status: ['No ar', 'sunvoid.com.br', 'Site e Discord'],
-      problema:
-        'A comunidade cresceu no Discord, e o que ela mais usa (builds, notícias, cargos e o torneio) precisava de um lugar fixo, ligado ao servidor e mantido por uma equipe com papéis definidos.',
-      decisoes: [
-        { titulo: 'Login só pelo Discord.', texto: 'Quem entra no site já é reconhecido no servidor: cargos, avisos e notícias andam juntos.', resultado: 'Ninguém precisa de senha nova.' },
-        { titulo: 'Pix confirmado por dois caminhos.', texto: 'O aviso assinado do Mercado Pago é conferido e, ao mesmo tempo, a página consulta o pedido.', resultado: 'O cargo de apoiador sai na hora, mesmo se o aviso atrasar.' },
-        { titulo: 'O que se publica é uma foto.', texto: 'A equipe edita no painel, revisa a prévia e só então publica, com histórico de cada alteração.', resultado: 'O site nunca mostra conteúdo pela metade.' },
+      ideia: 'A casa da comunidade brasileira de Zenless Zone Zero, com o site e o Discord funcionando como uma coisa só.',
+      resumo: 'Builds verificadas, tier list, guias, notícias, ofertas e um torneio próprio, para mais de 1.700 membros.',
+      destaques: [
+        { titulo: 'Um bot que ajuda e reconhece quem ajuda.', texto: 'No Discord, um comando mostra a build de quem pede ajuda, direto da vitrine do jogo. Quem ajuda ganha pontos e concorre a Mentor do Clube.' },
+        { titulo: 'Um torneio a cada 14 dias.', texto: 'Inscrição pelo site, ligas montadas pelo custo das equipes para cada um disputar com contas parecidas com a sua, ranking ao vivo e títulos entregues sozinhos no Discord.' },
+        { titulo: 'O site e o servidor conversam.', texto: 'Entrou com o Discord, já é reconhecido: cargos, avisos e notícias andam juntos, e quem apoia por Pix recebe o cargo de apoiador na hora.' },
       ],
       provas: [
         { num: '1.700+', rotulo: 'membros no Discord' },
-        { num: '4', rotulo: 'papéis no painel da equipe' },
         { num: '14 dias', rotulo: 'entre cada edição do torneio' },
-        { num: '5', rotulo: 'critérios abertos em cada nota da tier list' },
+        { num: '4', rotulo: 'papéis no painel da equipe' },
+        { num: '0–100', rotulo: 'nota da tier list com o cálculo aberto' },
       ],
-      papel: 'Criei a comunidade no lançamento do jogo e fiz a plataforma inteira, da identidade visual à integração com o Discord.',
+      papel: 'Criei a comunidade no lançamento do jogo e a plataforma inteira, da identidade visual ao bot.',
       stack: 'Next.js · TypeScript · Neon / PostgreSQL · Drizzle · Better Auth · Cloudflare R2 · Vercel',
       imagem: { src: '/portfolio/sunvoid/noticias.webp', alt: 'Notícias do jogo reunidas num lugar só, e os criadores parceiros numa aba', legenda: 'Notícias' },
       galeria: [
@@ -197,37 +156,17 @@ export const PT: Conteudo = {
       celularAoVivo: { endereco: 'https://sunvoid.com.br/', nota: 'o site no ar' },
       links: [
         { rotulo: 'Ver o site', href: 'https://sunvoid.com.br' },
-        { rotulo: 'Ver o projeto', href: 'https://github.com/guilherme-trent/sunvoid' },
+        { rotulo: 'Vitrine no GitHub', href: 'https://github.com/guilherme-trent/sunvoid' },
       ],
-      completo: {
-        contexto: [
-          'SUNVOID é a comunidade brasileira de Zenless Zone Zero. Nasceu como servidor no Discord, no lançamento do jogo, e virou plataforma: o site e o servidor funcionam como uma coisa só.',
-          'A plataforma nova junta o site e o servidor: builds verificadas, tier list com o cálculo aberto, guias, notícias, ofertas, um torneio a cada 14 dias e apoio com Pix, com um painel para a equipe com papéis, revisão e histórico de cada alteração.',
+      pagina: {
+        ideia: [
+          'SUNVOID é a comunidade brasileira de Zenless Zone Zero. Nasceu como servidor no Discord, no lançamento do jogo, e virou plataforma.',
+          'A ideia é que tudo o que a comunidade faz no Discord, como pedir ajuda, disputar o torneio e apoiar, continue no site, e que o que acontece no site volte sozinho para o Discord.',
         ],
-        arquitetura: {
-          blocos: [
-            { titulo: 'Discord', linhas: ['login de todo mundo', 'bot próprio e webhooks', 'cargos e notícias'] },
-            { seta: 'login e eventos', titulo: 'Next.js na Vercel', linhas: ['site e painel da equipe', 'região de São Paulo'], escuro: true },
-            { seta: 'dados', titulo: 'Neon · Cloudflare R2', linhas: ['PostgreSQL com Drizzle', 'imagens no R2'] },
-          ],
-          nota: 'Pix pelo Mercado Pago: o aviso de pagamento chega assinado e é conferido; o cargo de apoiador volta para o Discord.',
-        },
-        escolhas: [
-          { titulo: 'Login só pelo Discord', porque: 'a comunidade já vive lá: ninguém cria conta nova, e cargos e permissões andam juntos.' },
-          { titulo: 'Site em São Paulo, imagens no R2', porque: 'perto de quem usa: as páginas saem da região de São Paulo e as imagens, de uma rede global.' },
-          { titulo: 'Tier list com o cálculo aberto', porque: 'cada nota de 0 a 100 mostra de onde veio, e a conversa passa a ser sobre critérios, não opinião.' },
-          { titulo: 'Conteúdo oficial por botão', porque: 'retratos, vozes e ícones vêm das fontes oficiais, já no tamanho certo.' },
-        ],
-        confianca: [
-          { titulo: 'Pagamento conferido.', texto: 'O aviso do Mercado Pago chega assinado e é verificado antes de valer.' },
-          { titulo: 'Papéis e histórico.', texto: 'Comunidade, editor, revisor e administrador, cada um com o que pode fazer; toda alteração fica registrada com quem fez e quando.' },
-          { titulo: 'Nenhuma senha guardada.', texto: 'O login é pelo Discord, e o site não guarda a senha de ninguém.' },
-        ],
-        numeros: [
-          { num: '1.700+', rotulo: 'membros no Discord' },
-          { num: '4', rotulo: 'papéis com histórico de alterações' },
-          { num: '2', rotulo: 'caminhos de confirmação do Pix' },
-          { num: '14 dias', rotulo: 'entre cada edição do torneio' },
+        maisDestaques: [
+          { titulo: 'O perfil do jogador.', texto: 'Pelo UID do jogo, a vitrine de agentes vira uma imagem pronta para compartilhar, ao lado da ficha da pessoa na comunidade: chegada, selos, ajudas dadas e o histórico no torneio.' },
+          { titulo: 'Ofertas que chegam sozinhas.', texto: 'Jogos grátis e promoções grandes entram no site automaticamente, e quem quiser recebe um resumo semanal por e-mail.' },
+          { titulo: 'Tier list com o cálculo aberto.', texto: 'Cada nota de 0 a 100 mostra de onde veio. A equipe ajusta no painel, vê a prévia ao vivo e só então publica.' },
         ],
       },
     },
@@ -235,7 +174,7 @@ export const PT: Conteudo = {
   outros: [
     {
       id: 'forja', nome: 'Forja',
-      texto: 'Minha plataforma de estudos: repetição espaçada, código rodando no navegador e simulados de entrevista com IA, com teto mensal de gasto.',
+      texto: 'Minha plataforma de estudos: simulados de entrevista em que a IA faz o papel do entrevistador, repetição espaçada e código rodando no navegador.',
       stack: 'Next.js · Supabase · Pyodide · API da Anthropic',
       imagem: { src: '/portfolio/forja/licao.webp', alt: 'Uma lição da Forja sobre Context e hooks no React' },
       estado: 'Uso pessoal · código privado', links: [],
@@ -319,10 +258,6 @@ export const PT: Conteudo = {
   ],
   contato: { titulo: 'Contato', baixar: 'Baixar currículo (PDF)' },
   rodape: { direitos: 'Todos os direitos reservados', experiencia: 'A experiência 3D', motor: 'roda no Regente, o meu motor próprio.' },
-  paginaCaso: {
-    voltar: 'Casos', indice: 'Neste caso', contexto: 'Contexto', arquitetura: 'Arquitetura', escolhas: 'Decisões de arquitetura',
-    confianca: 'Segurança e confiabilidade', numeros: 'Números',
-    outros: 'Outros casos',
-  },
+  paginaCaso: { voltar: 'Projetos', indice: 'Nesta página', ideia: 'A ideia', destaques: 'O que ele faz', numeros: 'Números', outros: 'Outros projetos em destaque' },
   curriculo: { pdf: '/curriculo-guilherme-trent.pdf', folhas: ['/portfolio/curriculo-1.webp', '/portfolio/curriculo-2.webp'] },
 };

@@ -28,7 +28,7 @@ export const metadadosInicio = (idioma: Idioma) => {
 export function metadadosCaso(idioma: Idioma, id: string) {
   const caso = acharCaso(idioma, id);
   if (!caso) return {};
-  return montar(idioma, `${caso.nome} · Guilherme Trent`, caso.problema, (i) => rotaCaso(i, id));
+  return montar(idioma, `${caso.nome} · Guilherme Trent`, caso.ideia, (i) => rotaCaso(i, id));
 }
 
 export const acharCaso = (idioma: Idioma, id: string): Caso | undefined => CONTEUDO[idioma].casos.find((c) => c.id === id);

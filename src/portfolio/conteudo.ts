@@ -3,15 +3,15 @@
  * textos/pt.ts e textos/en.ts; os componentes só desenham.
  * Fonte de verdade dos fatos: ~/Documentos/trent-engine/perfil/ (fatos.md e as vitrines do GitHub).
  *
- * Formato de cada caso (desde 01/12/2026): problema → decisões com resultado → provas → meu papel. É o que
- * o recrutador e o tech lead querem saber; o benefício para o usuário final fica no site do produto.
+ * Cada projeto em destaque é contado para o recrutador (01/12/2026): a ideia, o que o produto faz de mais
+ * marcante e os números. Sem bastidor (erros, custos, limites) e sem detalhe técnico, que fica para a entrevista.
  */
 
 export type Idioma = 'pt' | 'en';
 
 /** Endereço da página inicial e de cada caso em cada idioma: o português fica na raiz, o inglês em /en. */
 export const rotaInicio = (idioma: Idioma) => (idioma === 'pt' ? '/' : '/en');
-export const rotaCaso = (idioma: Idioma, id: string) => (idioma === 'pt' ? `/casos/${id}` : `/en/cases/${id}`);
+export const rotaCaso = (idioma: Idioma, id: string) => (idioma === 'pt' ? `/projetos/${id}` : `/en/projects/${id}`);
 
 export const PESSOA = {
   nome: 'Guilherme Trent',
@@ -38,14 +38,27 @@ export interface Numero {
   rotulo: string;
 }
 
+export interface Destaque {
+  titulo: string;
+  texto: string;
+}
+
+/**
+ * Um projeto em destaque, contado para o recrutador: a ideia, o que o produto faz de mais marcante (em
+ * linguagem de produto, não de bastidor) e os números de uso. Detalhe técnico fica para a entrevista.
+ */
 export interface Caso {
-  /** Também é o endereço da página do caso (/casos/<id>). */
+  /** Também é o endereço da página do projeto (/projetos/<id>). */
   id: 'mei-place' | 'gamifica' | 'sunvoid';
   nome: string;
   /** A linha de estado: o primeiro item ganha o LED verde. */
   status: string[];
-  problema: string;
-  decisoes: { titulo: string; texto: string; resultado: string }[];
+  /** A ideia em uma frase. */
+  ideia: string;
+  /** Para quem é e o que reúne, em uma ou duas frases. */
+  resumo: string;
+  /** Os três destaques da página inicial. */
+  destaques: Destaque[];
   provas: Numero[];
   papel: string;
   stack: string;
@@ -57,16 +70,8 @@ export interface Caso {
   /** O app de verdade dentro do aparelho (iframe), no lugar das telas. */
   celularAoVivo?: { endereco: string; nota: string };
   links: Link[];
-  /** A página do caso completo. */
-  completo: {
-    contexto: string[];
-    arquitetura: { blocos: { titulo: string; linhas: string[]; seta?: string; escuro?: boolean }[]; nota: string };
-    /** Cada decisão de arquitetura com o porquê, pensado a partir de quem usa. */
-    escolhas: { titulo: string; porque: string }[];
-    /** O que faz o produto ser confiável (segurança, dados, pagamento). */
-    confianca: { titulo: string; texto: string }[];
-    numeros: Numero[];
-  };
+  /** A página do projeto: a ideia contada com mais calma e os destaques que não couberam na inicial. */
+  pagina: { ideia: string[]; maisDestaques: Destaque[] };
 }
 
 export interface Outro {
@@ -104,7 +109,7 @@ export interface Conteudo {
     formacao: string;
     ferramentas: string;
   };
-  rotulosCaso: { caso: string; problema: string; decisoes: string; provas: string; papel: string; lerCompleto: string };
+  rotulosCaso: { caso: string; destaques: string; provas: string; papel: string; conhecer: string };
   casos: Caso[];
   outros: Outro[];
   experiencia: { cargo: string; onde: string; quando: string; atual: boolean; itens: string[] }[];
@@ -113,16 +118,8 @@ export interface Conteudo {
   ferramentas: string[];
   contato: { titulo: string; baixar: string };
   rodape: { direitos: string; experiencia: string; motor: string };
-  paginaCaso: {
-    voltar: string;
-    indice: string;
-    contexto: string;
-    arquitetura: string;
-    escolhas: string;
-    confianca: string;
-    numeros: string;
-    outros: string;
-  };
+  paginaCaso: { voltar: string; indice: string; ideia: string; destaques: string; numeros: string; outros: string };
+
   /** O currículo deste idioma: o PDF e as folhas em imagem da prévia. */
   curriculo: { pdf: string; folhas: [string, string] };
 }

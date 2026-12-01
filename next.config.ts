@@ -14,6 +14,13 @@ const nextConfig: NextConfig = {
    * arquivos já são WebP no tamanho certo (o maior tem ~270 KB), então o otimizador quase não economizava.
    */
   images: { unoptimized: true },
+  /** Os projetos em destaque moraram em /casos e /en/cases por algumas horas (01/12/2026): os links antigos seguem valendo. */
+  async redirects() {
+    return [
+      { source: '/casos/:id', destination: '/projetos/:id', permanent: true },
+      { source: '/en/cases/:id', destination: '/en/projects/:id', permanent: true },
+    ];
+  },
 };
 
 export default nextConfig;

@@ -1,23 +1,19 @@
 import Link from 'next/link';
 import { Carrossel } from './Carrossel';
 import { rotaCaso, rotaInicio, type Caso, type Idioma } from './conteudo';
-import { Moldura, Numeros, Status, n2 } from './Portfolio';
+import { Destaques, Moldura, Numeros, Status, n2 } from './Portfolio';
 import { CONTEUDO } from './textos';
 
 /**
- * A camada 3 do portfólio: o caso completo, para o tech lead que quer entender antes da entrevista.
- * Contexto, arquitetura em blocos, as decisões com o porquê, o que garante a confiança e os números.
- * Nada de bastidor (custo, incidente, limite de plano): o caso apresenta um produto em que dá para confiar.
+ * A página de um projeto em destaque: a ideia contada com calma, tudo o que o produto faz de mais marcante
+ * e os números. É a vitrine do projeto para o recrutador; o detalhe técnico fica para a entrevista.
  */
 export function PaginaCaso({ idioma, caso }: { idioma: Idioma; caso: Caso }) {
   const c = CONTEUDO[idioma];
   const p = c.paginaCaso;
-  const k = caso.completo;
   const secoes = [
-    { id: 'contexto', titulo: p.contexto },
-    { id: 'arquitetura', titulo: p.arquitetura },
-    { id: 'escolhas', titulo: p.escolhas },
-    { id: 'confianca', titulo: p.confianca },
+    { id: 'ideia', titulo: p.ideia },
+    { id: 'destaques', titulo: p.destaques },
     { id: 'numeros', titulo: p.numeros },
   ];
   const outros = c.casos.filter((x) => x.id !== caso.id);
@@ -33,7 +29,8 @@ export function PaginaCaso({ idioma, caso }: { idioma: Idioma; caso: Caso }) {
           <div>
             <h1 className="condensada">{caso.nome}</h1>
             <Status itens={caso.status} />
-            <p className="pc-problema">{caso.problema}</p>
+            <p className="ideia">{caso.ideia}</p>
+            <p className="pc-problema">{caso.resumo}</p>
             <p className="stack mono">{caso.stack}</p>
             <div className="caso-links">
               {caso.links.map((l) => (
@@ -53,51 +50,20 @@ export function PaginaCaso({ idioma, caso }: { idioma: Idioma; caso: Caso }) {
           </nav>
 
           <div className="pc-texto">
-            <section aria-labelledby="contexto">
+            <section aria-labelledby="ideia">
               {titulo(0)}
-              {k.contexto.map((t) => <p key={t}>{t}</p>)}
+              {caso.pagina.ideia.map((t) => <p key={t}>{t}</p>)}
+              <p className="papel"><span className="mono">{c.rotulosCaso.papel}</span><span>{caso.papel}</span></p>
             </section>
 
-            <section aria-labelledby="arquitetura">
+            <section aria-labelledby="destaques">
               {titulo(1)}
-              <ol className="fluxo">
-                {k.arquitetura.blocos.map((b) => (
-                  <li key={b.titulo} className={b.escuro ? 'escuro' : undefined}>
-                    {b.seta && <span className="fluxo-seta mono" aria-hidden="true"><i />{b.seta}</span>}
-                    <div className="fluxo-bloco">
-                      <b>{b.titulo}</b>
-                      {b.linhas.map((l) => <span key={l}>{l}</span>)}
-                    </div>
-                  </li>
-                ))}
-              </ol>
-              <p className="fluxo-nota"><span className="q" />{k.arquitetura.nota}</p>
-            </section>
-
-            <section aria-labelledby="escolhas">
-              {titulo(2)}
-              <dl className="escolhas">
-                {k.escolhas.map((e) => (
-                  <div key={e.titulo}>
-                    <dt>{e.titulo}</dt>
-                    <dd>{e.porque}</dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-
-            <section aria-labelledby="confianca">
-              {titulo(3)}
-              <dl className="confianca chanfro">
-                {k.confianca.map((x) => (
-                  <div key={x.titulo}><dt>{x.titulo}</dt><dd>{x.texto}</dd></div>
-                ))}
-              </dl>
+              <Destaques itens={[...caso.destaques, ...caso.pagina.maisDestaques]} />
             </section>
 
             <section aria-labelledby="numeros">
-              {titulo(4)}
-              <Numeros itens={k.numeros} />
+              {titulo(2)}
+              <Numeros itens={caso.provas} />
             </section>
           </div>
         </div>
@@ -108,7 +74,7 @@ export function PaginaCaso({ idioma, caso }: { idioma: Idioma; caso: Caso }) {
             {outros.map((o) => (
               <Link key={o.id} href={rotaCaso(idioma, o.id)} className="pc-outro">
                 <span className="condensada">{o.nome}</span>
-                <span className="mono">{o.status.join(' · ')}</span>
+                <span>{o.ideia}</span>
                 <span className="seta mono" aria-hidden="true">→</span>
               </Link>
             ))}

@@ -12,13 +12,13 @@ export const viewport: Viewport = {
 export const dynamicParams = false;
 export const generateStaticParams = idsDosCasos;
 
-export async function generateMetadata({ params }: PageProps<'/en/cases/[id]'>) {
+export async function generateMetadata({ params }: PageProps<'/en/projects/[id]'>) {
   const { id } = await params;
   return metadadosCaso('en', id);
 }
 
-/** A página do caso completo, em inglês. */
-export default async function CasoEn({ params }: PageProps<'/en/cases/[id]'>) {
+/** A página do projeto, em inglês. */
+export default async function CasoEn({ params }: PageProps<'/en/projects/[id]'>) {
   const { id } = await params;
   const caso = acharCaso('en', id);
   if (!caso) notFound();

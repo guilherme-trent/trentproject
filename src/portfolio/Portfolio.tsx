@@ -4,7 +4,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Animacoes } from './Animacoes';
 import { Carrossel } from './Carrossel';
 import { VerNoCelular } from './VerNoCelular';
-import { PESSOA, rotaCaso, rotaInicio, type Caso, type Conteudo, type Idioma, type Link as LinkDoProjeto, type Outro } from './conteudo';
+import { PESSOA, rotaCaso, rotaInicio, type Caso, type Conteudo, type Destaque, type Idioma, type Link as LinkDoProjeto, type Outro } from './conteudo';
 import { CONTEUDO } from './textos';
 import { Coordenadas } from './Coordenadas';
 import { FaviconVivo } from './FaviconVivo';
@@ -19,8 +19,10 @@ import './portfolio.css';
  *
  * A navegação tem três camadas, cada uma para uma pessoa:
  *  1. o topo (5 segundos, RH): nome, um título e a prova em números na etiqueta;
- *  2. os 3 casos (1 minuto, RH e tech lead): problema → decisões → provas → meu papel;
- *  3. a página de cada caso (5 minutos, tech lead): arquitetura, escolhas, o que deu errado (PaginaCaso).
+ *  2. os 3 projetos em destaque (1 minuto): a ideia, o que o produto faz de mais marcante e os números;
+ *  3. a página de cada projeto (PaginaCaso): a ideia contada com calma e todos os destaques.
+ * Para o recrutador, não para o usuário: o que impressiona, em linguagem de produto. Sem bastidor (erros,
+ * custos, limites) e sem detalhe técnico, que fica para a entrevista.
  * O resto (experimentos, trabalho sob sigilo) vira uma lista curta.
  */
 export function Portfolio({ idioma }: { idioma: Idioma }) {
@@ -153,7 +155,7 @@ function Casos({ c }: { c: Conteudo }) {
   );
 }
 
-/** Um caso: as telas de um lado (presas ao rolar) e, do outro, problema → decisões → provas → papel. */
+/** Um projeto em destaque: as telas de um lado (presas ao rolar) e, do outro, a ideia, os destaques e os números. */
 function CasoBloco({ c, caso, indice }: { c: Conteudo; caso: Caso; indice: number }) {
   const r = c.rotulosCaso;
   return (
@@ -169,26 +171,33 @@ function CasoBloco({ c, caso, indice }: { c: Conteudo; caso: Caso; indice: numbe
         <p className="caso-num mono"><span className="q" />{r.caso} {n2(indice)}</p>
         <h3 id={`caso-${caso.id}`} className="condensada">{caso.nome}</h3>
         <Status itens={caso.status} />
-        <div className="bloco"><p className="rot mono">{r.problema}</p><p>{caso.problema}</p></div>
+        <p className="ideia">{caso.ideia}</p>
+        <p className="resumo">{caso.resumo}</p>
         <div className="bloco">
-          <p className="rot mono">{r.decisoes}</p>
-          <ol className="decisoes">
-            {caso.decisoes.map((d, j) => (
-              <li key={d.titulo}>
-                <span className="mono">{n2(j)}</span>
-                <span><b>{d.titulo}</b> {d.texto} <em>{d.resultado}</em></span>
-              </li>
-            ))}
-          </ol>
+          <p className="rot mono">{r.destaques}</p>
+          <Destaques itens={caso.destaques} />
         </div>
         <div className="bloco"><p className="rot mono">{r.provas}</p><Numeros itens={caso.provas} /></div>
         <p className="papel"><span className="mono">{r.papel}</span><span>{caso.papel}</span></p>
         <div className="caso-links">
-          <Link className="botao chanfro mono" href={rotaCaso(c.idioma, caso.id)}>{r.lerCompleto} <span className="seta" aria-hidden="true">→</span></Link>
+          <Link className="botao chanfro mono" href={rotaCaso(c.idioma, caso.id)}>{r.conhecer} <span className="seta" aria-hidden="true">→</span></Link>
           {caso.links.map((l) => <LinkExterno key={l.href} link={l} className="botao vazado mono" />)}
         </div>
       </div>
     </article>
+  );
+}
+
+export function Destaques({ itens, inicio = 0 }: { itens: Destaque[]; inicio?: number }) {
+  return (
+    <ol className="destaques">
+      {itens.map((d, j) => (
+        <li key={d.titulo}>
+          <span className="mono">{n2(inicio + j)}</span>
+          <span><b>{d.titulo}</b> {d.texto}</span>
+        </li>
+      ))}
+    </ol>
   );
 }
 
