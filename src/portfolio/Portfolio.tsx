@@ -194,7 +194,7 @@ export function Destaques({ itens, inicio = 0 }: { itens: Destaque[]; inicio?: n
       {itens.map((d, j) => (
         <li key={d.titulo}>
           <span className="mono">{n2(inicio + j)}</span>
-          <span><b>{d.titulo}</b> {d.texto}</span>
+          <span><b>{d.titulo}</b> <span className="d-texto">{d.texto}</span></span>
         </li>
       ))}
     </ol>

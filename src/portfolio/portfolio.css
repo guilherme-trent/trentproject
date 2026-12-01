@@ -396,6 +396,10 @@ html.rolou .inicio .cabecalho { border-bottom-color: var(--fio); background: rgb
 @media (min-width: 981px) and (max-height: 820px) {
   .inicio .sombra { scale: 0.9; } /* mais que isso e as notas da ficha passam do piso de 12 px */
 }
+/* notebook com o Windows em 125% (981–1279 px): o cargo fica numa linha só, sem empurrar os botões para fora da tela */
+@media (min-width: 981px) and (max-width: 1279px) {
+  .inicio .cargo-faixa { white-space: nowrap; font-size: clamp(20px, 2vw, 34px); }
+}
 /* cabeçalho em telas médias: o estado sai antes de os links quebrarem a linha */
 @media (max-width: 1100px) {
   .inicio .estado { display: none; }
@@ -430,6 +434,9 @@ html.rolou .inicio .cabecalho { border-bottom-color: var(--fio); background: rgb
 }
 @media (max-width: 680px) {
   .inicio {
+    /* No celular a inicial é o resumo: cada projeto mostra os títulos dos destaques e os números;
+       o texto completo, o papel e as tecnologias ficam na página do projeto ("Conhecer o projeto"). */
+    .caso .destaques .d-texto, .caso .papel, .caso-fotos .stack { display: none; }
     .aba, .cabecalho-links, .estado, .regua-topo, .coordenadas { display: none; }
     .miolo { margin-right: 0; }
     .etiqueta { width: 100%; }
@@ -447,6 +454,9 @@ html.rolou .inicio .cabecalho { border-bottom-color: var(--fio); background: rgb
     .item { grid-template-columns: minmax(0, 1fr); gap: 12px; }
     .item-fim { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 18px; text-align: left; }
     .contato { padding-top: 96px; }
+    .contato .links { gap: 0; }
+    .contato .links a { padding-block: 13px; } /* alvo de toque de 44 px */
+    .contato .email { padding-block: 11px 9px; }
     .cordao-contato { left: calc(var(--margem) + 28px); height: 124px; }
     .contato-etiqueta .corpo { padding: 30px 22px; }
     .exp ol { padding-left: 24px; }
