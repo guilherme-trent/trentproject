@@ -114,8 +114,8 @@ export const EN: Conteudo = {
       id: 'gamifica',
       nome: 'Gamifica',
       status: ['In production', 'Official program record', 'Used daily'],
-      ideia: 'The system that became the official record of a public education program in Brasília.',
-      resumo: 'Enrollment and attendance for thousands of students in public schools and mobile labs, with the numbers that go into reports to the government.',
+      ideia: 'The platform that became the official record of a public education program in Brasília.',
+      resumo: 'From enrollment to government reporting: attendance for thousands of students in schools, hubs and mobile labs, recorded in the field by the team and followed live by the coordinators.',
       destaques: [
         { titulo: 'A handwritten list becomes a record with one photo.', texto: 'At the end of class, the team photographs the attendance list, AI reads each row’s name and national ID, the system checks the digits and attendance goes into the approval queue. No more typing.' },
         { titulo: 'From my own initiative to the official system.', texto: 'I built the platform without anyone asking, and it became the program’s official record with the government: 22k+ sessions for 10k+ students, used by the team every day.' },
@@ -145,8 +145,41 @@ export const EN: Conteudo = {
       links: [{ rotulo: 'GitHub showcase', href: 'https://github.com/guilherme-trent/dashboard-gamifica' }],
       pagina: {
         ideia: [
-          'Gamifica brings programming, game development, design and marketing courses to public schools in Brasília, with mobile labs across 7 tracks, in partnership with the Federal District’s Department of Science, Technology and Innovation.',
-          'Attendance arrived on paper lists and spreadsheets, and the numbers had to hold up in government reports. I built the platform on my own initiative, and it became the program’s official record, used by the team every day.',
+          'Gamifica brings programming, game development, design and marketing courses to public schools in Brasília, with mobile labs across 7 tracks, in partnership with the Federal District’s Department of Science, Technology and Innovation. Every class becomes a number the program has to prove to the government.',
+          'That number used to start on paper lists and loose spreadsheets. The platform was designed to be the one place where a session exists: recorded in the field, checked by the coordinators and ready for reporting. I built it on my own initiative, and it became the program’s official record, used every day.',
+        ],
+        blocos: [
+          {
+            titulo: 'Why it is different',
+            tipo: 'destaques',
+            itens: [
+              { titulo: 'A handwritten list becomes a record with one photo.', texto: 'At the end of class, the team photographs the attendance list, AI reads each row’s name and national ID, the system checks the digits and attendance goes into the approval queue. No more typing.' },
+              { titulo: 'From the field to the dashboard, instantly.', texto: 'Attendance recorded at a school shows up for the coordinators right away: students, sessions, progress toward the contract target and a map of sessions per region.' },
+              { titulo: 'Numbers that hold up with the government.', texto: 'Nothing reaches the dashboards without the coordinators’ approval, and whatever is approved comes out as spreadsheets and reports ready for government reporting.' },
+              { titulo: 'From my own initiative to the official system.', texto: 'I built the platform without anyone asking, and it became the program’s official record: 22k+ sessions for 10k+ students.' },
+            ],
+          },
+          {
+            titulo: 'From the classroom to the report',
+            tipo: 'fases',
+            texto: 'Every session goes through the same steps, all in one place.',
+            itens: [
+              { titulo: 'Enrollment', texto: 'Students come in through a form, an imported spreadsheet or the attendance list itself.' },
+              { titulo: 'Class', texto: 'The team marks attendance with one tap or photographs the list at the end of class.' },
+              { titulo: 'Review', texto: 'Coordinators check, fix and approve what came in.' },
+              { titulo: 'Dashboards', texto: 'Targets, tracks and regions updated with every approval.' },
+              { titulo: 'Reporting', texto: 'Spreadsheets and reports ready for the government, plus a public view for schools and partners.' },
+            ],
+          },
+          {
+            titulo: 'Designed for the field and for the coordinators',
+            tipo: 'destaques',
+            itens: [
+              { titulo: 'On the phone, in the field.', texto: 'Instructors and monitors record everything at the school or in the mobile lab, without going back to a computer.' },
+              { titulo: 'On desktop, management.', texto: 'Filters by region, site, class and track that live in the link: coordinators share a ready list, and whoever opens it sees the same slice.' },
+              { titulo: 'A window to the outside.', texto: 'Schools and partners follow the program’s reach through a public view with totals per region only.' },
+            ],
+          },
         ],
       },
     },
@@ -154,8 +187,8 @@ export const EN: Conteudo = {
       id: 'sunvoid',
       nome: 'SUNVOID',
       status: ['Live', 'sunvoid.com.br', 'Site and Discord'],
-      ideia: 'The home of the Brazilian Zenless Zone Zero community, with the site and Discord working as one.',
-      resumo: 'Verified builds, a tier list, guides, news, deals and its own tournament, for more than 1,700 members.',
+      ideia: 'The home of the Brazilian Zenless Zone Zero community, with the site and Discord working as one product.',
+      resumo: 'For Brazilian players, who find most of the game’s guides in English and far from the Discord where they hang out. Used daily: news, builds, help between members and its own tournament, for more than 1,700 people.',
       destaques: [
         { titulo: 'A bot that reads the game.', texto: 'On Discord, one command pulls the build of whoever asks for help straight from the in-game showcase, by UID. Helpers earn points and compete for Club Mentor.' },
         { titulo: 'A tournament that runs itself.', texto: 'Every 14 days: sign-up on the site, leagues balanced by team cost so everyone faces similar accounts, a live leaderboard and titles granted on Discord.' },
@@ -184,8 +217,42 @@ export const EN: Conteudo = {
       ],
       pagina: {
         ideia: [
-          'SUNVOID is the Brazilian community for Zenless Zone Zero. It started as a Discord server at the game’s launch and grew into a platform.',
-          'The idea is that everything the community does on Discord, like asking for help, playing the tournament and supporting, carries over to the site, and that what happens on the site flows back to Discord on its own.',
+          'SUNVOID started as a Discord server at the launch of Zenless Zone Zero and grew into the platform of the game’s Brazilian community. Most guides are in English and far from Discord, which is where players actually talk.',
+          'The idea is to be the place where Brazilian players live the game outside the game: they learn, ask for and give help, compete and support, with the site and Discord working as one product. Whatever happens on one shows up on the other.',
+        ],
+        blocos: [
+          {
+            titulo: 'Why it is different',
+            tipo: 'destaques',
+            itens: [
+              { titulo: 'A bot that reads the game.', texto: 'On Discord, one command pulls the build of whoever asks for help straight from the in-game showcase, by UID. Helpers earn points and compete for Club Mentor.' },
+              { titulo: 'A tournament that runs itself.', texto: 'Every 14 days: sign-up on the site, leagues balanced by team cost so everyone faces similar accounts, a live leaderboard and titles granted on Discord.' },
+              { titulo: 'Player profiles generated from the game.', texto: 'From the UID, the agent showcase becomes an image ready to share, alongside the player’s community record: join date, badges, help given and tournament history.' },
+              { titulo: 'A product that sustains itself.', texto: 'Pix support with the role granted instantly, which levels up with the total contributed, plus game and hardware deals with affiliate links.' },
+            ],
+          },
+          {
+            titulo: 'The member journey',
+            tipo: 'fases',
+            texto: 'From the first day on the server to the top of the leaderboard.',
+            itens: [
+              { titulo: 'Arrive', texto: 'Joins through Discord, is welcomed by the bot and uses the same account on the site, with no new password.' },
+              { titulo: 'Learn', texto: 'Builds verified by the team, a tier list with an open formula, teams and guides, all in Portuguese.' },
+              { titulo: 'Help', texto: 'Asks for help with one command, and helpers earn points toward Club Mentor.' },
+              { titulo: 'Compete', texto: 'The tournament every 14 days, with leagues by team cost and a live leaderboard.' },
+              { titulo: 'Support', texto: 'Pix with the supporter role granted instantly, leveling up with the total contributed.' },
+            ],
+          },
+          {
+            titulo: 'Designed as part of the game',
+            tipo: 'destaques',
+            itens: [
+              { titulo: 'A character-select look.', texto: 'Agent selection has a large portrait, a profile card and a filterable grid, and it can be browsed with the keyboard alone, like in the game.' },
+              { titulo: 'Official content at a click.', texto: 'Portraits, lines, voices and icons come from the game’s official sources, already at the right size.' },
+              { titulo: 'A real editorial team.', texto: 'Community, editor, reviewer and administrator, each with their own role: the team previews before publishing, and everything stays in the history.' },
+              { titulo: 'Its own brand.', texto: 'A visual identity designed for the community, with light and dark themes.' },
+            ],
+          },
         ],
       },
     },
@@ -193,7 +260,7 @@ export const EN: Conteudo = {
   outros: [
     {
       id: 'forja', nome: 'Forja',
-      texto: 'My study platform: mock interviews where AI plays the interviewer, spaced repetition and code running in the browser.',
+      texto: 'A study platform for keeping technical knowledge sharp for years: mock interviews where AI plays the interviewer, spaced repetition that schedules every review and spoken English practice.',
       stack: 'Next.js · Supabase · Pyodide · Anthropic API',
       imagem: { src: '/portfolio/forja/licao.webp', alt: 'A Forja lesson on React Context and hooks' },
       estado: 'Personal use · private code', links: [],
@@ -214,20 +281,20 @@ export const EN: Conteudo = {
     },
     {
       id: 'atomtech', nome: 'Atomtech',
-      texto: 'Product and development of a mobile app with a cloud backend, from zero to final testing.',
+      texto: 'A mobile app with a cloud backend for Atomtech, from zero to final testing: I handle product and development.',
       stack: 'Under a non-disclosure agreement',
       estado: 'Pre-launch', links: [], sigilo: true,
     },
     {
       id: 'vault', nome: 'Vault Project',
-      texto: 'An AI character studio for content creators, with consent and image rights built into the flow.',
+      texto: 'An AI character studio for content creators: the same hyper-realistic character in every video, with consent and image rights built into the flow, so they can publish without fear.',
       stack: 'Node.js · Fastify · PostgreSQL · AWS · Pix',
       imagem: { src: '/portfolio/vault.webp', alt: 'Vault Project new video screen' },
       estado: 'In development', links: [{ rotulo: 'Project', href: 'https://github.com/guilherme-trent/vault-project' }],
     },
     {
       id: 'duelo', nome: 'Duelo AFK',
-      texto: 'A turn-based duel in pure Python, balanced by its own simulator. The game that led me to teach game development.',
+      texto: 'A turn-based duel for two players, in pure Python, with 9 weapons balanced by its own simulator. The game that led me to teach game development.',
       stack: 'Python · Pyodide · JavaScript',
       imagem: { src: '/portfolio/duelo.webp', alt: 'Duelo AFK in the browser' },
       links: [{ rotulo: 'Code', href: 'https://github.com/guilherme-trent/Game-PVP' }],

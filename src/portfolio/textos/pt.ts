@@ -114,8 +114,8 @@ export const PT: Conteudo = {
       id: 'gamifica',
       nome: 'Gamifica',
       status: ['Em produção', 'Registro oficial do projeto', 'Uso diário'],
-      ideia: 'O sistema que virou o registro oficial de um projeto de educação pública do DF.',
-      resumo: 'Inscrições e presença de milhares de alunos de escolas públicas e laboratórios móveis, com os números que vão para a prestação de contas ao governo.',
+      ideia: 'A plataforma que virou o registro oficial de um projeto de educação pública do DF.',
+      resumo: 'Da inscrição à prestação de contas: a presença de milhares de alunos em escolas, polos e laboratórios móveis, registrada em campo pela equipe e acompanhada ao vivo pela coordenação.',
       destaques: [
         { titulo: 'A lista escrita à mão vira registro com uma foto.', texto: 'No fim da aula, a equipe fotografa a lista de presença, a IA lê o nome e o CPF de cada linha, o sistema confere os dígitos e a presença entra na fila de aprovação. Acabou a digitação.' },
         { titulo: 'De iniciativa própria a sistema oficial.', texto: 'Criei a plataforma sem que ninguém pedisse, e ela virou o registro oficial do projeto junto ao governo: 22 mil+ atendimentos de 10 mil+ alunos, usada pela equipe todos os dias.' },
@@ -145,8 +145,41 @@ export const PT: Conteudo = {
       links: [{ rotulo: 'Vitrine no GitHub', href: 'https://github.com/guilherme-trent/dashboard-gamifica' }],
       pagina: {
         ideia: [
-          'O Gamifica Tecnologia em Jogos leva cursos de programação, jogos, design e marketing a escolas públicas do DF, com laboratórios móveis em 7 trilhas, em parceria com a Secretaria de Ciência, Tecnologia e Inovação.',
-          'A presença chegava em listas de papel e planilhas, e os números precisavam valer na prestação de contas. Criei a plataforma por iniciativa própria, e ela virou o registro oficial do projeto, usado pela equipe todos os dias.',
+          'O Gamifica leva cursos de programação, jogos, design e marketing a escolas públicas do DF, com laboratórios móveis em 7 trilhas, em parceria com a Secretaria de Ciência, Tecnologia e Inovação. Cada aula vira um número que o projeto precisa provar ao governo.',
+          'Antes, esse número nascia em listas de papel e planilhas soltas. A plataforma foi pensada para ser o único lugar onde o atendimento existe: registrado em campo, conferido pela coordenação e pronto para a prestação de contas. Criei por iniciativa própria, e ela virou o registro oficial do projeto, usada todos os dias.',
+        ],
+        blocos: [
+          {
+            titulo: 'Por que ela é diferente',
+            tipo: 'destaques',
+            itens: [
+              { titulo: 'A lista escrita à mão vira registro com uma foto.', texto: 'No fim da aula, a equipe fotografa a lista de presença, a IA lê o nome e o CPF de cada linha, o sistema confere os dígitos e a presença entra na fila de aprovação. Acabou a digitação.' },
+              { titulo: 'Do campo ao painel, na hora.', texto: 'A presença registrada na escola aparece para a coordenação no mesmo momento: alunos, atendimentos, o avanço da meta do contrato e o mapa de atendimentos por região.' },
+              { titulo: 'Um número que vale para o governo.', texto: 'Nada entra nos indicadores sem a aprovação da coordenação, e o que é aprovado já sai em planilhas e relatórios prontos para a prestação de contas.' },
+              { titulo: 'De iniciativa própria a sistema oficial.', texto: 'Criei a plataforma sem que ninguém pedisse, e ela virou o registro oficial do projeto: 22 mil+ atendimentos de 10 mil+ alunos.' },
+            ],
+          },
+          {
+            titulo: 'Da sala de aula à prestação de contas',
+            tipo: 'fases',
+            texto: 'Cada atendimento passa pelas mesmas etapas, todas no mesmo lugar.',
+            itens: [
+              { titulo: 'Inscrição', texto: 'O aluno entra por cadastro, por planilha importada ou pela própria lista de presença.' },
+              { titulo: 'Aula', texto: 'A equipe marca a presença com um toque ou fotografa a lista no fim da aula.' },
+              { titulo: 'Revisão', texto: 'A coordenação confere, corrige e aprova o que chegou.' },
+              { titulo: 'Indicadores', texto: 'Metas, trilhas e regiões atualizadas a cada aprovação.' },
+              { titulo: 'Prestação de contas', texto: 'Planilhas e relatórios prontos para o governo, e uma visão pública para escolas e parceiros.' },
+            ],
+          },
+          {
+            titulo: 'Pensada para o campo e para a coordenação',
+            tipo: 'destaques',
+            itens: [
+              { titulo: 'No celular, em campo.', texto: 'Instrutores e monitores registram tudo na escola ou no laboratório móvel, sem precisar voltar para o computador.' },
+              { titulo: 'No computador, a gestão.', texto: 'Filtros por região, local, turma e trilha que ficam no próprio link: a coordenação manda uma lista pronta, e quem abre vê o mesmo recorte.' },
+              { titulo: 'Uma vitrine para fora.', texto: 'Escolas e parceiros acompanham o alcance do projeto por uma visão pública, só com os totais por região.' },
+            ],
+          },
         ],
       },
     },
@@ -154,8 +187,8 @@ export const PT: Conteudo = {
       id: 'sunvoid',
       nome: 'SUNVOID',
       status: ['No ar', 'sunvoid.com.br', 'Site e Discord'],
-      ideia: 'A casa da comunidade brasileira de Zenless Zone Zero, com o site e o Discord funcionando como uma coisa só.',
-      resumo: 'Builds verificadas, tier list, guias, notícias, ofertas e um torneio próprio, para mais de 1.700 membros.',
+      ideia: 'A casa da comunidade brasileira de Zenless Zone Zero, com o site e o Discord funcionando como um produto só.',
+      resumo: 'Para o jogador brasileiro, que encontra a maior parte dos guias do jogo em inglês e longe do Discord onde conversa. Uso diário: notícias, builds, ajuda entre membros e um torneio próprio, para mais de 1.700 pessoas.',
       destaques: [
         { titulo: 'Um bot que lê o jogo.', texto: 'No Discord, um comando puxa a build de quem pede ajuda direto da vitrine do jogo, pelo UID. Quem ajuda ganha pontos e concorre a Mentor do Clube.' },
         { titulo: 'Um torneio que se organiza sozinho.', texto: 'A cada 14 dias: inscrição pelo site, ligas montadas pelo custo das equipes, para cada um enfrentar contas parecidas, ranking ao vivo e títulos entregues no Discord.' },
@@ -184,8 +217,42 @@ export const PT: Conteudo = {
       ],
       pagina: {
         ideia: [
-          'SUNVOID é a comunidade brasileira de Zenless Zone Zero. Nasceu como servidor no Discord, no lançamento do jogo, e virou plataforma.',
-          'A ideia é que tudo o que a comunidade faz no Discord, como pedir ajuda, disputar o torneio e apoiar, continue no site, e que o que acontece no site volte sozinho para o Discord.',
+          'SUNVOID nasceu como servidor no Discord, no lançamento de Zenless Zone Zero, e virou a plataforma da comunidade brasileira do jogo. A maior parte dos guias está em inglês e longe do Discord, que é onde os jogadores conversam.',
+          'A ideia é ser o lugar onde o jogador brasileiro vive o jogo fora do jogo: aprende, pede e dá ajuda, compete e apoia, com o site e o Discord funcionando como um produto só. O que acontece em um aparece no outro.',
+        ],
+        blocos: [
+          {
+            titulo: 'Por que ele é diferente',
+            tipo: 'destaques',
+            itens: [
+              { titulo: 'Um bot que lê o jogo.', texto: 'No Discord, um comando puxa a build de quem pede ajuda direto da vitrine do jogo, pelo UID. Quem ajuda ganha pontos e concorre a Mentor do Clube.' },
+              { titulo: 'Um torneio que se organiza sozinho.', texto: 'A cada 14 dias: inscrição pelo site, ligas montadas pelo custo das equipes, para cada um enfrentar contas parecidas, ranking ao vivo e títulos entregues no Discord.' },
+              { titulo: 'O perfil do jogador, gerado a partir do jogo.', texto: 'Pelo UID, a vitrine de agentes vira uma imagem pronta para compartilhar, junto com a ficha da pessoa na comunidade: chegada, selos, ajudas dadas e o histórico no torneio.' },
+              { titulo: 'Um produto que se sustenta.', texto: 'Apoio por Pix com o cargo entregue na hora, que sobe conforme o valor acumulado, e ofertas de jogos e hardware com links de afiliado.' },
+            ],
+          },
+          {
+            titulo: 'A jornada do membro',
+            tipo: 'fases',
+            texto: 'Do primeiro dia no servidor ao topo do ranking.',
+            itens: [
+              { titulo: 'Chega', texto: 'Entra pelo Discord, é recebido pelo bot e usa a mesma conta no site, sem senha nova.' },
+              { titulo: 'Aprende', texto: 'Builds verificadas pela equipe, tier list com o cálculo aberto, times e guias, tudo em português.' },
+              { titulo: 'Ajuda', texto: 'Pede ajuda com um comando, e quem ajuda ganha pontos rumo a Mentor do Clube.' },
+              { titulo: 'Compete', texto: 'O torneio a cada 14 dias, com ligas pelo custo das equipes e ranking ao vivo.' },
+              { titulo: 'Apoia', texto: 'Pix com o cargo de apoiador na hora, que sobe conforme o valor acumulado.' },
+            ],
+          },
+          {
+            titulo: 'Pensado como parte do jogo',
+            tipo: 'destaques',
+            itens: [
+              { titulo: 'Visual de seleção de personagem.', texto: 'A escolha de agentes tem retrato grande, ficha e grade com filtros, e dá para navegar só pelo teclado, como no jogo.' },
+              { titulo: 'Conteúdo oficial com um clique.', texto: 'Retratos, falas, vozes e ícones vêm das fontes oficiais do jogo, já no tamanho certo.' },
+              { titulo: 'Uma redação de verdade.', texto: 'Comunidade, editor, revisor e administrador, cada um com o seu papel: a equipe vê a prévia antes de publicar, e tudo fica no histórico.' },
+              { titulo: 'Uma marca própria.', texto: 'Identidade visual desenhada para a comunidade, com tema claro e escuro.' },
+            ],
+          },
         ],
       },
     },
@@ -193,7 +260,7 @@ export const PT: Conteudo = {
   outros: [
     {
       id: 'forja', nome: 'Forja',
-      texto: 'Minha plataforma de estudos: simulados de entrevista em que a IA faz o papel do entrevistador, repetição espaçada e código rodando no navegador.',
+      texto: 'Plataforma de estudos para quem precisa manter o conhecimento técnico afiado por anos: simulados de entrevista com a IA no papel do entrevistador, repetição espaçada que agenda cada revisão e treino de inglês falado.',
       stack: 'Next.js · Supabase · Pyodide · API da Anthropic',
       imagem: { src: '/portfolio/forja/licao.webp', alt: 'Uma lição da Forja sobre Context e hooks no React' },
       estado: 'Uso pessoal · código privado', links: [],
@@ -214,20 +281,20 @@ export const PT: Conteudo = {
     },
     {
       id: 'atomtech', nome: 'Atomtech',
-      texto: 'Produto e desenvolvimento de um app mobile com backend em nuvem, do zero aos testes finais.',
+      texto: 'App mobile com backend em nuvem para a Atomtech, do zero aos testes finais: cuido do produto e do desenvolvimento.',
       stack: 'Sob acordo de confidencialidade',
       estado: 'Pré-lançamento', links: [], sigilo: true,
     },
     {
       id: 'vault', nome: 'Vault Project',
-      texto: 'Estúdio de personagens com IA para criadores de conteúdo, com consentimento e direito de imagem embutidos no fluxo.',
+      texto: 'Estúdio de personagens com IA para criadores de conteúdo: o mesmo personagem hiper-realista em todos os vídeos, com consentimento e direito de imagem no próprio fluxo, para publicar sem medo.',
       stack: 'Node.js · Fastify · PostgreSQL · AWS · Pix',
       imagem: { src: '/portfolio/vault.webp', alt: 'Tela de novo vídeo do Vault Project' },
       estado: 'Em desenvolvimento', links: [{ rotulo: 'Projeto', href: 'https://github.com/guilherme-trent/vault-project' }],
     },
     {
       id: 'duelo', nome: 'Duelo AFK',
-      texto: 'Duelo por turnos em Python puro, equilibrado por um simulador próprio. Foi o jogo que me levou a dar aulas de desenvolvimento de jogos.',
+      texto: 'Duelo por turnos para dois jogadores, em Python puro, com 9 armas equilibradas por um simulador próprio. Foi o jogo que me levou a dar aulas de desenvolvimento de jogos.',
       stack: 'Python · Pyodide · JavaScript',
       imagem: { src: '/portfolio/duelo.webp', alt: 'O Duelo AFK no navegador' },
       links: [{ rotulo: 'Código', href: 'https://github.com/guilherme-trent/Game-PVP' }],
