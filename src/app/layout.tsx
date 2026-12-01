@@ -46,6 +46,8 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+const SCRIPT_ESCALA = `(function(){var d=document.documentElement;function f(){var w=innerWidth;d.style.setProperty("--z",w>=1200?String(w/1920):"1")}f();addEventListener("resize",f)})()`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -55,6 +57,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       // piscarem) e depois ao rolar ("rolou"). A diferença com o HTML do servidor é intencional.
       suppressHydrationWarning
     >
+      <head>
+        {/* Desktop igual ao monitor de 1920 (ver portfolio.css): de 1200 px para cima, o portfólio em escala. */}
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_ESCALA }} />
+      </head>
       {/* A rolagem é liberada aqui; a experiência 3D trava a dela no próprio layout (app/experiencia/layout.tsx). */}
       <body className="min-h-full bg-black text-white">{children}</body>
     </html>
