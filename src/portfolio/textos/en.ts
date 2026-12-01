@@ -83,16 +83,16 @@ export const EN: Conteudo = {
           nota: 'Google Play purchases reach the API, which checks each one with a Google service account before unlocking the subscription.',
         },
         escolhas: [
-          { titulo: 'Local-first', ganho: 'an instant app that does not depend on the network.', custo: 'merging what two devices changed at the same time.' },
-          { titulo: 'Expo for Android and web', ganho: 'one codebase and one set of business rules.', custo: 'the desktop screens are designed separately.' },
-          { titulo: 'Neon instead of Firebase', ganho: 'real SQL for the reports.', custo: 'writing and maintaining the API.' },
-          { titulo: 'Subscriptions only through the store', ganho: 'Google handles billing and refunds.', custo: 'the store fee and the review queue.' },
+          { titulo: 'Local-first', porque: 'micro-entrepreneurs log a sale on the spot, at the counter or on the street, with or without signal. The app answers instantly and syncs later.' },
+          { titulo: 'One codebase for Android and web', porque: 'the same business rules on phone and desktop: a change to the tax calculation lands on both at once.' },
+          { titulo: 'PostgreSQL', porque: 'monthly and yearly reports need real queries over the business history.' },
+          { titulo: 'Google Play subscriptions', porque: 'billing, renewal and cancellation through a channel people already use and trust.' },
         ],
-        incidente: {
-          sintoma: 'The monthly report came out as zero whenever the "with invoice" fields were left empty.',
-          causa: 'An empty field became NaN, and the formatter displayed NaN as R$ 0.00, so the error was invisible.',
-          correcao: 'Empty now explicitly means zero, and the case became an automated test.',
-        },
+        confianca: [
+          { titulo: 'No lost records.', texto: 'When two devices change data at the same time, the three-way merge keeps what each one did. Nothing anyone recorded disappears.' },
+          { titulo: 'Nothing unlocks unverified.', texto: 'Every subscription is validated on the server, with a Google service account, before any tool unlocks.' },
+          { titulo: 'People own their data.', texto: 'They can delete their account and everything in it from the app, at any time.' },
+        ],
         numeros: [
           { num: '242', rotulo: 'tests in 40 files' },
           { num: '14', rotulo: 'record types synced' },
@@ -150,16 +150,16 @@ export const EN: Conteudo = {
           nota: 'The web dashboard (React) reads the same database. The public view shows only totals per region, with no names or IDs.',
         },
         escolhas: [
-          { titulo: 'AI with verification', ganho: 'no more typing lists.', custo: 'every read goes through human review.' },
-          { titulo: 'Permissions in the database (RLS)', ganho: 'one rule for both the UI and the API.', custo: 'every new query needs its own policy and test.' },
-          { titulo: 'Approval flow', ganho: 'team mistakes never reach the numbers.', custo: 'the administrator becomes a step in the process.' },
-          { titulo: 'Supabase free tier', ganho: 'database, auth and API ready, at no cost.', custo: 'it pauses when idle: a scheduled job keeps it awake.' },
+          { titulo: 'AI reading from photos', porque: 'attendance arrives on paper, and photographing the list is what the team already does at the end of class.' },
+          { titulo: 'Permissions in the database (RLS)', porque: 'this is student data, much of it from minors: the rule applies to the UI and to any API access.' },
+          { titulo: 'Approval flow', porque: 'the numbers go into government reports and must be checked before they count.' },
+          { titulo: 'Filters in the link', porque: 'the team shares a list already filtered by region, site or class, and whoever opens it sees the same slice.' },
         ],
-        incidente: {
-          sintoma: 'In photo reads, a row’s CPF sometimes showed up on the row below.',
-          causa: 'On handwritten lists, the AI loses the alignment between a row’s name and its CPF.',
-          correcao: 'Checksum validation catches most swaps; the rest are flagged for review, and nothing goes in without approval.',
-        },
+        confianca: [
+          { titulo: 'IDs checked by their digits.', texto: 'Every AI read goes through checksum validation; suspicious rows are flagged for review.' },
+          { titulo: 'Personal data hidden.', texto: 'It only shows when an administrator asks. The public view shows only totals per region.' },
+          { titulo: 'The AI key never reaches the browser.', texto: 'Photo reading runs in a server function.' },
+        ],
         numeros: [
           { num: '22k+', rotulo: 'sessions' },
           { num: '10k+', rotulo: 'students' },
@@ -173,17 +173,17 @@ export const EN: Conteudo = {
       nome: 'SUNVOID',
       status: ['Live', 'sunvoid.com.br', 'Site and Discord'],
       problema:
-        'SUNVOID started as a Discord server and got a site that was just a build tool. The team edited everything straight in the database console, with no admin panel, review or history, and news, roles and announcements lived apart from the site.',
+        'The community grew on Discord, and what it uses most (builds, news, roles and the tournament) needed a permanent home, connected to the server and run by a team with clear roles.',
       decisoes: [
         { titulo: 'Discord-only sign-in.', texto: 'Whoever signs in on the site is already known on the server: roles, announcements and news move together.', resultado: 'Nobody needs a new password.' },
         { titulo: 'Pix payments confirmed two ways.', texto: 'The signed Mercado Pago notification is verified while the page also polls the order.', resultado: 'The supporter role lands instantly, even if the notification is late.' },
-        { titulo: 'Cost measured route by route.', texto: 'A CPU breakdown per route and cuts to the scheduled jobs.', resultado: 'The whole platform runs on free tiers.' },
+        { titulo: 'What gets published is a snapshot.', texto: 'The team edits in the staff panel, reviews the preview and only then publishes, with a history of every change.', resultado: 'The site never shows half-finished content.' },
       ],
       provas: [
         { num: '1,700+', rotulo: 'Discord members' },
         { num: '4', rotulo: 'roles in the staff panel' },
         { num: '14 days', rotulo: 'between tournament editions' },
-        { num: '$0', rotulo: 'monthly server cost' },
+        { num: '5', rotulo: 'open criteria behind every tier list score' },
       ],
       papel: 'I founded the community at the game’s launch and built the whole platform, from the visual identity to the Discord integration.',
       stack: 'Next.js · TypeScript · Neon / PostgreSQL · Drizzle · Better Auth · Cloudflare R2 · Vercel',
@@ -201,7 +201,7 @@ export const EN: Conteudo = {
       ],
       completo: {
         contexto: [
-          'SUNVOID is the Brazilian community for Zenless Zone Zero. It started as a Discord server at the game’s launch, and the old site was just a build tool, edited straight in the database console.',
+          'SUNVOID is the Brazilian community for Zenless Zone Zero. It started as a Discord server at the game’s launch and grew into a platform: the site and the server work as one.',
           'The new platform joins site and server: verified builds, a tier list with an open scoring formula, guides, news, deals, a tournament every 14 days and Pix donations, plus a staff panel with roles, review and a history of every change.',
         ],
         arquitetura: {
@@ -213,21 +213,21 @@ export const EN: Conteudo = {
           nota: 'Pix through Mercado Pago: the payment notification arrives signed and is verified; the supporter role goes back to Discord.',
         },
         escolhas: [
-          { titulo: 'Discord-only sign-in', ganho: 'roles, support and permissions move together.', custo: 'people without Discord are left out.' },
-          { titulo: 'What gets published is a snapshot', ganho: 'the team edits freely and previews first.', custo: 'two versions of every piece of content to keep.' },
-          { titulo: 'Everything on free tiers', ganho: 'no server cost.', custo: 'every scheduled job has to fit a CPU limit.' },
-          { titulo: 'Official content at a click', ganho: 'portraits, voices and icons at the right size.', custo: 'depending on the official sources’ format.' },
+          { titulo: 'Discord-only sign-in', porque: 'the community already lives there: nobody creates a new account, and roles and permissions move together.' },
+          { titulo: 'Site in São Paulo, images on R2', porque: 'close to the people who use it: pages are served from the São Paulo region and images from a global network.' },
+          { titulo: 'A tier list with an open formula', porque: 'every 0–100 score shows where it came from, so the debate is about criteria, not opinion.' },
+          { titulo: 'Official content at a click', porque: 'portraits, voices and icons come from official sources, already at the right size.' },
         ],
-        incidente: {
-          sintoma: 'Vercel warning: the account hit 75% of the free CPU limit. Going over would pause every project, MEI Place included.',
-          causa: 'Per-route breakdown: almost half the CPU went to jobs scheduled every 10 minutes, which spent CPU even with nothing to do.',
-          correcao: 'Minimum intervals and early exits on scheduled routes, caching for the bot’s responses, and daily monitoring until the 30-day window rolled over.',
-        },
+        confianca: [
+          { titulo: 'Verified payments.', texto: 'The Mercado Pago notification arrives signed and is verified before it counts.' },
+          { titulo: 'Roles and history.', texto: 'Community, editor, reviewer and administrator, each with their own permissions; every change is logged with who made it and when.' },
+          { titulo: 'No stored passwords.', texto: 'Sign-in is through Discord, and the site keeps nobody’s password.' },
+        ],
         numeros: [
           { num: '1,700+', rotulo: 'Discord members' },
           { num: '4', rotulo: 'roles with change history' },
           { num: '2', rotulo: 'Pix confirmation paths' },
-          { num: '$0', rotulo: 'monthly server cost' },
+          { num: '14 days', rotulo: 'between tournament editions' },
         ],
       },
     },
@@ -320,8 +320,8 @@ export const EN: Conteudo = {
   contato: { titulo: 'Contact', baixar: 'Download résumé (PDF)' },
   rodape: { direitos: 'All rights reserved', experiencia: 'The 3D experience', motor: 'runs on Regente, my own engine.' },
   paginaCaso: {
-    voltar: 'Case studies', indice: 'In this case', contexto: 'Context', arquitetura: 'Architecture', escolhas: 'Trade-offs',
-    errado: 'What went wrong', numeros: 'Numbers', ganho: 'Gain', custo: 'Cost', sintoma: 'Symptom', causa: 'Cause', correcao: 'Fix',
+    voltar: 'Case studies', indice: 'In this case', contexto: 'Context', arquitetura: 'Architecture', escolhas: 'Architecture decisions',
+    confianca: 'Security and reliability', numeros: 'Numbers',
     outros: 'Other case studies',
   },
   curriculo: { pdf: '/resume-guilherme-trent.pdf', folhas: ['/portfolio/resume-1.webp', '/portfolio/resume-2.webp'] },

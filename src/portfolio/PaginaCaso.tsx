@@ -6,7 +6,8 @@ import { CONTEUDO } from './textos';
 
 /**
  * A camada 3 do portfólio: o caso completo, para o tech lead que quer entender antes da entrevista.
- * Contexto, arquitetura em blocos, as escolhas com o que cada uma custou, um problema real e os números.
+ * Contexto, arquitetura em blocos, as decisões com o porquê, o que garante a confiança e os números.
+ * Nada de bastidor (custo, incidente, limite de plano): o caso apresenta um produto em que dá para confiar.
  */
 export function PaginaCaso({ idioma, caso }: { idioma: Idioma; caso: Caso }) {
   const c = CONTEUDO[idioma];
@@ -16,7 +17,7 @@ export function PaginaCaso({ idioma, caso }: { idioma: Idioma; caso: Caso }) {
     { id: 'contexto', titulo: p.contexto },
     { id: 'arquitetura', titulo: p.arquitetura },
     { id: 'escolhas', titulo: p.escolhas },
-    { id: 'errado', titulo: p.errado },
+    { id: 'confianca', titulo: p.confianca },
     { id: 'numeros', titulo: p.numeros },
   ];
   const outros = c.casos.filter((x) => x.id !== caso.id);
@@ -79,19 +80,18 @@ export function PaginaCaso({ idioma, caso }: { idioma: Idioma; caso: Caso }) {
                 {k.escolhas.map((e) => (
                   <div key={e.titulo}>
                     <dt>{e.titulo}</dt>
-                    <dd><span className="mono">{p.ganho}</span>{e.ganho}</dd>
-                    <dd><span className="mono">{p.custo}</span>{e.custo}</dd>
+                    <dd>{e.porque}</dd>
                   </div>
                 ))}
               </dl>
             </section>
 
-            <section aria-labelledby="errado">
+            <section aria-labelledby="confianca">
               {titulo(3)}
-              <dl className="incidente chanfro">
-                <div><dt className="mono">{p.sintoma}</dt><dd>{k.incidente.sintoma}</dd></div>
-                <div><dt className="mono">{p.causa}</dt><dd>{k.incidente.causa}</dd></div>
-                <div><dt className="mono">{p.correcao}</dt><dd>{k.incidente.correcao}</dd></div>
+              <dl className="confianca chanfro">
+                {k.confianca.map((x) => (
+                  <div key={x.titulo}><dt>{x.titulo}</dt><dd>{x.texto}</dd></div>
+                ))}
               </dl>
             </section>
 

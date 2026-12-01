@@ -83,16 +83,16 @@ export const PT: Conteudo = {
           nota: 'As compras feitas na Google Play chegam à API, que confere cada uma com a conta de serviço do Google antes de liberar a assinatura.',
         },
         escolhas: [
-          { titulo: 'Local primeiro', ganho: 'app instantâneo e sem depender de internet.', custo: 'juntar o que dois aparelhos mudaram ao mesmo tempo.' },
-          { titulo: 'Expo para Android e web', ganho: 'um código e uma regra de negócio só.', custo: 'as telas do computador são desenhadas à parte.' },
-          { titulo: 'Neon em vez de Firebase', ganho: 'SQL de verdade para relatórios.', custo: 'escrever e manter a API.' },
-          { titulo: 'Assinatura só pela loja', ganho: 'o Google cuida de cobrança e reembolso.', custo: 'a taxa da loja e a fila de aprovação.' },
+          { titulo: 'Local primeiro', porque: 'o MEI registra a venda na hora, no balcão ou na rua, com ou sem sinal. O app responde na hora e sincroniza depois.' },
+          { titulo: 'Um código para Android e web', porque: 'a mesma regra de negócio no celular e no computador: o que muda no cálculo do DAS muda nos dois de uma vez.' },
+          { titulo: 'PostgreSQL', porque: 'os relatórios do mês e do ano pedem consultas de verdade sobre o histórico do negócio.' },
+          { titulo: 'Assinatura pela Google Play', porque: 'cobrança, renovação e cancelamento pelo canal que a pessoa já usa e em que já confia.' },
         ],
-        incidente: {
-          sintoma: 'O relatório mensal saía zerado quando os campos "com nota fiscal" ficavam vazios.',
-          causa: 'Campo vazio virava NaN, e a formatação mostrava NaN como R$ 0,00: o erro ficava invisível.',
-          correcao: 'Vazio passou a valer zero de forma explícita, e o caso virou teste automatizado.',
-        },
+        confianca: [
+          { titulo: 'Nenhum registro perdido.', texto: 'Quando dois aparelhos mudam os dados ao mesmo tempo, a junção em três vias guarda o que cada um fez. O que alguém registrou não some.' },
+          { titulo: 'Nada se libera sem conferência.', texto: 'Cada assinatura é validada no servidor, com a conta de serviço do Google, antes de liberar qualquer ferramenta.' },
+          { titulo: 'Os dados são da pessoa.', texto: 'Ela pode excluir a conta e tudo o que está nela pelo próprio app, a qualquer momento.' },
+        ],
         numeros: [
           { num: '242', rotulo: 'testes em 40 arquivos' },
           { num: '14', rotulo: 'tipos de registro sincronizados' },
@@ -150,16 +150,16 @@ export const PT: Conteudo = {
           nota: 'O painel web (React) lê o mesmo banco. A visão pública mostra só totais por região, sem nenhum nome ou CPF.',
         },
         escolhas: [
-          { titulo: 'IA com conferência', ganho: 'acabou a digitação das listas.', custo: 'toda leitura passa por revisão humana.' },
-          { titulo: 'Permissão no banco (RLS)', ganho: 'uma regra só para a tela e para a API.', custo: 'cada consulta nova pede política e teste próprios.' },
-          { titulo: 'Fluxo de aprovação', ganho: 'erro da equipe não contamina os números.', custo: 'o administrador vira uma etapa do processo.' },
-          { titulo: 'Supabase no plano grátis', ganho: 'banco, login e API prontos, sem custo.', custo: 'pausa por inatividade: uma tarefa agendada mantém o banco acordado.' },
+          { titulo: 'Leitura por foto com IA', porque: 'a presença chega em papel, e fotografar a lista é o que a equipe já faz no fim da aula.' },
+          { titulo: 'Permissões no banco (RLS)', porque: 'são dados de alunos, muitos menores de idade: a regra vale para a tela e para qualquer acesso à API.' },
+          { titulo: 'Fluxo de aprovação', porque: 'os números vão para a prestação de contas ao governo e precisam ser conferidos antes de contar.' },
+          { titulo: 'Filtros no próprio link', porque: 'a equipe compartilha uma lista já filtrada por região, local ou turma, e quem abre vê o mesmo recorte.' },
         ],
-        incidente: {
-          sintoma: 'Na leitura por foto, o CPF de uma linha às vezes aparecia na linha de baixo.',
-          causa: 'Em listas escritas à mão, a IA perde o alinhamento entre o nome e o CPF da mesma linha.',
-          correcao: 'A validação dos dígitos verificadores pega a maioria das trocas; o resto é marcado para conferência, e nada entra sem revisão.',
-        },
+        confianca: [
+          { titulo: 'CPF conferido pelos dígitos.', texto: 'Toda leitura da IA passa pela validação dos dígitos verificadores; linha suspeita fica marcada para conferência.' },
+          { titulo: 'Dados pessoais ocultos.', texto: 'Só aparecem quando um administrador pede. A visão pública mostra apenas totais por região.' },
+          { titulo: 'A chave da IA nunca vai ao navegador.', texto: 'A leitura das fotos roda numa função no servidor.' },
+        ],
         numeros: [
           { num: '22 mil+', rotulo: 'atendimentos' },
           { num: '10 mil+', rotulo: 'alunos' },
@@ -173,17 +173,17 @@ export const PT: Conteudo = {
       nome: 'SUNVOID',
       status: ['No ar', 'sunvoid.com.br', 'Site e Discord'],
       problema:
-        'SUNVOID nasceu como servidor no Discord e ganhou um site que era só uma ferramenta de builds. A equipe editava tudo direto no console do banco, sem painel, revisão ou histórico, e notícias, cargos e avisos viviam separados do site.',
+        'A comunidade cresceu no Discord, e o que ela mais usa (builds, notícias, cargos e o torneio) precisava de um lugar fixo, ligado ao servidor e mantido por uma equipe com papéis definidos.',
       decisoes: [
         { titulo: 'Login só pelo Discord.', texto: 'Quem entra no site já é reconhecido no servidor: cargos, avisos e notícias andam juntos.', resultado: 'Ninguém precisa de senha nova.' },
         { titulo: 'Pix confirmado por dois caminhos.', texto: 'O aviso assinado do Mercado Pago é conferido e, ao mesmo tempo, a página consulta o pedido.', resultado: 'O cargo de apoiador sai na hora, mesmo se o aviso atrasar.' },
-        { titulo: 'Custo medido rota por rota.', texto: 'Raio-x da CPU por rota e cortes nas tarefas automáticas.', resultado: 'A plataforma inteira roda no plano grátis.' },
+        { titulo: 'O que se publica é uma foto.', texto: 'A equipe edita no painel, revisa a prévia e só então publica, com histórico de cada alteração.', resultado: 'O site nunca mostra conteúdo pela metade.' },
       ],
       provas: [
         { num: '1.700+', rotulo: 'membros no Discord' },
         { num: '4', rotulo: 'papéis no painel da equipe' },
         { num: '14 dias', rotulo: 'entre cada edição do torneio' },
-        { num: 'R$ 0', rotulo: 'de servidor por mês' },
+        { num: '5', rotulo: 'critérios abertos em cada nota da tier list' },
       ],
       papel: 'Criei a comunidade no lançamento do jogo e fiz a plataforma inteira, da identidade visual à integração com o Discord.',
       stack: 'Next.js · TypeScript · Neon / PostgreSQL · Drizzle · Better Auth · Cloudflare R2 · Vercel',
@@ -201,7 +201,7 @@ export const PT: Conteudo = {
       ],
       completo: {
         contexto: [
-          'SUNVOID é a comunidade brasileira de Zenless Zone Zero. Nasceu como servidor no Discord, no lançamento do jogo, e o site antigo era só uma ferramenta de builds, editada direto no console do banco.',
+          'SUNVOID é a comunidade brasileira de Zenless Zone Zero. Nasceu como servidor no Discord, no lançamento do jogo, e virou plataforma: o site e o servidor funcionam como uma coisa só.',
           'A plataforma nova junta o site e o servidor: builds verificadas, tier list com o cálculo aberto, guias, notícias, ofertas, um torneio a cada 14 dias e apoio com Pix, com um painel para a equipe com papéis, revisão e histórico de cada alteração.',
         ],
         arquitetura: {
@@ -213,21 +213,21 @@ export const PT: Conteudo = {
           nota: 'Pix pelo Mercado Pago: o aviso de pagamento chega assinado e é conferido; o cargo de apoiador volta para o Discord.',
         },
         escolhas: [
-          { titulo: 'Login só pelo Discord', ganho: 'cargos, apoio e permissões andam juntos.', custo: 'quem não usa Discord fica de fora.' },
-          { titulo: 'O que se publica é uma foto', ganho: 'a equipe mexe à vontade e vê a prévia antes.', custo: 'duas versões de cada conteúdo para manter.' },
-          { titulo: 'Tudo no plano grátis', ganho: 'nenhum custo de servidor.', custo: 'cada tarefa automática precisa caber num limite de CPU.' },
-          { titulo: 'Conteúdo oficial por botão', ganho: 'retratos, vozes e ícones no tamanho certo.', custo: 'depender do formato das fontes oficiais.' },
+          { titulo: 'Login só pelo Discord', porque: 'a comunidade já vive lá: ninguém cria conta nova, e cargos e permissões andam juntos.' },
+          { titulo: 'Site em São Paulo, imagens no R2', porque: 'perto de quem usa: as páginas saem da região de São Paulo e as imagens, de uma rede global.' },
+          { titulo: 'Tier list com o cálculo aberto', porque: 'cada nota de 0 a 100 mostra de onde veio, e a conversa passa a ser sobre critérios, não opinião.' },
+          { titulo: 'Conteúdo oficial por botão', porque: 'retratos, vozes e ícones vêm das fontes oficiais, já no tamanho certo.' },
         ],
-        incidente: {
-          sintoma: 'Aviso da Vercel: a conta chegou a 75% do limite de CPU do plano grátis. Estourar pausaria todos os projetos, inclusive o MEI Place.',
-          causa: 'Raio-x por rota: quase metade da CPU ia para tarefas agendadas a cada 10 minutos, que gastavam mesmo quando não tinham nada a fazer.',
-          correcao: 'Intervalo mínimo e saída cedo nas rotas agendadas, cache nas respostas do bot e acompanhamento diário até a janela de 30 dias virar.',
-        },
+        confianca: [
+          { titulo: 'Pagamento conferido.', texto: 'O aviso do Mercado Pago chega assinado e é verificado antes de valer.' },
+          { titulo: 'Papéis e histórico.', texto: 'Comunidade, editor, revisor e administrador, cada um com o que pode fazer; toda alteração fica registrada com quem fez e quando.' },
+          { titulo: 'Nenhuma senha guardada.', texto: 'O login é pelo Discord, e o site não guarda a senha de ninguém.' },
+        ],
         numeros: [
           { num: '1.700+', rotulo: 'membros no Discord' },
           { num: '4', rotulo: 'papéis com histórico de alterações' },
           { num: '2', rotulo: 'caminhos de confirmação do Pix' },
-          { num: 'R$ 0', rotulo: 'de servidor por mês' },
+          { num: '14 dias', rotulo: 'entre cada edição do torneio' },
         ],
       },
     },
@@ -320,8 +320,8 @@ export const PT: Conteudo = {
   contato: { titulo: 'Contato', baixar: 'Baixar currículo (PDF)' },
   rodape: { direitos: 'Todos os direitos reservados', experiencia: 'A experiência 3D', motor: 'roda no Regente, o meu motor próprio.' },
   paginaCaso: {
-    voltar: 'Casos', indice: 'Neste caso', contexto: 'Contexto', arquitetura: 'Arquitetura', escolhas: 'Escolhas e o que custaram',
-    errado: 'O que deu errado', numeros: 'Números', ganho: 'Ganho', custo: 'Custo', sintoma: 'Sintoma', causa: 'Causa', correcao: 'Correção',
+    voltar: 'Casos', indice: 'Neste caso', contexto: 'Contexto', arquitetura: 'Arquitetura', escolhas: 'Decisões de arquitetura',
+    confianca: 'Segurança e confiabilidade', numeros: 'Números',
     outros: 'Outros casos',
   },
   curriculo: { pdf: '/curriculo-guilherme-trent.pdf', folhas: ['/portfolio/curriculo-1.webp', '/portfolio/curriculo-2.webp'] },

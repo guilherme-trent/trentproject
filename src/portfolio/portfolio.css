@@ -350,14 +350,14 @@ html:has(.inicio) {
   .escolhas > div:nth-child(odd) { border-right: 1px solid var(--fio); }
   .escolhas > div:nth-child(even) { padding-left: 20px; }
   .escolhas dt { font-size: 17px; font-weight: 700; }
-  .escolhas dd { display: grid; grid-template-columns: 64px 1fr; color: var(--suave); }
-  .escolhas dd .mono { padding-top: 3px; color: var(--verde-texto); }
-  .escolhas dd + dd .mono { color: var(--suave); }
-  .incidente { --c: 14px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--tinta); color: #fff; }
-  .incidente > div { padding: 20px 22px 22px; border-right: 1px solid rgba(255, 255, 255, 0.14); }
-  .incidente > div:last-child { border-right: 0; }
-  .incidente dt { margin-bottom: 8px; color: var(--verde); }
-  .incidente dd { font-size: 16px; color: #e6e6ea; }
+  .escolhas dd { color: var(--suave); }
+  .escolhas dd::first-letter { text-transform: uppercase; }
+  .confianca { --c: 14px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--tinta); color: #fff; }
+  .confianca > div { padding: 20px 22px 22px; border-right: 1px solid rgba(255, 255, 255, 0.14); }
+  .confianca > div:last-child { border-right: 0; }
+  .confianca dt { margin-bottom: 8px; font-size: 17px; font-weight: 700; color: #fff; }
+  .confianca dt::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 10px; background: var(--verde); }
+  .confianca dd { font-size: 16px; color: #c9c9cf; }
   .pc-outros { margin-top: 88px; padding-top: 24px; border-top: 2px solid var(--tinta); }
   .pc-outros > .mono { margin-bottom: 14px; color: var(--suave); }
   .pc-outros > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
@@ -457,10 +457,10 @@ html.rolou .inicio .cabecalho { border-bottom-color: var(--fio); background: rgb
     .contato-etiqueta .corpo { padding: 30px 22px; }
     .exp ol { padding-left: 24px; }
     .exp .linha::before { left: -24px; }
-    .escolhas, .incidente, .pc-outros > div { grid-template-columns: minmax(0, 1fr); }
+    .escolhas, .confianca, .pc-outros > div { grid-template-columns: minmax(0, 1fr); }
     .escolhas > div:nth-child(odd) { border-right: 0; padding-right: 0; }
     .escolhas > div:nth-child(even) { padding-left: 0; }
-    .incidente > div { border-right: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
+    .confianca > div { border-right: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
     .rodape { flex-direction: column; }
   }
 }

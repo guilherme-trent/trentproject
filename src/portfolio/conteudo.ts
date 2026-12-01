@@ -61,8 +61,10 @@ export interface Caso {
   completo: {
     contexto: string[];
     arquitetura: { blocos: { titulo: string; linhas: string[]; seta?: string; escuro?: boolean }[]; nota: string };
-    escolhas: { titulo: string; ganho: string; custo: string }[];
-    incidente: { sintoma: string; causa: string; correcao: string };
+    /** Cada decisão de arquitetura com o porquê, pensado a partir de quem usa. */
+    escolhas: { titulo: string; porque: string }[];
+    /** O que faz o produto ser confiável (segurança, dados, pagamento). */
+    confianca: { titulo: string; texto: string }[];
     numeros: Numero[];
   };
 }
@@ -117,13 +119,8 @@ export interface Conteudo {
     contexto: string;
     arquitetura: string;
     escolhas: string;
-    errado: string;
+    confianca: string;
     numeros: string;
-    ganho: string;
-    custo: string;
-    sintoma: string;
-    causa: string;
-    correcao: string;
     outros: string;
   };
   /** O currículo deste idioma: o PDF e as folhas em imagem da prévia. */
