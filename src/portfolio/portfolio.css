@@ -96,7 +96,7 @@ html:has(.inicio) {
     position: relative; overflow: hidden;
     display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center;
     min-height: min(760px, calc(100svh - 50px));
-    padding: 72px var(--margem) 96px;
+    padding: clamp(32px, 8svh, 72px) var(--margem) clamp(48px, 11svh, 96px);
   }
   .corte { position: absolute; width: 14px; height: 14px; border: 0 solid var(--fio-forte); }
   .corte.ce { left: 20px; top: 20px; border-width: 1px 0 0 1px; }
@@ -105,8 +105,9 @@ html:has(.inicio) {
   .corte.bd { right: 20px; bottom: 20px; border-width: 0 1px 1px 0; }
 
   .apresenta .id { display: flex; align-items: center; gap: 10px; }
-  .apresenta h1 { margin-top: 18px; font-size: clamp(48px, 6.4vw, 92px); }
-  .cargo-faixa { --c: 14px; display: inline-flex; align-items: center; gap: 14px; margin-top: 22px; padding: 12px 22px 11px 18px; background: var(--tinta); color: #fff; font-size: clamp(22px, 2.3vw, 34px); }
+  /* o tamanho também segue a altura (svh): numa tela larga e baixa, como a TV, o nome não toma a tela */
+  .apresenta h1 { margin-top: 18px; font-size: clamp(44px, min(6.4vw, 11.5svh), 92px); }
+  .cargo-faixa { --c: 14px; display: inline-flex; align-items: center; gap: 14px; margin-top: 22px; padding: 12px 22px 11px 18px; background: var(--tinta); color: #fff; font-size: clamp(20px, min(2.3vw, 4.6svh), 34px); }
   .cargo-faixa .q { width: 10px; height: 10px; }
   .prova { margin-top: 24px; max-width: 34em; font-size: clamp(17px, 1.35vw, 20px); line-height: 1.5; color: #2a2a30; }
   .prova strong { font-weight: 700; color: var(--tinta); }
@@ -322,7 +323,7 @@ html:has(.inicio) {
   .voltar { display: inline-block; margin-bottom: 16px; padding: 14px 0; color: var(--suave); transition: color 0.2s; }
   .voltar:hover { color: var(--verde-texto); }
   .pc-topo { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(32px, 4vw, 64px); align-items: start; padding-bottom: 56px; border-bottom: 2px solid var(--tinta); }
-  .pc-topo h1 { margin-bottom: 16px; font-size: clamp(52px, 6vw, 96px); }
+  .pc-topo h1 { margin-bottom: 16px; font-size: clamp(48px, min(6vw, 11svh), 96px); }
   .pc-problema { max-width: 58ch; margin-top: 12px; font-size: 18px; color: #2a2a30; }
   .pc-corpo { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 56px; padding-top: 56px; }
   .pc-indice { position: sticky; top: 84px; align-self: start; display: grid; gap: 2px; }
@@ -390,6 +391,16 @@ html.rolou .inicio .cabecalho { border-bottom-color: var(--fio); background: rgb
 @keyframes piscar { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 @keyframes previa-entra { from { opacity: 0; transform: translateY(12px); } }
 @keyframes aparelho-entra { from { opacity: 0; transform: translateY(24px) scale(0.97); } }
+
+/* ── Telas largas e baixas (TV, notebook com a barra do navegador): a etiqueta encolhe com a altura ── */
+@media (min-width: 981px) and (max-height: 820px) {
+  .inicio .sombra { scale: 0.9; } /* mais que isso e as notas da ficha passam do piso de 12 px */
+}
+/* cabeçalho em telas médias: o estado sai antes de os links quebrarem a linha */
+@media (max-width: 1100px) {
+  .inicio .estado { display: none; }
+  .inicio .cabecalho-links { gap: 20px; }
+}
 
 /* ── Tablet e celular ── */
 @media (max-width: 1100px) {
