@@ -38,6 +38,14 @@ export interface Numero {
   rotulo: string;
 }
 
+/** Um bloco da página do projeto: uma lista de destaques ou uma linha do tempo de fases. */
+export interface Bloco {
+  titulo: string;
+  tipo: 'destaques' | 'fases';
+  texto?: string;
+  itens: Destaque[];
+}
+
 export interface Destaque {
   titulo: string;
   texto: string;
@@ -70,8 +78,11 @@ export interface Caso {
   /** O app de verdade dentro do aparelho (iframe), no lugar das telas. */
   celularAoVivo?: { endereco: string; nota: string };
   links: Link[];
-  /** A página do projeto: a ideia contada com mais calma e os destaques que não couberam na inicial. */
-  pagina: { ideia: string[]; maisDestaques: Destaque[] };
+  /**
+   * A página do projeto: a ideia contada com mais calma e, se houver, blocos próprios (o que o torna
+   * diferente, as fases que ele acompanha, como foi pensado). Sem blocos, a página mostra os destaques.
+   */
+  pagina: { ideia: string[]; blocos?: Bloco[] };
 }
 
 export interface Outro {

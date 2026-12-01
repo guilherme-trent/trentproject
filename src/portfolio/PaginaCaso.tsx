@@ -1,19 +1,22 @@
 import Link from 'next/link';
 import { Carrossel } from './Carrossel';
-import { rotaCaso, rotaInicio, type Caso, type Idioma } from './conteudo';
+import { rotaCaso, rotaInicio, type Bloco, type Caso, type Idioma } from './conteudo';
 import { Destaques, Moldura, Numeros, Status, n2 } from './Portfolio';
 import { CONTEUDO } from './textos';
 
 /**
- * A página de um projeto em destaque: a ideia contada com calma, tudo o que o produto faz de mais marcante
- * e os números. É a vitrine do projeto para o recrutador; o detalhe técnico fica para a entrevista.
+ * A página de um projeto em destaque: a ideia contada com calma, os blocos próprios do projeto (o que o
+ * torna diferente, as fases que acompanha, como foi pensado) e os números. É a vitrine do projeto para o
+ * recrutador; o detalhe técnico fica para a entrevista.
  */
 export function PaginaCaso({ idioma, caso }: { idioma: Idioma; caso: Caso }) {
   const c = CONTEUDO[idioma];
   const p = c.paginaCaso;
+  // sem blocos próprios, a página mostra os destaques da inicial
+  const blocos: Bloco[] = caso.pagina.blocos ?? [{ titulo: p.destaques, tipo: 'destaques', itens: caso.destaques }];
   const secoes = [
     { id: 'ideia', titulo: p.ideia },
-    { id: 'destaques', titulo: p.destaques },
+    ...blocos.map((b, i) => ({ id: `bloco-${i + 1}`, titulo: b.titulo })),
     { id: 'numeros', titulo: p.numeros },
   ];
   const outros = c.casos.filter((x) => x.id !== caso.id);
@@ -56,13 +59,24 @@ export function PaginaCaso({ idioma, caso }: { idioma: Idioma; caso: Caso }) {
               <p className="papel"><span className="mono">{c.rotulosCaso.papel}</span><span>{caso.papel}</span></p>
             </section>
 
-            <section aria-labelledby="destaques">
-              {titulo(1)}
-              <Destaques itens={[...caso.destaques, ...caso.pagina.maisDestaques]} />
-            </section>
+            {blocos.map((b, i) => (
+              <section key={b.titulo} aria-labelledby={`bloco-${i + 1}`}>
+                {titulo(i + 1)}
+                {b.texto && <p>{b.texto}</p>}
+                {b.tipo === 'fases'
+                  ? (
+                    <ol className="fases">
+                      {b.itens.map((f, j) => (
+                        <li key={f.titulo}><span className="mono">{n2(j)}</span><b className="condensada">{f.titulo}</b><span>{f.texto}</span></li>
+                      ))}
+                    </ol>
+                  )
+                  : <Destaques itens={b.itens} />}
+              </section>
+            ))}
 
             <section aria-labelledby="numeros">
-              {titulo(2)}
+              {titulo(secoes.length - 1)}
               <Numeros itens={caso.provas} />
             </section>
           </div>

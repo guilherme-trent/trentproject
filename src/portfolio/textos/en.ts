@@ -42,12 +42,12 @@ export const EN: Conteudo = {
       id: 'mei-place',
       nome: 'MEI Place',
       status: ['Live', 'meiplace.com.br', 'Web and Android'],
-      ideia: 'The app that keeps track of a micro-business and talks to its owner.',
-      resumo: 'For Brazilian micro-entrepreneurs (MEI) who run everything on their own, usually without an accountant: sales, monthly tax, the yearly revenue cap and the company record in one place, on phone and desktop.',
+      ideia: 'The everyday app for Brazilian micro-entrepreneurs: it talks to them and follows the business from day one to the revenue cap.',
+      resumo: 'For Brazil’s 13+ million micro-entrepreneurs (MEI), who almost always run everything without an accountant. On the phone, it is where sales happen; on desktop, it becomes a dashboard to close the month.',
       destaques: [
-        { titulo: 'The app talks to its user.', texto: 'As people log sales and expenses, the home screen brings one message at a time, ordered by what matters most: a tax payment coming due, a client who owes money, the yearly cap getting close, a regular client who stopped buying. Once the issue is solved, the message goes away on its own.' },
-        { titulo: 'It learns the rhythm of the business.', texto: 'In the full subscription, Rumo ao teto forecasts the year from what was already sold, what is already agreed and the pace of recent months, and delivers it as notes from a trusted assistant, with the actions ready to confirm.' },
-        { titulo: 'It keeps an eye on the government record.', texto: 'With the company ID, the app fetches the official record on its own and warns if the business becomes inactive, is closed or stops qualifying as MEI.' },
+        { titulo: 'An app that talks and learns.', texto: 'As people use it, the app speaks to them, one message at a time and only when it matters: the tax due tomorrow, the client who owes money, the yearly cap getting close, the regular client who stopped buying. In the full subscription, Rumo ao teto learns the pace of sales, forecasts the year and leaves the actions ready to confirm, like a trusted assistant.' },
+        { titulo: 'It teaches, then does.', texto: 'The 17-chapter MEI guide, written without legalese, is wired to the tools: read about the cap, open the yearly forecast; read about receipts, issue one. People never have to leave the app to find where to do it.' },
+        { titulo: 'A product with a business model.', texto: 'Free and ad-free, with two Google Play subscription plans that add scheduling, inventory, quotes, documents, a professional page, planning and Rumo ao teto.' },
       ],
       provas: [
         { num: '242', rotulo: 'automated tests' },
@@ -71,13 +71,42 @@ export const EN: Conteudo = {
       ],
       pagina: {
         ideia: [
-          'Most Brazilian micro-entrepreneurs have no accountant and handle the monthly tax, the yearly revenue cap and the annual return on their own. MEI Place was born to be the place where the whole business lives, and to keep track of things for people instead of expecting them to remember everything.',
-          'It is free, with a subscription that adds scheduling, inventory, quotes, documents, a professional page, planning and Rumo ao teto.',
+          'Brazil has more than 13 million micro-entrepreneurs (MEI). Almost all of them handle the monthly tax, the yearly revenue cap and the annual return on their own, with the information scattered across the government app, spreadsheets, notebooks and WhatsApp. Existing apps solve one piece: the government’s issues the tax slip, management apps are generic business software, and some charge for services the government offers for free.',
+          'MEI Place was designed to be the micro-entrepreneur’s main app, not an app you check once in a while: it is where sales happen, money is tracked and obligations stay up to date. And it is the app that starts the conversation when something needs attention.',
         ],
-        maisDestaques: [
-          { titulo: 'Works offline.', texto: 'Everything is stored on the device and synced later between phone and desktop.' },
-          { titulo: 'A sale as a conversation.', texto: 'One question at a time, with the receipt building itself on paper as the person answers, and a Pix payment request ready to send on WhatsApp.' },
-          { titulo: 'Shows the way.', texto: 'A 17-chapter MEI guide with the 471 permitted occupations, plus video tutorials for every tool.' },
+        blocos: [
+          {
+            titulo: 'Why it is different',
+            tipo: 'destaques',
+            itens: [
+              { titulo: 'An app that talks and learns.', texto: 'It speaks to people as they use it, one message at a time and only when it matters, and each message goes away once the issue is solved. In Rumo ao teto, it learns the rhythm of the business: it combines what was sold, what is already agreed and the pace of recent months, forecasts the year and delivers the summary as notes, with the actions one tap away.' },
+              { titulo: 'It teaches, then does.', texto: 'What the guide teaches, the app helps do, in the same place: the lesson on the cap leads to the yearly forecast, the one on invoices and receipts leads to a ready receipt, the one on the annual return leads to the numbers already calculated.' },
+              { titulo: 'Built for both kinds of MEI.', texto: 'People with their own business, with clients and sales, and people who provide services to one company every month. For them, a fixed contract becomes revenue that lands on its own on the agreed day and counts toward the yearly cap.' },
+              { titulo: 'A product with a business model.', texto: 'Free and ad-free. Two Google Play subscription plans add the tools for those who want to grow, and the subscription also works on desktop.' },
+            ],
+          },
+          {
+            titulo: 'From day one to the cap',
+            tipo: 'fases',
+            texto: 'A micro-entrepreneur goes through stages, and the app follows each one.',
+            itens: [
+              { titulo: 'Before opening', texto: 'The guide is open to everyone, no account needed: what an MEI is, how to open one and the first 30 days.' },
+              { titulo: 'Getting started', texto: 'At sign-up, people say how they work and what they want to achieve, and the app builds a path with the right tools for that goal.' },
+              { titulo: 'Every day', texto: 'A sale in one minute, with receipt, contract, Pix and a ready WhatsApp message, plus reminders for whoever owes money.' },
+              { titulo: 'Up to date with the government', texto: 'Monthly tax, monthly report and the annual return with the numbers ready to copy.' },
+              { titulo: 'Growing', texto: 'Close to the cap, the app projects the year and warns before it is crossed. If it is, the guide shows the path to becoming a small company.' },
+            ],
+          },
+          {
+            titulo: 'Designed for the street and the desk',
+            tipo: 'destaques',
+            itens: [
+              { titulo: 'On the phone, to sell on the go.', texto: 'One question at a time, with the receipt building itself on paper as the person answers.' },
+              { titulo: 'On desktop, a real dashboard.', texto: 'Top bar, filterable tables, Ctrl K search and a sales spreadsheet, with the same data as the phone, even offline.' },
+              { titulo: 'For people who are not into tech.', texto: 'No button that changes data acts on a single tap: it asks for confirmation and can always be undone. One tap on the eye hides the amounts when someone can see the screen.' },
+              { titulo: 'Its own identity.', texto: 'A light background with dark pieces that light up on what needs attention, so the app feels like a product you can trust your business to.' },
+            ],
+          },
         ],
       },
     },
@@ -88,9 +117,8 @@ export const EN: Conteudo = {
       ideia: 'The system that became the official record of a public education program in Brasília.',
       resumo: 'Enrollment and attendance for thousands of students in public schools and mobile labs, with the numbers that go into reports to the government.',
       destaques: [
-        { titulo: 'A paper list becomes a record with one photo.', texto: 'The team photographs the attendance list at the end of class, AI reads each row’s name and national ID, and the system checks the digits before moving on.' },
-        { titulo: 'Real-time dashboards.', texto: 'Students, sessions, progress toward the contract target, volume per track and a map of sessions per region, updated with every approval.' },
-        { titulo: 'Reviewed before it counts.', texto: 'Everything the team submits, by photo, spreadsheet or form, waits for an administrator’s approval before it reaches the numbers.' },
+        { titulo: 'A handwritten list becomes a record with one photo.', texto: 'At the end of class, the team photographs the attendance list, AI reads each row’s name and national ID, the system checks the digits and attendance goes into the approval queue. No more typing.' },
+        { titulo: 'From my own initiative to the official system.', texto: 'I built the platform without anyone asking, and it became the program’s official record with the government: 22k+ sessions for 10k+ students, used by the team every day.' },
       ],
       provas: [
         { num: '22k+', rotulo: 'sessions recorded' },
@@ -120,11 +148,6 @@ export const EN: Conteudo = {
           'Gamifica brings programming, game development, design and marketing courses to public schools in Brasília, with mobile labs across 7 tracks, in partnership with the Federal District’s Department of Science, Technology and Innovation.',
           'Attendance arrived on paper lists and spreadsheets, and the numbers had to hold up in government reports. I built the platform on my own initiative, and it became the program’s official record, used by the team every day.',
         ],
-        maisDestaques: [
-          { titulo: 'Shareable lists.', texto: 'Filters live in the link itself: whoever opens it sees the same list, already filtered by region, site or class.' },
-          { titulo: 'A public view.', texto: 'Totals per region only, so schools and partners can follow along, with no names or IDs.' },
-          { titulo: 'Built for the field.', texto: 'The team records attendance and photographs lists straight from their phones, at schools and in the mobile labs.' },
-        ],
       },
     },
     {
@@ -134,9 +157,10 @@ export const EN: Conteudo = {
       ideia: 'The home of the Brazilian Zenless Zone Zero community, with the site and Discord working as one.',
       resumo: 'Verified builds, a tier list, guides, news, deals and its own tournament, for more than 1,700 members.',
       destaques: [
-        { titulo: 'A bot that helps, and rewards those who help.', texto: 'On Discord, one command shows the build of whoever asks for help, straight from the in-game showcase. Helpers earn points and compete for Club Mentor.' },
-        { titulo: 'A tournament every 14 days.', texto: 'Sign-up on the site, leagues balanced by team cost so everyone plays against similar accounts, a live leaderboard and titles granted on Discord automatically.' },
-        { titulo: 'Site and server talk to each other.', texto: 'Sign in with Discord and you are already known: roles, announcements and news move together, and Pix supporters get their role instantly.' },
+        { titulo: 'A bot that reads the game.', texto: 'On Discord, one command pulls the build of whoever asks for help straight from the in-game showcase, by UID. Helpers earn points and compete for Club Mentor.' },
+        { titulo: 'A tournament that runs itself.', texto: 'Every 14 days: sign-up on the site, leagues balanced by team cost so everyone faces similar accounts, a live leaderboard and titles granted on Discord.' },
+        { titulo: 'Player profiles generated from the game.', texto: 'From the UID, the agent showcase becomes an image ready to share, alongside the player’s community record.' },
+        { titulo: 'Pix support, role granted instantly.', texto: 'Supporters pay by Pix and get the supporter role on Discord the same moment, with no one on the team checking.' },
       ],
       provas: [
         { num: '1,700+', rotulo: 'Discord members' },
@@ -162,11 +186,6 @@ export const EN: Conteudo = {
         ideia: [
           'SUNVOID is the Brazilian community for Zenless Zone Zero. It started as a Discord server at the game’s launch and grew into a platform.',
           'The idea is that everything the community does on Discord, like asking for help, playing the tournament and supporting, carries over to the site, and that what happens on the site flows back to Discord on its own.',
-        ],
-        maisDestaques: [
-          { titulo: 'Player profiles.', texto: 'From the in-game UID, the agent showcase becomes an image ready to share, next to the player’s community record: join date, badges, help given and tournament history.' },
-          { titulo: 'Deals that arrive on their own.', texto: 'Free games and big sales land on the site automatically, and anyone can get a weekly summary by email.' },
-          { titulo: 'A tier list with an open formula.', texto: 'Every 0–100 score shows where it came from. The team tunes it in the panel, sees a live preview and only then publishes.' },
         ],
       },
     },

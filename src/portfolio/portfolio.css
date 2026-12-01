@@ -337,6 +337,15 @@ html:has(.inicio) {
   .pc-texto .papel { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--fio); }
   .pc-texto section > p:not(.papel) { max-width: 70ch; font-size: 17px; color: #2a2a30; }
   .pc-texto section > p:not(.papel) + p:not(.papel) { margin-top: 12px; }
+  /* fases: a linha do tempo que o projeto acompanha */
+  .fases { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0; margin-top: 18px; list-style: none; border-top: 2px solid var(--tinta); }
+  .fases li { position: relative; display: grid; align-content: start; gap: 6px; padding: 20px 16px 4px 0; font-size: 15px; color: var(--suave); }
+  .fases li + li { padding-left: 16px; border-left: 1px solid var(--fio); }
+  .fases li::before { content: ''; position: absolute; top: -6px; left: 0; width: 10px; height: 10px; background: var(--verde); }
+  .fases li + li::before { left: 16px; }
+  .fases .mono { color: var(--verde-texto); }
+  .fases b { font-size: 22px; font-weight: 850; color: var(--tinta); }
+
   .pc-outros { margin-top: 88px; padding-top: 24px; border-top: 2px solid var(--tinta); }
   .pc-outros > .mono { margin-bottom: 14px; color: var(--suave); }
   .pc-outros > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
@@ -431,7 +440,9 @@ html.rolou .inicio .cabecalho { border-bottom-color: var(--fio); background: rgb
     .contato-etiqueta .corpo { padding: 30px 22px; }
     .exp ol { padding-left: 24px; }
     .exp .linha::before { left: -24px; }
-    .pc-outros > div { grid-template-columns: minmax(0, 1fr); }
+    .pc-outros > div, .fases { grid-template-columns: minmax(0, 1fr); }
+    .fases li + li { padding-left: 0; border-left: 0; border-top: 1px solid var(--fio); }
+    .fases li + li::before { left: 0; }
     .rodape { flex-direction: column; }
   }
 }

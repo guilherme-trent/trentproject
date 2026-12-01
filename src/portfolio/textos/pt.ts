@@ -42,12 +42,12 @@ export const PT: Conteudo = {
       id: 'mei-place',
       nome: 'MEI Place',
       status: ['No ar', 'meiplace.com.br', 'Web e Android'],
-      ideia: 'O app que acompanha o negócio do MEI e conversa com ele.',
-      resumo: 'Para o microempreendedor que cuida de tudo sozinho, quase sempre sem contador: vendas, DAS, limite do ano e a ficha da empresa num só lugar, no celular e no computador.',
+      ideia: 'O app de todo dia do MEI: conversa com ele e acompanha o negócio do primeiro dia até o teto.',
+      resumo: 'Para os mais de 13 milhões de MEIs do Brasil, que quase sempre cuidam de tudo sem contador. No celular, é onde a venda acontece; no computador, vira um painel para fechar o mês.',
       destaques: [
-        { titulo: 'O app conversa com a pessoa.', texto: 'Conforme ela registra vendas e contas, o Início traz uma mensagem por vez, na ordem do que mais importa: um DAS vencendo, um cliente devendo, o limite do ano chegando perto, um cliente que sumiu. Quando o assunto se resolve, a mensagem sai sozinha.' },
-        { titulo: 'Aprende com o ritmo do negócio.', texto: 'Na assinatura completa, o Rumo ao teto prevê o ano juntando o que já foi vendido, o que já está combinado e o ritmo dos últimos meses, e entrega tudo como bilhetes de uma secretária, com as ações prontas para confirmar.' },
-        { titulo: 'Fica de olho na Receita.', texto: 'Com o CNPJ, o app busca sozinho a ficha da empresa e avisa se ela ficar inapta, for baixada ou deixar de ser MEI.' },
+        { titulo: 'Um app que conversa e aprende.', texto: 'Conforme a pessoa usa, o app fala com ela, uma mensagem por vez e só quando importa: o DAS que vence amanhã, o cliente devendo, o limite do ano chegando perto, o cliente que comprava todo mês e sumiu. Na assinatura completa, o Rumo ao teto aprende o ritmo das vendas, prevê o ano e deixa as ações prontas para confirmar, como uma secretária de confiança.' },
+        { titulo: 'Ensina e já faz.', texto: 'O guia do MEI, em 17 capítulos e sem juridiquês, está ligado às ferramentas: leu sobre o limite, abre a projeção do ano; leu sobre recibo, emite um. A pessoa não precisa sair do app para procurar onde fazer.' },
+        { titulo: 'Um produto com modelo de negócio.', texto: 'Gratuito e sem anúncios, com dois planos de assinatura pela Google Play que somam agenda, estoque, orçamentos, documentos, página profissional, planejamento e o Rumo ao teto.' },
       ],
       provas: [
         { num: '242', rotulo: 'testes automatizados' },
@@ -71,13 +71,42 @@ export const PT: Conteudo = {
       ],
       pagina: {
         ideia: [
-          'A maior parte dos MEIs não tem contador e cuida sozinha do DAS de todo mês, do limite de faturamento do ano e da declaração anual. O MEI Place nasceu para ser o lugar onde o negócio inteiro mora, e para acompanhar a pessoa em vez de esperar que ela lembre de tudo.',
-          'É gratuito, com uma assinatura que soma agenda, estoque, orçamentos, documentos, página profissional, planejamento e o Rumo ao teto.',
+          'O Brasil tem mais de 13 milhões de MEIs. Quase todos cuidam sozinhos do DAS de todo mês, do limite de faturamento do ano e da declaração, com a informação espalhada entre o app do governo, planilha, caderno e WhatsApp. Os apps que existem resolvem um pedaço: o do governo emite o DAS, os de gestão são sistemas genéricos de empresa, e alguns cobram por serviços que o governo faz de graça.',
+          'O MEI Place foi pensado para ser o app principal do MEI, e não um app de consulta: é nele que a venda acontece, o dinheiro é acompanhado e as obrigações ficam em dia. E é ele que puxa a conversa quando algo precisa de atenção.',
         ],
-        maisDestaques: [
-          { titulo: 'Funciona sem internet.', texto: 'Tudo fica registrado no próprio aparelho e é sincronizado depois, entre o celular e o computador.' },
-          { titulo: 'Venda numa conversa.', texto: 'Uma pergunta por vez, com o recibo se montando no papel enquanto a pessoa responde, e a cobrança por Pix pronta para mandar no WhatsApp.' },
-          { titulo: 'Ensina o caminho.', texto: 'Guia do MEI em 17 capítulos, com as 471 ocupações permitidas, e tutoriais em vídeo de cada ferramenta.' },
+        blocos: [
+          {
+            titulo: 'Por que ele é diferente',
+            tipo: 'destaques',
+            itens: [
+              { titulo: 'Um app que conversa e aprende.', texto: 'Ele fala com a pessoa conforme ela usa, uma mensagem por vez e só quando importa, e cada mensagem sai sozinha quando o assunto se resolve. No Rumo ao teto, aprende o ritmo do negócio: junta o que já foi vendido, o que já está combinado e o ritmo dos últimos meses, prevê o ano e entrega o resumo como bilhetes, com as ações prontas para um toque.' },
+              { titulo: 'Ensina e já faz.', texto: 'O que o guia ensina, o app ajuda a fazer, no mesmo lugar: a aula sobre o limite leva à projeção do ano, a de nota e recibo leva ao recibo pronto, a da declaração leva aos números já calculados.' },
+              { titulo: 'Feito para os dois tipos de MEI.', texto: 'Quem tem negócio próprio, com clientes e vendas, e quem presta serviço todo mês para uma empresa. Para esse, o contrato fixo vira faturamento que entra sozinho no dia combinado e soma no limite do ano.' },
+              { titulo: 'Um produto com modelo de negócio.', texto: 'Gratuito e sem anúncios. Dois planos de assinatura pela Google Play somam as ferramentas de quem quer crescer, e a assinatura vale também no computador.' },
+            ],
+          },
+          {
+            titulo: 'Do primeiro dia até o teto',
+            tipo: 'fases',
+            texto: 'O MEI passa por fases, e o app acompanha cada uma.',
+            itens: [
+              { titulo: 'Antes de abrir', texto: 'O guia é aberto para todo mundo, sem criar conta: o que é o MEI, como abrir e os primeiros 30 dias.' },
+              { titulo: 'Começar', texto: 'No cadastro, a pessoa conta como trabalha e o que quer alcançar, e o app monta um caminho com as ferramentas certas para aquele objetivo.' },
+              { titulo: 'Todo dia', texto: 'A venda em um minuto, com recibo, contrato, Pix e a mensagem pronta para o WhatsApp, e a cobrança de quem está devendo.' },
+              { titulo: 'Em dia com o governo', texto: 'DAS, relatório mensal e a declaração anual com os números prontos para copiar.' },
+              { titulo: 'Crescer', texto: 'Perto do limite, o app projeta o ano e avisa antes de passar. Se passar, o guia mostra o caminho para virar microempresa.' },
+            ],
+          },
+          {
+            titulo: 'Pensado para a rua e para a mesa',
+            tipo: 'destaques',
+            itens: [
+              { titulo: 'No celular, para vender na rua.', texto: 'Uma pergunta por vez, com o recibo se montando no papel enquanto a pessoa responde.' },
+              { titulo: 'No computador, um painel de verdade.', texto: 'Barra no topo, tabelas com filtros, busca rápida com Ctrl K e planilha das vendas, com os mesmos dados do celular, até sem internet.' },
+              { titulo: 'Para quem não é da tecnologia.', texto: 'Nenhum botão que muda dados age num toque só: ele pede confirmação e sempre dá para desfazer. Um toque no olho esconde os valores quando o celular está à vista de alguém.' },
+              { titulo: 'Uma identidade própria.', texto: 'Fundo claro com peças escuras que acendem no que pede atenção, para o app parecer um produto em que dá para confiar o negócio.' },
+            ],
+          },
         ],
       },
     },
@@ -88,9 +117,8 @@ export const PT: Conteudo = {
       ideia: 'O sistema que virou o registro oficial de um projeto de educação pública do DF.',
       resumo: 'Inscrições e presença de milhares de alunos de escolas públicas e laboratórios móveis, com os números que vão para a prestação de contas ao governo.',
       destaques: [
-        { titulo: 'A lista de papel vira registro com uma foto.', texto: 'A equipe fotografa a lista de presença no fim da aula, a IA lê o nome e o CPF de cada linha, e o sistema confere os dígitos antes de seguir.' },
-        { titulo: 'Indicadores em tempo real.', texto: 'Alunos, atendimentos, o avanço da meta do contrato, o volume por trilha e o mapa de atendimentos por região, atualizados a cada aprovação.' },
-        { titulo: 'Revisão antes de contar.', texto: 'Tudo o que a equipe envia, por foto, planilha ou cadastro, espera a aprovação de um administrador antes de entrar nos números.' },
+        { titulo: 'A lista escrita à mão vira registro com uma foto.', texto: 'No fim da aula, a equipe fotografa a lista de presença, a IA lê o nome e o CPF de cada linha, o sistema confere os dígitos e a presença entra na fila de aprovação. Acabou a digitação.' },
+        { titulo: 'De iniciativa própria a sistema oficial.', texto: 'Criei a plataforma sem que ninguém pedisse, e ela virou o registro oficial do projeto junto ao governo: 22 mil+ atendimentos de 10 mil+ alunos, usada pela equipe todos os dias.' },
       ],
       provas: [
         { num: '22 mil+', rotulo: 'atendimentos registrados' },
@@ -120,11 +148,6 @@ export const PT: Conteudo = {
           'O Gamifica Tecnologia em Jogos leva cursos de programação, jogos, design e marketing a escolas públicas do DF, com laboratórios móveis em 7 trilhas, em parceria com a Secretaria de Ciência, Tecnologia e Inovação.',
           'A presença chegava em listas de papel e planilhas, e os números precisavam valer na prestação de contas. Criei a plataforma por iniciativa própria, e ela virou o registro oficial do projeto, usado pela equipe todos os dias.',
         ],
-        maisDestaques: [
-          { titulo: 'Listas para compartilhar.', texto: 'Os filtros ficam no próprio link: quem abre vê a mesma lista, já filtrada por região, local ou turma.' },
-          { titulo: 'Uma visão pública.', texto: 'Só com os totais por região, para escolas e parceiros acompanharem, sem nenhum nome ou CPF.' },
-          { titulo: 'Feito para o campo.', texto: 'A equipe registra presença e fotografa listas direto do celular, nas escolas e nos laboratórios.' },
-        ],
       },
     },
     {
@@ -134,9 +157,10 @@ export const PT: Conteudo = {
       ideia: 'A casa da comunidade brasileira de Zenless Zone Zero, com o site e o Discord funcionando como uma coisa só.',
       resumo: 'Builds verificadas, tier list, guias, notícias, ofertas e um torneio próprio, para mais de 1.700 membros.',
       destaques: [
-        { titulo: 'Um bot que ajuda e reconhece quem ajuda.', texto: 'No Discord, um comando mostra a build de quem pede ajuda, direto da vitrine do jogo. Quem ajuda ganha pontos e concorre a Mentor do Clube.' },
-        { titulo: 'Um torneio a cada 14 dias.', texto: 'Inscrição pelo site, ligas montadas pelo custo das equipes para cada um disputar com contas parecidas com a sua, ranking ao vivo e títulos entregues sozinhos no Discord.' },
-        { titulo: 'O site e o servidor conversam.', texto: 'Entrou com o Discord, já é reconhecido: cargos, avisos e notícias andam juntos, e quem apoia por Pix recebe o cargo de apoiador na hora.' },
+        { titulo: 'Um bot que lê o jogo.', texto: 'No Discord, um comando puxa a build de quem pede ajuda direto da vitrine do jogo, pelo UID. Quem ajuda ganha pontos e concorre a Mentor do Clube.' },
+        { titulo: 'Um torneio que se organiza sozinho.', texto: 'A cada 14 dias: inscrição pelo site, ligas montadas pelo custo das equipes, para cada um enfrentar contas parecidas, ranking ao vivo e títulos entregues no Discord.' },
+        { titulo: 'O perfil do jogador, gerado a partir do jogo.', texto: 'Pelo UID, a vitrine de agentes vira uma imagem pronta para compartilhar, junto com a ficha da pessoa na comunidade.' },
+        { titulo: 'Apoio por Pix, cargo na hora.', texto: 'Quem apoia paga por Pix e recebe o cargo de apoiador no Discord no mesmo instante, sem ninguém da equipe conferir.' },
       ],
       provas: [
         { num: '1.700+', rotulo: 'membros no Discord' },
@@ -162,11 +186,6 @@ export const PT: Conteudo = {
         ideia: [
           'SUNVOID é a comunidade brasileira de Zenless Zone Zero. Nasceu como servidor no Discord, no lançamento do jogo, e virou plataforma.',
           'A ideia é que tudo o que a comunidade faz no Discord, como pedir ajuda, disputar o torneio e apoiar, continue no site, e que o que acontece no site volte sozinho para o Discord.',
-        ],
-        maisDestaques: [
-          { titulo: 'O perfil do jogador.', texto: 'Pelo UID do jogo, a vitrine de agentes vira uma imagem pronta para compartilhar, ao lado da ficha da pessoa na comunidade: chegada, selos, ajudas dadas e o histórico no torneio.' },
-          { titulo: 'Ofertas que chegam sozinhas.', texto: 'Jogos grátis e promoções grandes entram no site automaticamente, e quem quiser recebe um resumo semanal por e-mail.' },
-          { titulo: 'Tier list com o cálculo aberto.', texto: 'Cada nota de 0 a 100 mostra de onde veio. A equipe ajusta no painel, vê a prévia ao vivo e só então publica.' },
         ],
       },
     },
