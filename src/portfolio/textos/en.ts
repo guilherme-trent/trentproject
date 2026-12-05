@@ -190,7 +190,7 @@ export const EN: Conteudo = {
       ideia: 'The home of the Brazilian Zenless Zone Zero community, with the site and Discord working as one product.',
       resumo: 'For Brazilian players, who find most of the game’s guides in English and far from the Discord where they hang out. Used daily: news, builds, help between members and its own tournament, for more than 1,700 people.',
       destaques: [
-        { titulo: 'A bot that reads the game.', texto: 'On Discord, one command pulls the build of whoever asks for help straight from the in-game showcase, by UID. Helpers earn points and compete for Club Mentor.' },
+        { titulo: 'A bot that reads the game.', texto: 'On Discord, one command pulls the build of whoever asks for help straight from the in-game showcase, by UID. Every week, the most active helpers in the help channel go to a vote, and the community picks the Club Mentor of the month.' },
         { titulo: 'A tournament that runs itself.', texto: 'Every 14 days: sign-up on the site, leagues balanced by team cost so everyone faces similar accounts, a live leaderboard and titles granted on Discord.' },
         { titulo: 'Player profiles generated from the game.', texto: 'From the UID, the agent showcase becomes an image ready to share, alongside the player’s community record.' },
         { titulo: 'Pix support, role granted instantly.', texto: 'Supporters pay by Pix and get the supporter role on Discord the same moment, with no one on the team checking.' },
@@ -225,7 +225,7 @@ export const EN: Conteudo = {
             titulo: 'Why it is different',
             tipo: 'destaques',
             itens: [
-              { titulo: 'A bot that reads the game.', texto: 'On Discord, one command pulls the build of whoever asks for help straight from the in-game showcase, by UID. Helpers earn points and compete for Club Mentor.' },
+              { titulo: 'A bot that reads the game.', texto: 'On Discord, one command pulls the build of whoever asks for help straight from the in-game showcase, by UID. Every week, the most active helpers in the help channel go to a vote, and the community picks the Club Mentor of the month.' },
               { titulo: 'A tournament that runs itself.', texto: 'Every 14 days: sign-up on the site, leagues balanced by team cost so everyone faces similar accounts, a live leaderboard and titles granted on Discord.' },
               { titulo: 'Player profiles generated from the game.', texto: 'From the UID, the agent showcase becomes an image ready to share, alongside the player’s community record: join date, badges, help given and tournament history.' },
               { titulo: 'A product that sustains itself.', texto: 'Pix support with the role granted instantly, which levels up with the total contributed, plus game and hardware deals with affiliate links.' },
@@ -238,7 +238,7 @@ export const EN: Conteudo = {
             itens: [
               { titulo: 'Arrive', texto: 'Joins through Discord, is welcomed by the bot and uses the same account on the site, with no new password.' },
               { titulo: 'Learn', texto: 'Builds verified by the team, a tier list with an open formula, teams and guides, all in Portuguese.' },
-              { titulo: 'Help', texto: 'Asks for help with one command, and helpers earn points toward Club Mentor.' },
+              { titulo: 'Help', texto: 'Asks for help with one command. The top helpers go to a vote, and the community picks the Club Mentor.' },
               { titulo: 'Compete', texto: 'The tournament every 14 days, with leagues by team cost and a live leaderboard.' },
               { titulo: 'Support', texto: 'Pix with the supporter role granted instantly, leveling up with the total contributed.' },
             ],

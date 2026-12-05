@@ -190,7 +190,7 @@ export const PT: Conteudo = {
       ideia: 'A casa da comunidade brasileira de Zenless Zone Zero, com o site e o Discord funcionando como um produto só.',
       resumo: 'Para o jogador brasileiro, que encontra a maior parte dos guias do jogo em inglês e longe do Discord onde conversa. Uso diário: notícias, builds, ajuda entre membros e um torneio próprio, para mais de 1.700 pessoas.',
       destaques: [
-        { titulo: 'Um bot que lê o jogo.', texto: 'No Discord, um comando puxa a build de quem pede ajuda direto da vitrine do jogo, pelo UID. Quem ajuda ganha pontos e concorre a Mentor do Clube.' },
+        { titulo: 'Um bot que lê o jogo.', texto: 'No Discord, um comando puxa a build de quem pede ajuda direto da vitrine do jogo, pelo UID. Toda semana, os mais ativos no canal de dúvidas vão para votação, e a comunidade escolhe o Mentor do Clube do mês.' },
         { titulo: 'Um torneio que se organiza sozinho.', texto: 'A cada 14 dias: inscrição pelo site, ligas montadas pelo custo das equipes, para cada um enfrentar contas parecidas, ranking ao vivo e títulos entregues no Discord.' },
         { titulo: 'O perfil do jogador, gerado a partir do jogo.', texto: 'Pelo UID, a vitrine de agentes vira uma imagem pronta para compartilhar, junto com a ficha da pessoa na comunidade.' },
         { titulo: 'Apoio por Pix, cargo na hora.', texto: 'Quem apoia paga por Pix e recebe o cargo de apoiador no Discord no mesmo instante, sem ninguém da equipe conferir.' },
@@ -225,7 +225,7 @@ export const PT: Conteudo = {
             titulo: 'Por que ele é diferente',
             tipo: 'destaques',
             itens: [
-              { titulo: 'Um bot que lê o jogo.', texto: 'No Discord, um comando puxa a build de quem pede ajuda direto da vitrine do jogo, pelo UID. Quem ajuda ganha pontos e concorre a Mentor do Clube.' },
+              { titulo: 'Um bot que lê o jogo.', texto: 'No Discord, um comando puxa a build de quem pede ajuda direto da vitrine do jogo, pelo UID. Toda semana, os mais ativos no canal de dúvidas vão para votação, e a comunidade escolhe o Mentor do Clube do mês.' },
               { titulo: 'Um torneio que se organiza sozinho.', texto: 'A cada 14 dias: inscrição pelo site, ligas montadas pelo custo das equipes, para cada um enfrentar contas parecidas, ranking ao vivo e títulos entregues no Discord.' },
               { titulo: 'O perfil do jogador, gerado a partir do jogo.', texto: 'Pelo UID, a vitrine de agentes vira uma imagem pronta para compartilhar, junto com a ficha da pessoa na comunidade: chegada, selos, ajudas dadas e o histórico no torneio.' },
               { titulo: 'Um produto que se sustenta.', texto: 'Apoio por Pix com o cargo entregue na hora, que sobe conforme o valor acumulado, e ofertas de jogos e hardware com links de afiliado.' },
@@ -238,7 +238,7 @@ export const PT: Conteudo = {
             itens: [
               { titulo: 'Chega', texto: 'Entra pelo Discord, é recebido pelo bot e usa a mesma conta no site, sem senha nova.' },
               { titulo: 'Aprende', texto: 'Builds verificadas pela equipe, tier list com o cálculo aberto, times e guias, tudo em português.' },
-              { titulo: 'Ajuda', texto: 'Pede ajuda com um comando, e quem ajuda ganha pontos rumo a Mentor do Clube.' },
+              { titulo: 'Ajuda', texto: 'Pede ajuda com um comando. Quem mais ajuda vai para a votação, e a comunidade escolhe o Mentor do Clube.' },
               { titulo: 'Compete', texto: 'O torneio a cada 14 dias, com ligas pelo custo das equipes e ranking ao vivo.' },
               { titulo: 'Apoia', texto: 'Pix com o cargo de apoiador na hora, que sobe conforme o valor acumulado.' },
             ],
