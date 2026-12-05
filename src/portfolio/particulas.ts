@@ -16,7 +16,7 @@
  *
  * Quando monta: um bloco que já está na metade de cima da tela ao abrir (o topo, no computador) começa
  * sozinho; os outros começam quando aparecem (35% à vista). A rolagem só dispara: depois de começar, a
- * montagem segue até o fim no próprio tempo (~1,8 s), sem travar se o dedo parar.
+ * montagem segue até o fim no próprio tempo (~3 s), sem travar se o dedo parar.
  * Sem WebGL ou com movimento reduzido: nada disso; os blocos aparecem prontos.
  */
 
@@ -62,7 +62,7 @@ interface Bloco {
 /** No celular, menos: o quadro tem de caber no orçamento de um aparelho médio. */
 const maxParticulas = () => (innerWidth < 700 ? 1500 : 3600);
 /** Em quanto tempo as chamadas descem do alto ao pé do bloco. */
-const DESCIDA = 1.0;
+const DESCIDA = 1.8;
 /** Fechar os últimos poros e trocar a textura pelo bloco de verdade (s). */
 const FECHAR = 0.18;
 const TROCAR = 0.3;
@@ -334,11 +334,11 @@ function amostrar(b: Bloco, pincel: Pincel) {
     pousou: new Float32Array(n).fill(-1), novos: [], voando: n, fim: n ? -1 : 0,
     fx: new Float32Array(n), fy: new Float32Array(n), quadros: 0,
   });
-  // nascem num halo em volta do bloco, já girando para o mesmo lado (o redemoinho que vai se fechar nele)
+  // nascem num halo sobre o bloco, já girando para o mesmo lado: o redemoinho acontece onde o card vai aparecer
   const raio = Math.hypot(L, A) / 2;
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2;
-    const d = raio * (0.5 + Math.random() * 0.45);
+    const d = raio * (0.25 + Math.random() * 0.4);
     b.x[i] = L / 2 + Math.cos(a) * d;
     b.y[i] = A / 2 + Math.sin(a) * d;
     const giro = 30 + Math.random() * 40;
@@ -776,8 +776,8 @@ export function particulas(calmo: boolean) {
         const dx = b.tx[i] - x;
         const dy = b.ty[i] - y;
         const d2 = dx * dx + dy * dy;
-        // mola firme desde o começo (o card começa a nascer logo) que endurece com o tempo: ninguém fica rodando
-        const k = 120 + tarde * tarde * 60;
+        // mola média (chega sem pressa e freando) que endurece com o tempo: ninguém fica rodando para sempre
+        const k = 40 + tarde * tarde * 25;
         const c = 1.8 * Math.sqrt(k); // 0,9 do amortecimento crítico: chega deslizando, quase sem balanço
         ax = dx * k - vx * c;
         ay = dy * k - vy * c;
@@ -795,7 +795,7 @@ export function particulas(calmo: boolean) {
       if (tarde > 0) {
         const dx = b.tx[i] - x;
         const dy = b.ty[i] - y;
-        if ((dx * dx + dy * dy < 6 && vx * vx + vy * vy < 2500) || tarde > 1) {
+        if ((dx * dx + dy * dy < 6 && vx * vx + vy * vy < 2500) || tarde > 1.6) {
           b.pousou[i] = t;
           b.novos.push(i);
           b.voando--;
