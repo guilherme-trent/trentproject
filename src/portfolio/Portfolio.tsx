@@ -170,7 +170,7 @@ const TOPO_ENSAIO = {
 function TopoA({ c }: { c: Conteudo }) {
   const e = TOPO_ENSAIO[c.idioma];
   return (
-    <div className="topo-var topo-var-a entra" style={atraso(300)}>
+    <div data-particulas className="topo-var topo-var-a entra" style={atraso(300)}>
       <div className="console chanfro">
         <p className="console-barra mono">
           <span className="console-leds" aria-hidden="true"><i /><i /><i /></span>
@@ -206,7 +206,7 @@ function TopoA({ c }: { c: Conteudo }) {
 function TopoB({ c }: { c: Conteudo }) {
   const e = TOPO_ENSAIO[c.idioma];
   return (
-    <div className="topo-var topo-var-b pendurada entra" style={atraso(300)}>
+    <div data-particulas className="topo-var topo-var-b pendurada entra" style={atraso(300)}>
       <span className="pontilhado" aria-hidden="true" />
       <span className="cordao" aria-hidden="true" />
       <div className="sombra">
@@ -237,7 +237,7 @@ function TopoB({ c }: { c: Conteudo }) {
 function TopoC({ c }: { c: Conteudo }) {
   const e = TOPO_ENSAIO[c.idioma];
   return (
-    <div className="topo-var topo-var-c entra" style={atraso(300)}>
+    <div data-particulas className="topo-var topo-var-c entra" style={atraso(300)}>
       <span className="pontilhado" aria-hidden="true" />
       <div className="folha">
         <p className="folha-cab mono"><span>{e.habilidades}</span><span>{e.folha}</span></p>
@@ -502,7 +502,7 @@ function Contato({ c }: { c: Conteudo }) {
   return (
     <section id="contato" className="contato secao listras" aria-labelledby="titulo-contato">
       <span className="cordao-contato" aria-hidden="true" />
-      <div className="contato-etiqueta chanfro" data-revelar>
+      <div className="contato-etiqueta chanfro" data-revelar data-particulas>
         <div className="canhoto" aria-hidden="true"><span className="furo" /><span className="n mono">Nº 005</span></div>
         <div className="corpo">
           <div>

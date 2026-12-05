@@ -7,7 +7,7 @@
 html.mv-topo-a .inicio .topo .topo-var-a,
 html.mv-topo-b .inicio .topo .topo-var-b,
 html.mv-topo-c .inicio .topo .topo-var-c,
-html:not(.mv-topo-a):not(.mv-topo-b):not(.mv-topo-c) .inicio .topo .topo-var-a { display: flex; }
+html:not(.mv-topo-a):not(.mv-topo-b):not(.mv-topo-c) .inicio .topo .topo-var-c { display: flex; }
 
 .inicio {
   /* ── A · Console ── */

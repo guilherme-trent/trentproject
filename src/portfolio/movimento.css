@@ -136,3 +136,12 @@ html.mv-impressao .inicio .cordao { transform-origin: top center; }
   &.fechado .mv-arranjo { display: none; }
 }
 .inicio .mv-painel { width: 300px; }
+
+/* ── Partículas: o bloco espera escondido enquanto as partículas o constroem ── */
+@media (prefers-reduced-motion: no-preference) {
+  html.mv-particulas.com-js .inicio [data-particulas]:not(.mv-feito) { opacity: 0 !important; }
+}
+.inicio .mv-particulas-tela { position: fixed; inset: 0; z-index: 12; width: 100vw; height: 100vh; pointer-events: none; display: none; }
+.inicio .mv-particulas-tela.ativa { display: block; }
+/* as partículas que já assentaram: presas em cima do bloco, rolam junto com ele */
+.inicio .mv-particulas-camada { position: absolute; z-index: 11; pointer-events: none; }

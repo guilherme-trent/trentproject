@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { decifrar } from './leitura';
+import { particulas } from './particulas';
 import './movimento.css';
 
 /**
@@ -21,12 +22,13 @@ import './movimento.css';
 export const ANIMACOES = [
   { id: 'leitura', nome: 'Títulos lidos', linha: 'um feixe lê o título de cada seção; o cabeçalho confirma' },
   { id: 'numeros', nome: 'Números do topo', linha: 'os números do topo se decifram ao abrir' },
+  { id: 'particulas', nome: 'Partículas', linha: 'os cards se constroem molécula por molécula' },
   { id: 'regua', nome: 'Progresso', linha: 'quanto da página já foi lido' },
 ] as const;
 type Id = (typeof ANIMACOES)[number]['id'];
 const IDS = ANIMACOES.map((a) => a.id);
 
-export const SCRIPT_MOVIMENTO = `try{var a=JSON.parse(localStorage.getItem('mv2')||'null');if(!Array.isArray(a))a=${JSON.stringify(IDS)};var h=document.documentElement;a.forEach(function(n){h.classList.add('mv-'+n)});if(localStorage.getItem('mv-arranjo')==='b')h.classList.add('mv-arranjo-b');h.classList.add('mv-topo-'+(localStorage.getItem('mv-topo')||'a'))}catch(e){}`;
+export const SCRIPT_MOVIMENTO = `try{var a=JSON.parse(localStorage.getItem('mv2')||'null');if(!Array.isArray(a))a=${JSON.stringify(IDS)};var h=document.documentElement;a.forEach(function(n){h.classList.add('mv-'+n)});if(localStorage.getItem('mv-arranjo')==='b')h.classList.add('mv-arranjo-b');h.classList.add('mv-topo-'+(localStorage.getItem('mv-topo')||'c'))}catch(e){}`;
 
 interface Modulo { rever: () => void; parar: () => void }
 
@@ -54,6 +56,7 @@ export function Movimento() {
     if (ligadas.has('leitura')) modulos.set('leitura', leitura(calmo, ingles));
     if (ligadas.has('numeros')) modulos.set('numeros', numeros());
     if (ligadas.has('regua')) modulos.set('regua', regua());
+    if (ligadas.has('particulas')) modulos.set('particulas', particulas(calmo));
 
     const tirarPainel = painel(inicio, ligadas, modulos);
     return () => {
@@ -70,7 +73,9 @@ export function Movimento() {
 function numeros(): Modulo {
   const linhas = q('.inicio .topo');
   if (!linhas) return { rever: () => {}, parar: () => {} };
-  const ler = () => qa('[data-ler-num]', linhas).filter((el) => el.offsetParent).forEach((el, i) => decifrar(el, { duracao: 700, espera: 350 + i * 130 }));
+  // o que as partículas constroem já chega "lido": decifrar por cima seria a mesma ideia duas vezes
+  const construido = (el: HTMLElement) => document.documentElement.classList.contains('mv-particulas') && !matchMedia('(prefers-reduced-motion: reduce)').matches && Boolean(el.closest('[data-particulas]'));
+  const ler = () => qa('[data-ler-num]', linhas).filter((el) => el.offsetParent && !construido(el)).forEach((el, i) => decifrar(el, { duracao: 700, espera: 350 + i * 130 }));
   const obs = new IntersectionObserver((es) => {
     if (!es.some((e) => e.isIntersecting)) return;
     obs.disconnect();
@@ -247,7 +252,7 @@ function painel(inicio: HTMLElement, ligadas: Set<Id>, modulos: Map<Id, Modulo>)
   const troca = criar('div', 'mv-arranjo', p);
   troca.innerHTML = `<span>Ficha</span><button type="button" data-a="a" aria-pressed="${arranjo === 'a'}">A · lado a lado</button><button type="button" data-a="b" aria-pressed="${arranjo === 'b'}">B · monitor</button>`;
   p.insertBefore(troca, lista);
-  const topoAtual = localStorage.getItem('mv-topo') ?? 'a';
+  const topoAtual = localStorage.getItem('mv-topo') ?? 'c';
   const topo = criar('div', 'mv-arranjo', p);
   topo.innerHTML = `<span>Topo</span>${['a', 'b', 'c'].map((x) => `<button type="button" data-t="${x}" aria-pressed="${topoAtual === x}">${x.toUpperCase()}</button>`).join('')}`;
   p.insertBefore(topo, troca);
@@ -258,6 +263,7 @@ function painel(inicio: HTMLElement, ligadas: Set<Id>, modulos: Map<Id, Modulo>)
     ['a', 'b', 'c'].forEach((x) => document.documentElement.classList.toggle(`mv-topo-${x}`, x === b.dataset.t));
     qa('[data-t]', topo).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     modulos.get('numeros')?.rever();
+    if (modulos.has('particulas')) location.reload();
   });
   troca.addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLElement>('[data-a]');
