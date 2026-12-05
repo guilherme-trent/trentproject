@@ -30,7 +30,7 @@ export const PT: Conteudo = {
     },
   },
   secoes: {
-    casos: { titulo: 'Projetos', lado: '3 produtos em uso real' },
+    casos: { titulo: 'Projetos', lado: '9 projetos · web, mobile, jogos e 3D' },
     outros: { titulo: 'Mais projetos', lado: 'Experimentos e trabalho sob sigilo' },
     experiencia: { titulo: 'Experiência', lado: 'Desde 2020' },
     formacao: 'Formação',
@@ -63,6 +63,13 @@ export const PT: Conteudo = {
         { src: '/portfolio/cotton/dinheiro.webp', alt: 'Dinheiro: lucro do mês, entradas, saídas e para onde foi o dinheiro (dados fictícios)', legenda: 'Dinheiro' },
         { src: '/portfolio/cotton/meumei.webp', alt: 'Meu MEI: DAS, relatório mensal, declaração anual, limite do ano e documentos (dados fictícios)', legenda: 'Meu MEI' },
         { src: '/portfolio/cotton/guia.webp', alt: 'O guia do MEI em 17 capítulos e três níveis', legenda: 'Guia do MEI' },
+      ],
+      celular: [
+        { src: '/portfolio/cotton/celular/inicio.webp', alt: 'O Início no celular: faturado no mês, limite do ano e as mensagens do app (dados fictícios)', legenda: 'Início' },
+        { src: '/portfolio/cotton/celular/vendas.webp', alt: 'Vendas no celular: quanto falta receber, atalhos e quem cobrar primeiro (dados fictícios)', legenda: 'Vendas' },
+        { src: '/portfolio/cotton/celular/dinheiro.webp', alt: 'Dinheiro no celular: quanto sobrou no mês, entradas e custos dos últimos seis meses (dados fictícios)', legenda: 'Dinheiro' },
+        { src: '/portfolio/cotton/celular/meumei.webp', alt: 'Meu MEI no celular: o DAS de cada mês, prazos e obrigações (dados fictícios)', legenda: 'Meu MEI' },
+        { src: '/portfolio/cotton/celular/guia.webp', alt: 'O guia do MEI no celular: capítulos em três níveis e o progresso de leitura', legenda: 'Guia do MEI' },
       ],
       celularAoVivo: { endereco: 'https://meiplace.com.br/painel?demo', nota: 'o app de verdade, com um negócio fictício' },
       links: [
@@ -209,6 +216,13 @@ export const PT: Conteudo = {
         { src: '/portfolio/sunvoid/apoie.webp', alt: 'Página de apoio: Pix pelo Mercado Pago, com cargos no Discord entregues sozinhos', legenda: 'Apoio com Pix' },
         { src: '/portfolio/sunvoid/builds.webp', alt: 'Build verificada do Lighter: discos, motores-W e atributos principais', legenda: 'Builds verificadas' },
         { src: '/portfolio/sunvoid/selecao.webp', alt: 'A seleção de agentes de SUNVOID no tema escuro', legenda: 'Seleção de agentes' },
+      ],
+      celular: [
+        { src: '/portfolio/sunvoid/celular/noticias.webp', alt: 'Notícias do jogo no celular, com os criadores parceiros numa aba', legenda: 'Notícias' },
+        { src: '/portfolio/sunvoid/celular/ofertas.webp', alt: 'Ofertas no celular: jogos grátis para resgatar e promoções escolhidas pela equipe', legenda: 'Ofertas' },
+        { src: '/portfolio/sunvoid/celular/apoie.webp', alt: 'Página de apoio no celular: Pix com o cargo no Discord entregue na hora', legenda: 'Apoio com Pix' },
+        { src: '/portfolio/sunvoid/celular/builds.webp', alt: 'Build verificada no celular: discos e efeitos de cada peça', legenda: 'Builds verificadas' },
+        { src: '/portfolio/sunvoid/celular/selecao.webp', alt: 'A seleção de agentes no celular, com retrato, busca e filtros', legenda: 'Seleção de agentes' },
       ],
       celularAoVivo: { endereco: 'https://sunvoid.com.br/', nota: 'o site no ar' },
       links: [

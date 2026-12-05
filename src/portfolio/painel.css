@@ -81,6 +81,11 @@ html:not(.com-js) .inicio .ficha[hidden] { display: block; margin-top: 72px; }
   .modulo b { font-size: 17px; line-height: 1.3; }
   .modulo .d-texto { font-size: 15px; line-height: 1.5; color: var(--suave); }
 
+  /* a foto tem dois carrosséis: o das telas do computador e, no celular, o das telas do celular */
+  .carrossel-pc, .carrossel-cel { position: absolute; inset: 0; }
+  .carrossel-cel { display: none; }
+  .ficha-caso .ficha-ler-mais { display: none; }
+
   /* sob sigilo: a tela é cifra viva */
   .ficha .sigilo { position: absolute; inset: 0; display: grid; place-items: center; background: var(--tinta); }
   .ficha .sigilo pre { position: absolute; inset: 0; margin: 0; padding: 18px; overflow: hidden; font-size: 13px; line-height: 1.5; letter-spacing: 0.2em; color: rgba(31, 163, 92, 0.42); user-select: none; }
@@ -119,7 +124,7 @@ html:not(.com-js) .inicio .ficha[hidden] { display: block; margin-top: 72px; }
 @media (max-width: 980px) {
   .inicio {
     .painel-grade { grid-template-columns: minmax(0, 1fr); gap: 0; }
-    .painel-menu { position: sticky; top: var(--topo-painel, 72px); z-index: 15; margin: 0 calc(-1 * var(--margem)); background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(10px); border-bottom: 1px solid var(--fio); }
+    .painel-menu { position: sticky; top: var(--topo-painel, 72px); z-index: 15; transition: transform 0.3s var(--curva), opacity 0.2s, visibility 0.3s; margin: 0 calc(-1 * var(--margem)); background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(10px); border-bottom: 1px solid var(--fio); }
     .painel-abas { flex-direction: row; gap: 8px; padding: 10px var(--margem); overflow-x: auto; border-left: 0; scrollbar-width: none; overscroll-behavior-x: contain; }
     .painel-abas::-webkit-scrollbar { display: none; }
     .painel-grupo { display: none; }
@@ -130,10 +135,17 @@ html:not(.com-js) .inicio .ficha[hidden] { display: block; margin-top: 72px; }
     .painel-aba[aria-selected='true'] .painel-aba-n { color: var(--verde); }
     .painel-aba-nome, .painel-aba:not(.destaque) .painel-aba-nome { font-size: 17px; white-space: nowrap; }
     .painel-aba-sub, .painel-indicador { display: none; }
+    /* o fim da ficha apareceu: a faixa sobe e sai, em vez de ficar sobre o "Próximo" e o vão até a seção seguinte */
+    .painel.menu-fora .painel-menu { transform: translateY(-100%); opacity: 0; visibility: hidden; pointer-events: none; }
     .painel-aba-luz { order: -1; }
     .painel-fichas { padding-top: 22px; }
     .ficha-corpo { grid-template-columns: minmax(0, 1fr); }
     .ficha-modulos ol { grid-template-columns: minmax(0, 1fr); }
+    /* as setas do carrossel descem para os cantos da faixa de baixo: no meio da foto elas tapavam a tela do app */
+    :is(.carrossel-pc, .carrossel-cel) .carrossel .seta { top: auto; bottom: 6px; transform: none; opacity: 1; }
+    :is(.carrossel-pc, .carrossel-cel) .carrossel .anterior { left: 6px; }
+    :is(.carrossel-pc, .carrossel-cel) .carrossel .proxima { right: 6px; }
+    :is(.carrossel-pc, .carrossel-cel) .carrossel .rodape-carrossel { padding: 36px 60px 21px; }
   }
 }
 @media (max-width: 680px) {
@@ -143,5 +155,28 @@ html:not(.com-js) .inicio .ficha[hidden] { display: block; margin-top: 72px; }
     .ficha-cab h3 { font-size: 44px; }
     .ficha-proximo .condensada { font-size: 24px; }
     .modulo { padding: 16px 16px 18px; }
+
+    /* a foto: as telas do celular, recortadas do topo, no lugar das do computador encolhidas */
+    .ficha-tela .foto:has(.carrossel-cel) { aspect-ratio: 4 / 5; }
+    .foto:has(.carrossel-cel) .carrossel-pc { display: none; }
+    .carrossel-cel { display: block; }
+
+    /* a ficha é o resumo (títulos dos destaques e números); o resto abre no "Ler tudo sobre o projeto" */
+    .ficha-caso:not(.completa) :is(.modulo .d-texto, .ficha-texto .papel, .ficha-tela .stack) { display: none; }
+    .ficha-caso .ficha-ler-mais { display: flex; justify-content: space-between; width: 100%; min-height: 48px; margin-top: 12px; }
+    .ficha-ler-mais .seta { transition: transform 0.25s var(--curva); }
+    .ficha-caso.completa .ficha-ler-mais .seta { transform: rotate(180deg); }
+    .ficha-caso.completa :is(.modulo .d-texto, .ficha-texto .papel, .ficha-tela .stack) { animation: ler-mais 0.4s var(--curva) both; }
+
+    /* entre as setas cabem a legenda e o contador; os pontos (que no toque não respondem) saem */
+    :is(.carrossel-pc, .carrossel-cel) .rodape-carrossel .pontos { display: none; }
+
+    /* os botões da ficha empilhados, todos da mesma largura */
+    .ficha .caso-links { display: grid; grid-template-columns: minmax(0, 1fr); }
+    .ficha .caso-links .botao { justify-content: space-between; }
   }
+}
+@keyframes ler-mais { from { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .inicio .ficha-caso.completa :is(.modulo .d-texto, .ficha-texto .papel, .ficha-tela .stack) { animation: none; }
 }

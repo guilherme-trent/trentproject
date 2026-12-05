@@ -212,7 +212,7 @@ html:has(.inicio) {
   .carrossel .trilho::-webkit-scrollbar { display: none; }
   .carrossel .trilho:focus-visible { outline: 2px solid var(--verde); outline-offset: -2px; }
   .carrossel .slide { position: relative; flex: 0 0 100%; margin: 0; overflow: hidden; scroll-snap-align: start; scroll-snap-stop: always; }
-  .carrossel .seta { --c: 8px; position: absolute; top: 50%; display: grid; place-items: center; width: 40px; height: 40px; background: var(--tinta); color: #fff; font-size: 16px; opacity: 0; transform: translateY(-50%); transition: opacity 0.2s, background 0.2s; }
+  .carrossel .seta { --c: 8px; position: absolute; top: 50%; display: grid; place-items: center; width: 44px; height: 44px; background: var(--tinta); color: #fff; font-size: 16px; opacity: 0; transform: translateY(-50%); transition: opacity 0.2s, background 0.2s; }
   .carrossel .anterior { left: 12px; }
   .carrossel .proxima { right: 12px; }
   .foto:hover .carrossel .seta, .carrossel .seta:focus-visible { opacity: 1; }
@@ -223,9 +223,11 @@ html:has(.inicio) {
   .rodape-carrossel .pontos button { width: 14px; height: 13px; padding: 5px 0; background: rgba(255, 255, 255, 0.45); background-clip: content-box; transition: width 0.25s var(--curva), background-color 0.25s; }
   .rodape-carrossel .pontos button[aria-current='true'] { width: 26px; background-color: var(--verde); }
   .rodape-carrossel .contador { white-space: nowrap; color: rgba(255, 255, 255, 0.7); }
+  /* no toque, os pontos só mostram onde se está (pequenos demais para o dedo): passa-se arrastando ou pelas setas */
+  @media (pointer: coarse) { .rodape-carrossel .pontos { pointer-events: none; } }
 
   /* ── Ver no celular: o botão na foto da ficha e a janela com o aparelho (VerNoCelular) ── */
-  .ver-celular { --c: 8px; position: absolute; right: 14px; top: 14px; z-index: 2; display: flex; align-items: center; gap: 8px; padding: 7px 12px 7px 10px; background: var(--tinta); color: #fff; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; transition: background 0.2s, color 0.2s; }
+  .ver-celular { --c: 8px; position: absolute; right: 14px; top: 14px; z-index: 2; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 7px 14px 7px 12px; background: var(--tinta); color: #fff; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; transition: background 0.2s, color 0.2s; }
   .ver-celular:hover, .ver-celular:focus-visible { background: var(--verde); color: var(--tinta); }
   .icone-celular { position: relative; flex: none; width: 9px; height: 14px; border: 1.5px solid currentColor; border-radius: 2.5px; }
   .icone-celular::after { content: ''; position: absolute; left: 50%; bottom: 1.5px; width: 3px; height: 1.5px; background: currentColor; transform: translateX(-50%); }
@@ -423,9 +425,14 @@ html.rolou .inicio .cabecalho { border-bottom-color: var(--fio); background: rgb
     .pendurada { min-height: 300px; }
     .cordao { display: none; }
     .duas { grid-template-columns: minmax(0, 1fr); }
-    .janela-celular .carrossel .anterior { left: 10px; }
-    .janela-celular .carrossel .proxima { right: 10px; }
-    .janela-celular .carrossel .seta { background: rgba(12, 12, 14, 0.72); }
+    /* no aparelho desenhado, as setas descem para a linha de baixo, uma de cada lado da legenda, e não cobrem o app */
+    .janela-celular-conteudo { --altura: min(calc(100dvh - 250px), 720px); }
+    .janela-celular .rodape-carrossel .pontos { display: none; }
+    .janela-celular .carrossel .seta { top: calc(100% + 18px); transform: none; }
+    .janela-celular .carrossel .anterior { left: -11px; }
+    .janela-celular .carrossel .proxima { right: -11px; }
+    .janela-celular .rodape-carrossel { top: calc(100% + 18px); left: 44px; right: 44px; flex-wrap: wrap; justify-content: center; row-gap: 8px; }
+    .janela-celular .rodape-carrossel .legenda { flex: 1 0 100%; text-align: center; white-space: normal; }
     .carrossel .seta { opacity: 0.85; }
     .exp .linha { grid-template-columns: 1fr; gap: 6px; }
     .contato-etiqueta .corpo { grid-template-columns: 1fr; }
@@ -465,5 +472,6 @@ html.rolou .inicio .cabecalho { border-bottom-color: var(--fio); background: rgb
     .fases li + li { padding-left: 0; border-left: 0; border-top: 1px solid var(--fio); }
     .fases li + li::before { left: 0; }
     .rodape { flex-direction: column; }
+    .rodape a { display: inline-block; padding-block: 14px; margin-block: -14px; } /* alvo de toque de 44 px */
   }
 }

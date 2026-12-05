@@ -16,7 +16,7 @@
  *
  * Quando monta: um bloco que já está na metade de cima da tela ao abrir (o topo, no computador) começa
  * sozinho; os outros começam quando aparecem (35% à vista). A rolagem só dispara: depois de começar, a
- * montagem segue até o fim no próprio tempo (~2,4 s), sem travar se o dedo parar.
+ * montagem segue até o fim no próprio tempo (~1,8 s), sem travar se o dedo parar.
  * Sem WebGL ou com movimento reduzido: nada disso; os blocos aparecem prontos.
  */
 
@@ -62,7 +62,7 @@ interface Bloco {
 /** No celular, menos: o quadro tem de caber no orçamento de um aparelho médio. */
 const maxParticulas = () => (innerWidth < 700 ? 1500 : 3600);
 /** Em quanto tempo as chamadas descem do alto ao pé do bloco. */
-const DESCIDA = 1.1;
+const DESCIDA = 1.0;
 /** Fechar os últimos poros e trocar a textura pelo bloco de verdade (s). */
 const FECHAR = 0.18;
 const TROCAR = 0.3;
@@ -318,9 +318,11 @@ function amostrar(b: Bloco, pincel: Pincel) {
       }
     }
   };
-  // o papel quase some no fundo claro: peças largas e poucas; o escuro, que se vê, em peças menores
+  // o papel quase some no fundo claro: peças largas e poucas; o escuro, que se vê, em peças menores. Num bloco
+  // quase todo escuro (a etiqueta do contato), o escuro ganha partículas até as peças ficarem perto de 12 px
+  const orcamentoEscuro = Math.max(max * 0.3, Math.min(max * 0.75, escuro / 144));
   grade(1, Math.max(10, Math.ceil(Math.sqrt(papel / (max * 0.1)))), 0, true);
-  grade(3, Math.max(4, Math.ceil(Math.sqrt(escuro / (max * 0.3)))), 0.05, true);
+  grade(3, Math.max(4, Math.ceil(Math.sqrt(escuro / orcamentoEscuro))), 0.05, true);
   grade(2, Math.max(2, Math.ceil(Math.sqrt(letra / (max * 0.6)))), 0.15, false);
 
   const n = xs.length;
@@ -370,6 +372,9 @@ type Pincel = NonNullable<ReturnType<typeof criarPincel>>;
  * infinito não).
  */
 function entrando(el: HTMLElement) {
+  // um rótulo de sistema ([data-cifra]) ainda se decifrando sairia embaralhado na pintura
+  const cifrando = [...el.querySelectorAll<HTMLElement>('[data-cifra][aria-label]')].some((c) => !c.textContent?.includes(c.getAttribute('aria-label')!));
+  if (cifrando) return true;
   return document.getAnimations().some((a) => {
     const alvo = (a.effect as KeyframeEffect | null)?.target;
     if (!alvo || !(alvo === el || alvo.contains(el)) || a.playState !== 'running') return false;
@@ -407,6 +412,7 @@ function criarPincel(tela: HTMLCanvasElement) {
       vec2 d = pv.zw * 0.04; // o rastro: até onde a velocidade a levou um instante antes
       float len = length(d);
       if (len < 0.8) { d = vec2(0.8, 0.0); len = 0.8; } // parada: vira um ponto
+      if (len > 14.0) { d *= 14.0 / len; len = 14.0; } // a mola firme acelera: o rastro não passa de um traço curto
       vec2 dir = d / len;
       vec2 p = pos - d * canto.x + vec2(-dir.y, dir.x) * ex.y * canto.y;
       va = ex.x * mix(1.0, ex.z, canto.x);
@@ -770,7 +776,8 @@ export function particulas(calmo: boolean) {
         const dx = b.tx[i] - x;
         const dy = b.ty[i] - y;
         const d2 = dx * dx + dy * dy;
-        const k = 16 + tarde * tarde * 50; // mola macia que endurece com o tempo: ninguém fica rodando para sempre
+        // mola firme desde o começo (o card começa a nascer logo) que endurece com o tempo: ninguém fica rodando
+        const k = 120 + tarde * tarde * 60;
         const c = 1.8 * Math.sqrt(k); // 0,9 do amortecimento crítico: chega deslizando, quase sem balanço
         ax = dx * k - vx * c;
         ay = dy * k - vy * c;
@@ -788,7 +795,7 @@ export function particulas(calmo: boolean) {
       if (tarde > 0) {
         const dx = b.tx[i] - x;
         const dy = b.ty[i] - y;
-        if ((dx * dx + dy * dy < 1 && vx * vx + vy * vy < 1600) || tarde > 1.6) {
+        if ((dx * dx + dy * dy < 6 && vx * vx + vy * vy < 2500) || tarde > 1) {
           b.pousou[i] = t;
           b.novos.push(i);
           b.voando--;

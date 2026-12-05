@@ -11,6 +11,9 @@ import './painel.css';
  *    dos "mais projetos" (é para lá que o cabeçalho do site aponta);
  *  - leva a ficha nova para o topo quando a pessoa já tinha rolado para dentro da anterior;
  *  - no celular, centraliza a aba escolhida na faixa deslizante; no computador, desliza o indicador verde;
+ *  - no celular, abre e fecha o "Ler tudo sobre o projeto" (a ficha começa no resumo) e tira a faixa de abas
+ *    de cena quando o fim da ficha (o "Próximo") aparece: presa até o fim do painel, ela cobria o botão e
+ *    ficava sozinha sobre o vão até a seção seguinte;
  *  - LÊ a ficha nova: uma linha de varredura desce pelo trecho que está na tela e revela a ficha atrás dela,
  *    o nome do projeto e os números se decifram e o "Lido" da barra da ficha acende.
  * Movimento reduzido: sem varredura e sem rolagem suave; o nome e os números ainda se decifram (trocar letras
@@ -29,9 +32,16 @@ export function ControlePainel() {
     const ids = abas.map((a) => a.dataset.id!);
     const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const estreito = matchMedia('(max-width: 980px)');
+    const celular = matchMedia('(max-width: 680px)');
     const cabecalho = document.querySelector<HTMLElement>('.inicio .cabecalho');
     const curva = 'cubic-bezier(.45,0,.25,1)';
     let atual = abas.find((a) => a.getAttribute('aria-selected') === 'true')?.dataset.id ?? ids[0];
+
+    // a faixa de abas do celular sai de cena quando o "Próximo" da ficha aparece, e volta quando ele some por baixo
+    const conferirFim = () => {
+      const fim = fichas.get(atual)?.querySelector('.ficha-proximo');
+      painel.classList.toggle('menu-fora', !!fim && fim.getBoundingClientRect().top < innerHeight);
+    };
 
     // a faixa de abas do celular fica presa logo abaixo do cabeçalho, que muda de altura com a fonte
     const medirCabecalho = () => painel.style.setProperty('--topo-painel', `${cabecalho?.offsetHeight ?? 72}px`);
@@ -54,7 +64,8 @@ export function ControlePainel() {
     // as telas das fichas escondidas não carregam sozinhas (imagem preguiçosa dentro de display: none):
     // a primeira tela de cada ficha é pedida quando o navegador fica livre, e a ficha é lida com a tela já pronta
     const primeiraTela = (ficha: HTMLElement) => {
-      const img = ficha.querySelector<HTMLImageElement>('.foto img');
+      // no celular a foto é o carrossel das telas do celular; o do computador fica escondido e nem carrega
+      const img = (celular.matches && ficha.querySelector<HTMLImageElement>('.carrossel-cel img')) || ficha.querySelector<HTMLImageElement>('.carrossel-pc img, .foto img');
       if (img && img.loading !== 'eager') img.loading = 'eager';
       return img;
     };
@@ -130,6 +141,7 @@ export function ControlePainel() {
         if (topo < coberto() - 1) scrollBy({ top: topo - coberto() - 12, behavior: 'auto' });
       }
       if (animar && mudou) void ler(ficha);
+      conferirFim();
     };
 
     const aoClicar = (e: MouseEvent) => {
@@ -144,6 +156,16 @@ export function ControlePainel() {
       selecionar(ids[(destino + ids.length) % ids.length], { foco: true, rolar: false });
     };
     const aoProximo = (e: MouseEvent) => {
+      const lerMais = (e.target as Element).closest<HTMLElement>('[data-ler-mais]');
+      if (lerMais) {
+        const ficha = lerMais.closest<HTMLElement>('.ficha')!;
+        const aberta = ficha.classList.toggle('completa');
+        lerMais.setAttribute('aria-expanded', String(aberta));
+        lerMais.firstElementChild!.textContent = (aberta ? lerMais.dataset.fechar : lerMais.dataset.abrir) ?? '';
+        // fechando, o botão volta para perto de onde estava (o texto que some fica acima dele)
+        if (!aberta) lerMais.scrollIntoView({ block: 'center', behavior: 'auto' });
+        return;
+      }
       const botao = (e.target as Element).closest<HTMLElement>('[data-proximo]');
       if (!botao) return;
       selecionar(botao.dataset.proximo!);
@@ -180,6 +202,9 @@ export function ControlePainel() {
     }, { threshold: 0.25 });
     vista.observe(caixa);
 
+    const fins = new IntersectionObserver(conferirFim);
+    caixa.querySelectorAll('.ficha-proximo').forEach((b) => fins.observe(b));
+
     const aoRedimensionar = () => { medirCabecalho(); posicionar(false); };
     addEventListener('resize', aoRedimensionar);
     document.fonts?.ready.then(() => posicionar(false));
@@ -195,6 +220,7 @@ export function ControlePainel() {
       removeEventListener('hashchange', aoMudarEndereco);
       removeEventListener('resize', aoRedimensionar);
       vista.disconnect();
+      fins.disconnect();
       vivas.forEach((a) => a.cancel());
       if (typeof cancelIdleCallback === 'function') cancelIdleCallback(ocioso as number); else clearTimeout(ocioso);
     };

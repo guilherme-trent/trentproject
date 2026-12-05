@@ -323,8 +323,8 @@ function cifraFixa(tamanho: number, semente: number) {
 /* ─────────────── ENSAIO: o painel de projetos (substitui Casos e Outros) ─────────────── */
 
 const TEXTO_PAINEL = {
-  pt: { menu: 'Projetos', destaque: 'Em destaque', mais: 'Mais projetos', registro: 'Registro', lido: 'Lido', proximo: 'Próximo', primeiro: 'Voltar ao primeiro', semFoto: 'Produto sob sigilo' },
-  en: { menu: 'Projects', destaque: 'Featured', mais: 'More projects', registro: 'Record', lido: 'Read', proximo: 'Next', primeiro: 'Back to the first', semFoto: 'Product under NDA' },
+  pt: { menu: 'Projetos', destaque: 'Em destaque', mais: 'Mais projetos', registro: 'Registro', lido: 'Lido', proximo: 'Próximo', primeiro: 'Voltar ao primeiro', semFoto: 'Produto sob sigilo', lerMais: 'Ler tudo sobre o projeto', lerMenos: 'Mostrar menos' },
+  en: { menu: 'Projects', destaque: 'Featured', mais: 'More projects', registro: 'Record', lido: 'Read', proximo: 'Next', primeiro: 'Back to the first', semFoto: 'Product under NDA', lerMais: 'Read everything about the project', lerMenos: 'Show less' },
 };
 
 /** Um item do painel: um projeto em destaque ou um da lista curta, com o que a aba e a barra mostram. */
@@ -374,7 +374,7 @@ function PainelProjetos({ c }: { c: Conteudo }) {
                   <span className="ficha-caminho">{c.idioma === 'pt' ? 'projetos' : 'projects'} / {it.id}</span>
                   <span className="ficha-lido"><span className="led" />{t.lido}</span>
                 </p>
-                {it.caso ? <FichaCaso c={c} caso={it.caso} /> : <FichaOutro o={it.outro!} semFoto={t.semFoto} />}
+                {it.caso ? <FichaCaso c={c} caso={it.caso} t={t} /> : <FichaOutro o={it.outro!} semFoto={t.semFoto} />}
                 <button type="button" className="ficha-proximo" data-proximo={proximo.id}>
                   <span className="mono">{i === total - 1 ? t.primeiro : t.proximo}</span>
                   <span className="condensada">{proximo.nome}</span>
@@ -390,7 +390,12 @@ function PainelProjetos({ c }: { c: Conteudo }) {
   );
 }
 
-function FichaCaso({ c, caso }: { c: Conteudo; caso: Caso }) {
+/**
+ * A ficha de um projeto em destaque. No celular a foto é o carrossel das telas do celular (as do computador,
+ * encolhidas, não se leem) e a ficha é o resumo: os títulos dos destaques e os números. O resto (texto de cada
+ * destaque, papel e tecnologias) abre ali mesmo, no "Ler tudo sobre o projeto".
+ */
+function FichaCaso({ c, caso, t }: { c: Conteudo; caso: Caso; t: (typeof TEXTO_PAINEL)['pt'] }) {
   const r = c.rotulosCaso;
   return (
     <>
@@ -401,7 +406,8 @@ function FichaCaso({ c, caso }: { c: Conteudo; caso: Caso }) {
       <div className="ficha-corpo">
         <div className="ficha-tela">
           <div className="foto chanfro">
-            <Carrossel imagens={[caso.imagem, ...caso.galeria]} nome={caso.nome} idioma={c.idioma} />
+            <div className="carrossel-pc"><Carrossel imagens={[caso.imagem, ...caso.galeria]} nome={caso.nome} idioma={c.idioma} /></div>
+            {caso.celular && <div className="carrossel-cel"><Carrossel imagens={caso.celular} nome={caso.nome} idioma={c.idioma} /></div>}
             {(caso.celular || caso.celularAoVivo) && <VerNoCelular telas={caso.celular} aoVivo={caso.celularAoVivo} nome={caso.nome} idioma={c.idioma} />}
           </div>
           <p className="stack mono">{caso.stack}</p>
@@ -427,6 +433,9 @@ function FichaCaso({ c, caso }: { c: Conteudo; caso: Caso }) {
               </li>
             ))}
           </ol>
+          <button type="button" className="ficha-ler-mais botao vazado mono" aria-expanded="false" data-ler-mais data-abrir={t.lerMais} data-fechar={t.lerMenos}>
+            <span>{t.lerMais}</span><span className="seta" aria-hidden="true">↓</span>
+          </button>
         </div>
       </div>
     </>

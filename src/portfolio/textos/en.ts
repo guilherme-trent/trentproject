@@ -30,7 +30,7 @@ export const EN: Conteudo = {
     },
   },
   secoes: {
-    casos: { titulo: 'Projects', lado: '3 products in real use' },
+    casos: { titulo: 'Projects', lado: '9 projects · web, mobile, games and 3D' },
     outros: { titulo: 'More projects', lado: 'Experiments and work under NDA' },
     experiencia: { titulo: 'Experience', lado: 'Since 2020' },
     formacao: 'Education',
@@ -45,9 +45,9 @@ export const EN: Conteudo = {
       ideia: 'The everyday app for Brazilian micro-entrepreneurs: it talks to them and follows the business from day one to the revenue cap.',
       resumo: 'For Brazil’s 13+ million micro-entrepreneurs (MEI), who almost always run everything without an accountant. On the phone, it is where sales happen; on desktop, it becomes a dashboard to close the month.',
       destaques: [
-        { titulo: 'An app that talks and learns.', texto: 'As people use it, the app speaks to them, one message at a time and only when it matters: the tax due tomorrow, the client who owes money, the yearly cap getting close, the regular client who stopped buying. In the full subscription, Rumo ao teto learns the pace of sales, forecasts the year and leaves the actions ready to confirm, like a trusted assistant.' },
+        { titulo: 'An app that talks and learns.', texto: 'As people use it, the app speaks to them, one message at a time and only when it matters: the tax due tomorrow, the client who owes money, the yearly cap getting close, the regular client who stopped buying. In the full subscription, Road to the Cap learns the pace of sales, forecasts the year and leaves the actions ready to confirm, like a trusted assistant.' },
         { titulo: 'It teaches, then does.', texto: 'The 17-chapter MEI guide, written without legalese, is wired to the tools: read about the cap, open the yearly forecast; read about receipts, issue one. People never have to leave the app to find where to do it.' },
-        { titulo: 'A product with a business model.', texto: 'Free and ad-free, with two Google Play subscription plans that add scheduling, inventory, quotes, documents, a professional page, planning and Rumo ao teto.' },
+        { titulo: 'A product with a business model.', texto: 'Free and ad-free, with two Google Play subscription plans that add scheduling, inventory, quotes, documents, a professional page, planning and Road to the Cap.' },
       ],
       provas: [
         { num: '242', rotulo: 'automated tests' },
@@ -64,6 +64,13 @@ export const EN: Conteudo = {
         { src: '/portfolio/cotton/meumei.webp', alt: 'My MEI: monthly tax, monthly report, annual return, yearly cap and documents (sample data)', legenda: 'My MEI' },
         { src: '/portfolio/cotton/guia.webp', alt: 'The MEI guide in 17 chapters and three levels', legenda: 'MEI guide' },
       ],
+      celular: [
+        { src: '/portfolio/cotton/celular/inicio.webp', alt: 'Home on mobile: billed this month, the yearly cap and the messages from the app (sample data)', legenda: 'Home' },
+        { src: '/portfolio/cotton/celular/vendas.webp', alt: 'Sales on mobile: what is still owed, shortcuts and who to charge first (sample data)', legenda: 'Sales' },
+        { src: '/portfolio/cotton/celular/dinheiro.webp', alt: 'Money on mobile: what was left this month, income and costs over six months (sample data)', legenda: 'Money' },
+        { src: '/portfolio/cotton/celular/meumei.webp', alt: 'My MEI on mobile: the tax for each month, deadlines and obligations (sample data)', legenda: 'My MEI' },
+        { src: '/portfolio/cotton/celular/guia.webp', alt: 'The MEI guide on mobile: chapters in three levels and reading progress', legenda: 'MEI guide' },
+      ],
       celularAoVivo: { endereco: 'https://meiplace.com.br/painel?demo', nota: 'the real app, with a sample business (in Portuguese)' },
       links: [
         { rotulo: 'Use the app', href: 'https://meiplace.com.br' },
@@ -79,7 +86,7 @@ export const EN: Conteudo = {
             titulo: 'Why it is different',
             tipo: 'destaques',
             itens: [
-              { titulo: 'An app that talks and learns.', texto: 'It speaks to people as they use it, one message at a time and only when it matters, and each message goes away once the issue is solved. In Rumo ao teto, it learns the rhythm of the business: it combines what was sold, what is already agreed and the pace of recent months, forecasts the year and delivers the summary as notes, with the actions one tap away.' },
+              { titulo: 'An app that talks and learns.', texto: 'It speaks to people as they use it, one message at a time and only when it matters, and each message goes away once the issue is solved. In Road to the Cap, it learns the rhythm of the business: it combines what was sold, what is already agreed and the pace of recent months, forecasts the year and delivers the summary as notes, with the actions one tap away.' },
               { titulo: 'It teaches, then does.', texto: 'What the guide teaches, the app helps do, in the same place: the lesson on the cap leads to the yearly forecast, the one on invoices and receipts leads to a ready receipt, the one on the annual return leads to the numbers already calculated.' },
               { titulo: 'Built for both kinds of MEI.', texto: 'People with their own business, with clients and sales, and people who provide services to one company every month. For them, a fixed contract becomes revenue that lands on its own on the agreed day and counts toward the yearly cap.' },
               { titulo: 'A product with a business model.', texto: 'Free and ad-free. Two Google Play subscription plans add the tools for those who want to grow, and the subscription also works on desktop.' },
@@ -209,6 +216,13 @@ export const EN: Conteudo = {
         { src: '/portfolio/sunvoid/apoie.webp', alt: 'Support page: Pix through Mercado Pago, with Discord roles granted automatically', legenda: 'Support with Pix' },
         { src: '/portfolio/sunvoid/builds.webp', alt: 'Verified Lighter build: discs, W-engines and main stats', legenda: 'Verified builds' },
         { src: '/portfolio/sunvoid/selecao.webp', alt: 'SUNVOID agent select in dark mode', legenda: 'Agent select' },
+      ],
+      celular: [
+        { src: '/portfolio/sunvoid/celular/noticias.webp', alt: 'Game news on mobile, with partner creators in a tab', legenda: 'News' },
+        { src: '/portfolio/sunvoid/celular/ofertas.webp', alt: 'Deals on mobile: free games to claim and discounts picked by the team', legenda: 'Deals' },
+        { src: '/portfolio/sunvoid/celular/apoie.webp', alt: 'Support page on mobile: Pix with the Discord role delivered instantly', legenda: 'Support with Pix' },
+        { src: '/portfolio/sunvoid/celular/builds.webp', alt: 'Verified build on mobile: discs and the effect of each piece', legenda: 'Verified builds' },
+        { src: '/portfolio/sunvoid/celular/selecao.webp', alt: 'Agent selection on mobile, with portrait, search and filters', legenda: 'Agent selection' },
       ],
       celularAoVivo: { endereco: 'https://sunvoid.com.br/', nota: 'the live site (in Portuguese)' },
       links: [
