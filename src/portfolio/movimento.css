@@ -27,12 +27,6 @@ html.mv-impressao .inicio .cordao { transform-origin: top center; }
   .mv-boca.imprimindo .mv-cabeca { opacity: 1; animation: mv-tremer 0.12s steps(2) infinite; }
 }
 
-/* ── B. Pêndulo ── */
-html.mv-pendulo .inicio {
-  .sombra { animation: none; }
-  .cordao, .cordao-contato { transform-origin: top center; }
-}
-
 /* ── C. Leitura ── */
 .inicio {
   .cabecalho-secao { position: relative; }

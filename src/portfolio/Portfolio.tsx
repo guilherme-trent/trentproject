@@ -14,6 +14,7 @@ import { archivo } from './fontes';
 import { Barras, Regua } from './Pecas';
 import { PreviaCurriculo } from './PreviaCurriculo';
 import './portfolio.css';
+import './topo-ensaio.css';
 
 /**
  * O portfólio: a porta da frente do site, em português (/) e em inglês (/en). Mesma linguagem da capa do
@@ -111,30 +112,154 @@ function Topo({ c }: { c: Conteudo }) {
         </div>
       </div>
 
-      <div className="pendurada entra" style={atraso(300)}>
-        <span className="pontilhado" aria-hidden="true" />
-        <span className="cordao" aria-hidden="true" />
-        <div className="sombra">
-          <div className="etiqueta chanfro">
-            <div className="canhoto" aria-hidden="true"><span className="furo" /><span className="n mono">Nº 001</span></div>
-            <div className="corpo">
-              <p className="cab mono"><span data-cifra="500">{t.ficha.titulo}</span><span>{t.ficha.serie}</span></p>
-              <dl className="linhas">
-                {t.ficha.linhas.map((l) => (
-                  <div key={l.rotulo} className="linha">
-                    <dt className="condensada">{l.num}</dt>
-                    <dd>{l.rotulo}<small>{l.nota}</small></dd>
-                  </div>
-                ))}
-              </dl>
-              <div className="pe mono"><span>{t.ficha.pe}</span><Barras barras={22} altura={16} semente={11} className="claras" /></div>
+      <TopoA c={c} />
+      <TopoB c={c} />
+      <TopoC c={c} />
+
+      <Regua tracos={60} passo={8} altura={10} className="regua-topo" />
+    </section>
+  );
+}
+
+/* ─────────────── ENSAIO: três versões do lado direito do topo ───────────────
+ * As três mostram as habilidades (as competências confirmadas do currículo, curriculo/gerar.js) e a prova
+ * curta dos produtos em produção. O painel do ensaio escolhe qual aparece (classe mv-topo-a|b|c no <html>).
+ */
+const TOPO_ENSAIO = {
+  pt: {
+    habilidades: 'Habilidades',
+    emProducao: 'Em produção',
+    produtosEmProducao: 'produtos em produção',
+    status: 'Status',
+    online: 'Ativo',
+    folha: 'Folha 01',
+    areas: [
+      { area: 'Front-end e mobile', itens: 'React · Next.js · React Native' },
+      { area: 'Back-end e dados', itens: 'Node.js · PostgreSQL · Supabase' },
+      { area: 'Cloud e IA', itens: 'Vercel · Cloudflare · APIs de LLM' },
+      { area: 'Produto e equipes', itens: 'Gestão de projetos · 50+ pessoas contratadas e capacitadas' },
+    ],
+    produtos: [
+      { nome: 'MEI Place', num: 'No ar', dado: 'meiplace.com.br · web e Android' },
+      { nome: 'Gamifica', num: '22 mil+', dado: 'atendimentos registrados' },
+      { nome: 'SUNVOID', num: '1.700+', dado: 'membros na comunidade' },
+    ],
+  },
+  en: {
+    habilidades: 'Skills',
+    emProducao: 'In production',
+    produtosEmProducao: 'products in production',
+    status: 'Status',
+    online: 'Active',
+    folha: 'Sheet 01',
+    areas: [
+      { area: 'Front end & mobile', itens: 'React · Next.js · React Native' },
+      { area: 'Back end & data', itens: 'Node.js · PostgreSQL · Supabase' },
+      { area: 'Cloud & AI', itens: 'Vercel · Cloudflare · LLM APIs' },
+      { area: 'Product & teams', itens: 'Project management · 50+ people hired and trained' },
+    ],
+    produtos: [
+      { nome: 'MEI Place', num: 'Live', dado: 'meiplace.com.br · web and Android' },
+      { nome: 'Gamifica', num: '22k+', dado: 'sessions recorded' },
+      { nome: 'SUNVOID', num: '1,700+', dado: 'community members' },
+    ],
+  },
+};
+
+/** A · Console: um painel do sistema, irmão do painel de projetos logo abaixo. Não pendura, não balança. */
+function TopoA({ c }: { c: Conteudo }) {
+  const e = TOPO_ENSAIO[c.idioma];
+  return (
+    <div className="topo-var topo-var-a entra" style={atraso(300)}>
+      <div className="console chanfro">
+        <p className="console-barra mono">
+          <span className="console-leds" aria-hidden="true"><i /><i /><i /></span>
+          <span>GT-001 · {e.status}</span>
+          <span className="console-vivo"><span className="led" />{e.online}</span>
+        </p>
+        <div className="console-corpo">
+          <p className="rot mono">{e.emProducao}</p>
+          <ul className="console-prod">
+            {e.produtos.map((p) => (
+              <li key={p.nome}>
+                <span className="led" />
+                <b className="condensada">{p.nome}</b>
+                <span className="console-num condensada" data-ler-num>{p.num}</span>
+                <span className="console-dado">{p.dado}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="rot mono">{e.habilidades}</p>
+          <ul className="console-hab">
+            {e.areas.map((h) => (
+              <li key={h.area}><span className="mono">{h.area}</span><span>{h.itens}</span></li>
+            ))}
+          </ul>
+        </div>
+        <div className="console-pe mono"><span>{c.topo.ficha.pe}</span><Barras barras={22} altura={14} semente={11} className="claras" /></div>
+      </div>
+    </div>
+  );
+}
+
+/** B · Etiqueta dupla: a etiqueta pendurada de sempre, maior: habilidades em cima, os produtos no canhoto de baixo. */
+function TopoB({ c }: { c: Conteudo }) {
+  const e = TOPO_ENSAIO[c.idioma];
+  return (
+    <div className="topo-var topo-var-b pendurada entra" style={atraso(300)}>
+      <span className="pontilhado" aria-hidden="true" />
+      <span className="cordao" aria-hidden="true" />
+      <div className="sombra">
+        <div className="etiqueta etiqueta-dupla chanfro">
+          <div className="canhoto" aria-hidden="true"><span className="furo" /><span className="n mono">Nº 001</span></div>
+          <div className="corpo">
+            <p className="cab mono"><span>{c.topo.ficha.titulo}</span><span>{c.topo.ficha.serie}</span></p>
+            <p className="dupla-rot mono">{e.habilidades}</p>
+            <dl className="dupla-hab">
+              {e.areas.map((h) => (
+                <div key={h.area}><dt className="mono">{h.area}</dt><dd>{h.itens}</dd></div>
+              ))}
+            </dl>
+            <div className="dupla-picote" aria-hidden="true" />
+            <div className="dupla-prod">
+              <span className="dupla-num condensada" data-ler-num>3</span>
+              <span><b>{e.produtosEmProducao}</b><small>{e.produtos.map((p) => p.nome).join(' · ')}</small></span>
+              <Barras barras={18} altura={16} semente={11} className="claras" />
             </div>
           </div>
         </div>
       </div>
+    </div>
+  );
+}
 
-      <Regua tracos={60} passo={8} altura={10} className="regua-topo" />
-    </section>
+/** C · Prancheta: a folha de habilidades presa na prancheta e uma etiqueta pequena pendurada no canto com a prova. */
+function TopoC({ c }: { c: Conteudo }) {
+  const e = TOPO_ENSAIO[c.idioma];
+  return (
+    <div className="topo-var topo-var-c entra" style={atraso(300)}>
+      <span className="pontilhado" aria-hidden="true" />
+      <div className="folha">
+        <p className="folha-cab mono"><span>{e.habilidades}</span><span>{e.folha}</span></p>
+        <dl className="folha-hab">
+          {e.areas.map((h, i) => (
+            <div key={h.area}><dt className="condensada"><span className="folha-n mono" aria-hidden="true">{n2(i)}</span>{h.area}</dt><dd>{h.itens}</dd></div>
+          ))}
+        </dl>
+        <Regua tracos={40} passo={8} altura={8} className="folha-regua" />
+        <div className="mini">
+          <span className="mini-cordao" aria-hidden="true" />
+          <div className="mini-sombra">
+            <div className="mini-etiqueta chanfro">
+              <span className="furo" aria-hidden="true" />
+              <span className="mini-num condensada" data-ler-num>3</span>
+              <b>{e.produtosEmProducao}</b>
+              <small className="mono">{e.produtos.map((p) => p.nome).join(' · ')}</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 

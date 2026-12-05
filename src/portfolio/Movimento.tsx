@@ -12,7 +12,6 @@ import './movimento.css';
  *  A. títulos: um feixe de leitor passa pelo cabeçalho de cada seção e o cabeçalho do site confirma "Lido · 02";
  *  B. ficha do topo: os números da etiqueta se decifram ao abrir;
  *  C. progresso: o quanto da página já foi lido (barra no cabeçalho no celular, régua na aba no computador);
- *  D. pêndulo: as etiquetas penduradas balançam com a rolagem (fora da ideia da leitura: ele decide).
  * Celular primeiro: nada depende de mouse; testado em 390 px.
  * Cada peça liga e desliga no painel do ensaio (localStorage 'mv2'), que também troca o arranjo da ficha
  * ('mv-arranjo': a = lado a lado, b = monitor); o SCRIPT_MOVIMENTO põe as classes no <html> antes da pintura.
@@ -21,14 +20,13 @@ import './movimento.css';
  */
 export const ANIMACOES = [
   { id: 'leitura', nome: 'Títulos lidos', linha: 'um feixe lê o título de cada seção; o cabeçalho confirma' },
-  { id: 'numeros', nome: 'Ficha do topo', linha: 'os números da etiqueta do topo se decifram ao abrir' },
+  { id: 'numeros', nome: 'Números do topo', linha: 'os números do topo se decifram ao abrir' },
   { id: 'regua', nome: 'Progresso', linha: 'quanto da página já foi lido' },
-  { id: 'pendulo', nome: 'Pêndulo', linha: 'as etiquetas balançam com a rolagem' },
 ] as const;
 type Id = (typeof ANIMACOES)[number]['id'];
 const IDS = ANIMACOES.map((a) => a.id);
 
-export const SCRIPT_MOVIMENTO = `try{var a=JSON.parse(localStorage.getItem('mv2')||'null');if(!Array.isArray(a))a=${JSON.stringify(IDS)};var h=document.documentElement;a.forEach(function(n){h.classList.add('mv-'+n)});if(localStorage.getItem('mv-arranjo')==='b')h.classList.add('mv-arranjo-b')}catch(e){}`;
+export const SCRIPT_MOVIMENTO = `try{var a=JSON.parse(localStorage.getItem('mv2')||'null');if(!Array.isArray(a))a=${JSON.stringify(IDS)};var h=document.documentElement;a.forEach(function(n){h.classList.add('mv-'+n)});if(localStorage.getItem('mv-arranjo')==='b')h.classList.add('mv-arranjo-b');h.classList.add('mv-topo-'+(localStorage.getItem('mv-topo')||'a'))}catch(e){}`;
 
 interface Modulo { rever: () => void; parar: () => void }
 
@@ -56,7 +54,6 @@ export function Movimento() {
     if (ligadas.has('leitura')) modulos.set('leitura', leitura(calmo, ingles));
     if (ligadas.has('numeros')) modulos.set('numeros', numeros());
     if (ligadas.has('regua')) modulos.set('regua', regua());
-    if (ligadas.has('pendulo')) modulos.set('pendulo', criarPendulo(calmo));
 
     const tirarPainel = painel(inicio, ligadas, modulos);
     return () => {
@@ -71,9 +68,9 @@ export function Movimento() {
 
 /** Os números da etiqueta do topo se decifram quando ela aparece (ao abrir o site, no computador). */
 function numeros(): Modulo {
-  const linhas = q('.inicio .etiqueta .linhas');
+  const linhas = q('.inicio .topo');
   if (!linhas) return { rever: () => {}, parar: () => {} };
-  const ler = () => qa('dt', linhas).forEach((dt, i) => decifrar(dt, { duracao: 700, espera: 350 + i * 130 }));
+  const ler = () => qa('[data-ler-num]', linhas).filter((el) => el.offsetParent).forEach((el, i) => decifrar(el, { duracao: 700, espera: 350 + i * 130 }));
   const obs = new IntersectionObserver((es) => {
     if (!es.some((e) => e.isIntersecting)) return;
     obs.disconnect();
@@ -81,117 +78,6 @@ function numeros(): Modulo {
   }, { threshold: 0.5 });
   obs.observe(linhas);
   return { rever: ler, parar: () => obs.disconnect() };
-}
-
-/* ─────────────────────────── D. Pêndulo ─────────────────────────── */
-
-/**
- * As etiquetas penduradas viram pêndulos de verdade: θ'' = −ω0²·sen θ − c·θ' + vento + empurrões.
- *  - vento: uma força pequena na própria frequência, que dá o balanço calmo de sempre (≈ 0,5°);
- *  - rolagem: a mudança de velocidade da página empurra a etiqueta (rolar rápido e parar faz balançar);
- *  - ponteiro: passar o mouse de lado por cima da etiqueta empurra para o lado do movimento.
- * O eixo é o topo do cordão (ou o furo, quando o cordão some no celular); a etiqueta e o cordão giram juntos
- * em volta dele, pela propriedade `rotate` (não briga com o transform das entradas nem com o scale).
- * Só roda com a etiqueta na tela e a aba à vista. Movimento reduzido: só o vento, sem empurrões.
- */
-interface Corpo {
-  el: HTMLElement; cordao: HTMLElement | null; furo: HTMLElement | null;
-  th: number; w: number; w0: number; c: number; max: number; ganho: number; vento: number; fase: number;
-  visivel: boolean; preso: boolean;
-}
-interface Pendulo extends Modulo { empurrar: (el: HTMLElement, w: number) => void; segurar: (el: HTMLElement, sim: boolean) => void }
-
-function criarPendulo(calmo: boolean): Pendulo {
-  const corpos: Corpo[] = [];
-  const topo = q('.inicio .pendurada .etiqueta');
-  if (topo) corpos.push({ el: topo, cordao: q('.inicio .pendurada .cordao'), furo: q('.furo', topo), th: 0, w: 0, w0: (2 * Math.PI) / 2.4, c: 0.85, max: 0.09, ganho: 6.5e-5, vento: 0.009, fase: 0, visivel: false, preso: false });
-  const contato = q('.inicio .contato-etiqueta');
-  if (contato) corpos.push({ el: contato, cordao: q('.inicio .cordao-contato'), furo: q('.furo', contato), th: 0, w: 0, w0: (2 * Math.PI) / 3.4, c: 0.9, max: 0.022, ganho: 1.6e-5, vento: 0.0025, fase: 1.7, visivel: false, preso: false });
-
-  const medir = (k: Corpo) => {
-    k.el.style.rotate = '0rad';
-    if (k.cordao) k.cordao.style.rotate = '0rad';
-    const r = k.el.getBoundingClientRect();
-    const s = r.width / (k.el.offsetWidth || 1);
-    let px: number, py: number;
-    if (k.cordao && k.cordao.offsetParent) {
-      const rc = k.cordao.getBoundingClientRect();
-      px = rc.left + rc.width / 2; py = rc.top;
-    } else if (k.furo) {
-      const rf = k.furo.getBoundingClientRect();
-      px = rf.left + rf.width / 2; py = rf.top + rf.height / 2;
-    } else { px = r.left + 40; py = r.top; }
-    k.el.style.transformOrigin = `${(px - r.left) / s}px ${(py - r.top) / s}px`;
-  };
-  const medirTodos = () => corpos.forEach(medir);
-  medirTodos();
-  addEventListener('resize', medirTodos);
-  // a etiqueta do contato entra subindo 14 px ([data-revelar]): mede de novo quando ela assenta
-  const aoAssentar = () => medirTodos();
-  corpos.forEach((k) => k.el.addEventListener('transitionend', aoAssentar));
-  document.fonts?.ready.then(medirTodos);
-
-  const vista = new IntersectionObserver((es) => es.forEach((e) => {
-    const k = corpos.find((c) => c.el === e.target);
-    if (k) k.visivel = e.isIntersecting;
-  }), { rootMargin: '120px 0px' });
-  corpos.forEach((k) => vista.observe(k.el));
-
-  // o ponteiro empurra
-  const aoMover = (e: PointerEvent) => {
-    if (calmo || e.pointerType !== 'mouse') return;
-    for (const k of corpos) {
-      if (!k.visivel || k.preso) continue;
-      const r = k.el.getBoundingClientRect();
-      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) continue;
-      // quanto mais longe do eixo, mais alavanca
-      k.w += Math.max(-0.05, Math.min(0.05, e.movementX * 0.0016)) * (k.ganho / 6.5e-5);
-    }
-  };
-  addEventListener('pointermove', aoMover, { passive: true });
-
-  let ultimo = performance.now();
-  let yAntes = scrollY;
-  let vAntes = 0;
-  let quadro = 0;
-  const passo = (agora: number) => {
-    quadro = requestAnimationFrame(passo);
-    const dt = Math.min(1 / 30, (agora - ultimo) / 1000);
-    ultimo = agora;
-    if (document.hidden || dt <= 0) return;
-    const v = (scrollY - yAntes) / dt;
-    yAntes = scrollY;
-    // velocidade da rolagem suavizada: a roda do mouse chega aos saltos
-    const vSuave = vAntes + (v - vAntes) * 0.35;
-    const dv = vSuave - vAntes;
-    vAntes = vSuave;
-    const t = agora / 1000;
-    for (const k of corpos) {
-      if (!k.visivel) continue;
-      if (k.preso) { k.th = 0; k.w = 0; k.el.style.rotate = '0rad'; if (k.cordao) k.cordao.style.rotate = '0rad'; continue; }
-      if (!calmo) k.w += -dv * k.ganho;
-      const forca = -k.w0 * k.w0 * Math.sin(k.th) - k.c * k.w + k.vento * k.c * k.w0 * Math.sin(k.w0 * t + k.fase) * (calmo ? 0.6 : 1);
-      k.w += forca * dt;
-      k.th += k.w * dt;
-      if (Math.abs(k.th) > k.max) { k.th = Math.sign(k.th) * k.max; k.w *= -0.3; }
-      k.el.style.rotate = `${k.th}rad`;
-      if (k.cordao) k.cordao.style.rotate = `${k.th}rad`;
-    }
-  };
-  quadro = requestAnimationFrame(passo);
-
-  return {
-    empurrar: (el, w) => { const k = corpos.find((c) => c.el === el); if (k && !calmo) k.w += w; },
-    segurar: (el, sim) => { const k = corpos.find((c) => c.el === el); if (k) { k.preso = sim; if (!sim) medir(k); } },
-    rever: () => corpos.forEach((k) => { if (k.visivel) k.w += 0.12 * (k.ganho / 6.5e-5); }),
-    parar: () => {
-      cancelAnimationFrame(quadro);
-      vista.disconnect();
-      removeEventListener('resize', medirTodos);
-      removeEventListener('pointermove', aoMover);
-      corpos.forEach((k) => { k.el.removeEventListener('transitionend', aoAssentar); k.el.style.rotate = ''; k.el.style.transformOrigin = ''; if (k.cordao) k.cordao.style.rotate = ''; });
-    },
-  };
 }
 
 /* ─────────────────────────── A. Títulos lidos ─────────────────────────── */
@@ -361,6 +247,18 @@ function painel(inicio: HTMLElement, ligadas: Set<Id>, modulos: Map<Id, Modulo>)
   const troca = criar('div', 'mv-arranjo', p);
   troca.innerHTML = `<span>Ficha</span><button type="button" data-a="a" aria-pressed="${arranjo === 'a'}">A · lado a lado</button><button type="button" data-a="b" aria-pressed="${arranjo === 'b'}">B · monitor</button>`;
   p.insertBefore(troca, lista);
+  const topoAtual = localStorage.getItem('mv-topo') ?? 'a';
+  const topo = criar('div', 'mv-arranjo', p);
+  topo.innerHTML = `<span>Topo</span>${['a', 'b', 'c'].map((x) => `<button type="button" data-t="${x}" aria-pressed="${topoAtual === x}">${x.toUpperCase()}</button>`).join('')}`;
+  p.insertBefore(topo, troca);
+  topo.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLElement>('[data-t]');
+    if (!b) return;
+    localStorage.setItem('mv-topo', b.dataset.t!);
+    ['a', 'b', 'c'].forEach((x) => document.documentElement.classList.toggle(`mv-topo-${x}`, x === b.dataset.t));
+    qa('[data-t]', topo).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    modulos.get('numeros')?.rever();
+  });
   troca.addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLElement>('[data-a]');
     if (!b) return;

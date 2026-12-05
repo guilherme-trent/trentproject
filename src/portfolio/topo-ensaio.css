@@ -1,0 +1,105 @@
+/*
+ * ENSAIO: as três versões do lado direito do topo (TopoA, TopoB, TopoC no Portfolio.tsx).
+ * Só uma aparece: a classe mv-topo-a|b|c no <html> (painel do ensaio). Sem JavaScript, a A.
+ * O que pende só balança devagar (a animação "balanco" de sempre): nada reage ao ponteiro nem à rolagem.
+ */
+.inicio .topo .topo-var { display: none; }
+html.mv-topo-a .inicio .topo .topo-var-a,
+html.mv-topo-b .inicio .topo .topo-var-b,
+html.mv-topo-c .inicio .topo .topo-var-c,
+html:not(.mv-topo-a):not(.mv-topo-b):not(.mv-topo-c) .inicio .topo .topo-var-a { display: flex; }
+
+.inicio {
+  /* ── A · Console ── */
+  .topo-var-a { align-self: center; justify-content: center; filter: drop-shadow(0 18px 30px rgba(12, 12, 14, 0.16)); }
+  .console { --c: 20px; width: min(540px, 100%); background: var(--tinta); color: #fff; }
+  .console-barra { display: flex; align-items: center; gap: 14px; padding: 13px 22px; border-bottom: 1px solid rgba(255, 255, 255, 0.12); color: var(--suave-escuro); }
+  .console-leds { display: flex; gap: 6px; }
+  .console-leds i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); }
+  .console-leds i:first-child { background: var(--verde); box-shadow: 0 0 8px var(--verde); }
+  .console-vivo { display: flex; align-items: center; gap: 8px; margin-left: auto; color: var(--verde); }
+  .console-corpo { padding: 18px 22px 4px; }
+  .console .rot { margin-bottom: 6px; color: var(--suave-escuro); }
+  .console .rot + ul + .rot { margin-top: 20px; }
+  .console-prod { list-style: none; }
+  .console-prod li { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; grid-template-areas: 'led nome num' '. dado dado'; column-gap: 14px; row-gap: 2px; align-items: center; padding: 10px 0 11px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+  .console-prod .led { grid-area: led; }
+  .console-prod b { grid-area: nome; font-size: 26px; }
+  .console-num { grid-area: num; font-size: 26px; color: var(--verde); font-variant-numeric: tabular-nums; }
+  .console-dado { grid-area: dado; font-size: 13px; color: var(--suave-escuro); }
+  .console-hab { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; list-style: none; background: rgba(255, 255, 255, 0.1); }
+  .console-hab li { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px 12px 0; background: var(--tinta); }
+  .console-hab li:nth-child(even) { padding-left: 14px; }
+  .console-hab .mono { color: var(--verde); letter-spacing: 0.14em; }
+  .console-hab span:last-child { font-size: 14px; line-height: 1.4; }
+  .console-pe { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding: 16px 22px 18px; color: var(--suave-escuro); }
+
+  /* ── B · Etiqueta dupla ── */
+  .topo-var-b .etiqueta-dupla { width: min(560px, 100%); }
+  .topo-var-b .cordao { left: calc(50% - min(280px, 50%) + 40px); }
+  .dupla-rot { margin-top: 14px; color: var(--verde); }
+  .dupla-hab > div { display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 9px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
+  .dupla-hab dt { font-size: 12px; letter-spacing: 0.14em; color: var(--suave-escuro); }
+  .dupla-hab dd { font-size: 15px; line-height: 1.35; }
+  /* o picote: a parte de baixo é o canhoto com a prova */
+  .dupla-picote { margin: 16px 0 0; border-top: 1px dashed rgba(255, 255, 255, 0.32); }
+  .dupla-prod { display: flex; align-items: center; gap: 16px; padding-top: 14px; }
+  .dupla-num { font-size: 58px; line-height: 0.85; color: var(--verde); }
+  .dupla-prod b { display: block; font-size: 16px; }
+  .dupla-prod small { display: block; margin-top: 2px; font-size: 13px; color: var(--suave-escuro); }
+  .dupla-prod .barras { margin-left: auto; }
+
+  /* ── C · Prancheta ── */
+  .topo-var-c { position: relative; align-self: stretch; align-items: center; justify-content: center; padding-top: 40px; }
+  .folha { position: relative; width: min(470px, 100%); padding: 22px 24px 18px; background: #fff; box-shadow: inset 0 0 0 1px var(--fio-forte), 0 18px 30px rgba(12, 12, 14, 0.08); }
+  .folha-cab { display: flex; justify-content: space-between; padding-bottom: 12px; border-bottom: 2px solid var(--tinta); color: var(--suave); }
+  .folha-hab > div { position: relative; padding: 12px 0 12px 40px; border-bottom: 1px solid var(--fio); }
+  .folha-hab dt { font-size: 23px; }
+  .folha-n { position: absolute; left: 0; top: 17px; color: var(--verde-texto); }
+  .folha-hab dd { margin-top: 4px; font-size: 15px; color: #2a2a30; }
+  .folha-regua { margin-top: 14px; color: var(--tinta); opacity: 0.3; }
+  /* a etiqueta pequena, pendurada por cima do canto da folha */
+  .mini { position: absolute; top: -104px; right: -26px; display: flex; flex-direction: column; align-items: center; }
+  .mini-cordao { width: 1px; height: 64px; background: var(--tinta); }
+  .mini-sombra { filter: drop-shadow(0 14px 22px rgba(12, 12, 14, 0.2)); transform-origin: 50% -64px; animation: balanco 7s ease-in-out infinite; }
+  .mini-etiqueta { --c: 14px; display: flex; flex-direction: column; width: 196px; padding: 12px 18px 16px; background: var(--tinta); color: #fff; }
+  .mini-etiqueta .furo { margin: 0 auto 10px; }
+  .mini-num { font-size: 54px; line-height: 0.85; color: var(--verde); }
+  .mini-etiqueta b { margin-top: 6px; font-size: 15px; }
+  .mini-etiqueta small { margin-top: 4px; font-size: 12px; letter-spacing: 0.08em; color: var(--suave-escuro); }
+}
+@media (prefers-reduced-motion: reduce) { .inicio .mini-sombra { animation-duration: 12s; } }
+
+@media (max-width: 980px) {
+  .inicio {
+    .topo-var-a, .topo-var-c { align-self: stretch; }
+    .console, .folha { width: 100%; }
+    .topo-var-c { padding-top: 96px; }
+    .mini { right: 8px; top: -96px; }
+    .mini-cordao { height: 56px; }
+    .mini-sombra { transform-origin: 50% -56px; }
+  }
+}
+@media (max-width: 680px) {
+  .inicio {
+    .console-barra, .console-corpo, .console-pe { padding-inline: 16px; }
+    .console-hab { grid-template-columns: minmax(0, 1fr); }
+    .console-hab li, .console-hab li:nth-child(even) { padding: 10px 0; }
+    .console-prod b, .console-num { font-size: 22px; }
+    .dupla-hab > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    .dupla-num { font-size: 48px; }
+    .dupla-prod .barras { display: none; }
+    .folha { padding: 18px 16px 14px; }
+    .folha-hab dt { font-size: 20px; }
+    /* no celular a etiqueta pequena fica deitada e só encosta no cabeçalho da folha */
+    .topo-var-c { padding-top: 120px; }
+    .mini { top: -112px; right: 10px; }
+    .mini-cordao { height: 28px; }
+    .mini-sombra { transform-origin: 50% -28px; }
+    .mini-etiqueta { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: center; width: 220px; padding: 10px 14px 12px; }
+    .mini-etiqueta .furo { grid-column: 1 / -1; margin-bottom: 6px; }
+    .mini-num { grid-row: 2 / span 2; font-size: 44px; }
+    .mini-etiqueta b { margin-top: 0; font-size: 14px; line-height: 1.25; }
+    .mini-etiqueta small { font-size: 12px; letter-spacing: 0.04em; }
+  }
+}
