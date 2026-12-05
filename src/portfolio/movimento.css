@@ -148,6 +148,9 @@ html.mv-impressao .inicio .cordao { transform-origin: top center; }
   /* quem as partículas constroem não entra também deslizando: seria a mesma ideia duas vezes (e a amostra
      pegaria o bloco fora do lugar) */
   html.mv-particulas.com-js .inicio [data-particulas][data-revelar] { opacity: 1; transform: none; transition: none; }
+  /* o que balança espera parado enquanto é construído: a pintura das partículas e o card de verdade coincidem
+     na troca (senão, um fantasma do texto) */
+  html.mv-particulas.com-js .inicio [data-particulas]:not(.mv-feito) * { animation-play-state: paused; }
 }
 .inicio .mv-particulas-tela { position: fixed; inset: 0; z-index: 12; width: 100vw; height: 100vh; pointer-events: none; display: none; }
 .inicio .mv-particulas-tela.ativa { display: block; }
