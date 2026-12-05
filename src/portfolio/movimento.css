@@ -160,3 +160,12 @@ html.mv-impressao .inicio .cordao { transform-origin: top center; }
 }
 .inicio .mv-particulas-tela { position: fixed; inset: 0; z-index: 12; width: 100vw; height: 100vh; pointer-events: none; display: none; }
 .inicio .mv-particulas-tela.ativa { display: block; }
+/* o redemoinho que espera: um botão transparente sobre o bloco e, no meio, a etiqueta de sistema que chama o toque */
+.inicio .mv-montar { position: absolute; z-index: 13; display: grid; place-items: center; padding: 0; border: 0; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: opacity 0.3s; }
+.inicio .mv-montar:focus-visible { outline: none; }
+.inicio .mv-montar-etiqueta { --c: 8px; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px; background: var(--tinta); color: #fff; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; white-space: nowrap; transition: background-color 0.2s, color 0.2s; animation: mv-montar-entra 0.5s var(--curva) 0.6s both; }
+.inicio .mv-montar:hover .mv-montar-etiqueta, .inicio .mv-montar:focus-visible .mv-montar-etiqueta { background: var(--verde); color: var(--tinta); }
+.inicio .mv-montar:focus-visible .mv-montar-etiqueta { outline: 2px solid var(--tinta); outline-offset: 3px; }
+.inicio .mv-montar:hover .led, .inicio .mv-montar:focus-visible .led { background: var(--tinta); box-shadow: none; }
+.inicio .mv-montar.saindo { opacity: 0; pointer-events: none; }
+@keyframes mv-montar-entra { from { opacity: 0; transform: translateY(6px); } }

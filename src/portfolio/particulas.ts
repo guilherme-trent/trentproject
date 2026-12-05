@@ -57,6 +57,14 @@ interface Bloco {
   px: number;
   py: number;
   gpu: { cartao: WebGLTexture; mascara: WebGLTexture; quadro: WebGLFramebuffer } | null;
+  /** O raio da órbita de cada uma no redemoinho que espera (px de CSS, a partir do meio do bloco). */
+  orb: Float32Array;
+  /** Quando a pessoa mandou montar (s desde o início); Infinity = o redemoinho ainda espera o toque. */
+  disparo: number;
+  /** O toque que monta: um botão transparente sobre o bloco, com a etiqueta "Toque para montar". */
+  botao: HTMLButtonElement | null;
+  /** O último instante do relógio do bloco (s), para o toque saber quando a montagem começa. */
+  agora: number;
 }
 
 /** No celular, menos: o quadro tem de caber no orçamento de um aparelho médio. */
@@ -332,13 +340,14 @@ function amostrar(b: Bloco, pincel: Pincel) {
     x: new Float32Array(n), y: new Float32Array(n), vx: new Float32Array(n), vy: new Float32Array(n),
     tx: Float32Array.from(xs), ty: Float32Array.from(ys), cx: Float32Array.from(cxs), cy: Float32Array.from(cys), raio: Float32Array.from(raios), vez: Float32Array.from(vezes),
     pousou: new Float32Array(n).fill(-1), novos: [], voando: n, fim: n ? -1 : 0,
-    fx: new Float32Array(n), fy: new Float32Array(n), quadros: 0,
+    fx: new Float32Array(n), fy: new Float32Array(n), quadros: 0, orb: new Float32Array(n),
   });
   // nascem num halo sobre o bloco, já girando para o mesmo lado: o redemoinho acontece onde o card vai aparecer
   const raio = Math.hypot(L, A) / 2;
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2;
     const d = raio * (0.25 + Math.random() * 0.4);
+    b.orb[i] = d;
     b.x[i] = L / 2 + Math.cos(a) * d;
     b.y[i] = A / 2 + Math.sin(a) * d;
     const giro = 30 + Math.random() * 40;
@@ -612,7 +621,7 @@ export function particulas(calmo: boolean) {
   const blocos: Bloco[] = [...document.querySelectorAll<HTMLElement>('.inicio [data-particulas]')]
     .filter((el) => el.offsetParent)
     .map((el) => { el.classList.remove('mv-feito'); return el; }) // começa do zero (o React monta duas vezes em desenvolvimento)
-    .map((el) => ({ el, estado: 'espera', inicio: 0, antes: 0, amostrado: false, n: 0, L: 0, A: 0, novos: [], voando: 0, fim: -1, gpu: null }) as unknown as Bloco);
+    .map((el) => ({ el, estado: 'espera', inicio: 0, antes: 0, amostrado: false, n: 0, L: 0, A: 0, novos: [], voando: 0, fim: -1, gpu: null, disparo: Infinity, botao: null, agora: 0 }) as unknown as Bloco);
   const mostrar = (b: Bloco) => b.el.classList.add('mv-feito');
   const desistir = () => {
     blocos.forEach((b) => { b.estado = 'feito'; mostrar(b); });
@@ -626,10 +635,48 @@ export function particulas(calmo: boolean) {
   document.querySelector('.inicio')!.append(tela);
   const pincel = criarPincel(tela);
   if (!pincel) { tela.remove(); return desistir(); }
+  const tirarBotao = (b: Bloco) => {
+    const bt = b.botao;
+    if (!bt) return;
+    b.botao = null;
+    bt.classList.add('saindo');
+    setTimeout(() => bt.remove(), 400);
+  };
   const terminar = (b: Bloco) => {
     b.estado = 'feito';
     mostrar(b);
     pincel.soltar(b);
+    tirarBotao(b);
+  };
+  /** O redemoinho recebe o toque: a montagem começa agora, de cima para baixo. */
+  const disparar = (b: Bloco) => {
+    if (b.estado !== 'montando' || Number.isFinite(b.disparo)) return;
+    b.disparo = b.agora;
+    tirarBotao(b);
+    pedir();
+  };
+  const em = location.pathname === '/en' || location.pathname.startsWith('/en/');
+  const posicionarBotao = (b: Bloco) => {
+    const bt = b.botao;
+    if (!bt) return;
+    bt.style.left = `${b.el.offsetLeft}px`;
+    bt.style.top = `${b.el.offsetTop}px`;
+    bt.style.width = `${b.el.offsetWidth}px`;
+    bt.style.height = `${b.el.offsetHeight}px`;
+  };
+  /** O botão fica ao lado do bloco no HTML (o bloco está escondido pela máscara até ser montado). */
+  const criarBotao = (b: Bloco) => {
+    if (b.botao) return;
+    const toque = matchMedia('(pointer: coarse)').matches;
+    const texto = em ? (toque ? 'Tap to build' : 'Click to build') : (toque ? 'Toque para montar' : 'Clique para montar');
+    const bt = document.createElement('button');
+    bt.type = 'button';
+    bt.className = 'mv-montar';
+    bt.innerHTML = `<span class="mv-montar-etiqueta mono chanfro"><span class="led"></span>${texto}</span>`;
+    bt.addEventListener('click', () => disparar(b));
+    b.el.after(bt);
+    b.botao = bt;
+    posicionarBotao(b);
   };
   const medir = () => {
     // nítido como o resto da página (traço fino e letra do card em tela retina), mas no máximo 2x
@@ -653,6 +700,8 @@ export function particulas(calmo: boolean) {
     if (parado || b.estado !== 'espera') return;
     b.estado = 'montando';
     b.antes = 0;
+    b.disparo = Infinity;
+    criarBotao(b);
     pedir();
   };
 
@@ -715,25 +764,33 @@ export function particulas(calmo: boolean) {
     for (const [k, b] of blocos.entries()) {
       if (b.estado !== 'montando') continue;
       const r = rets[k]!;
-      // saiu da tela no meio: termina de uma vez (ninguém está vendo)
-      if (r.bottom < -100 || r.top > innerHeight + 100) { terminar(b); continue; }
+      // fora da tela: o redemoinho que espera fica parado (volta a girar quando o bloco voltar); a montagem
+      // que já começou termina de uma vez (ninguém está vendo)
+      if (r.bottom < -100 || r.top > innerHeight + 100) {
+        if (Number.isFinite(b.disparo)) terminar(b);
+        else b.antes = 0;
+        continue;
+      }
       if (!b.amostrado) {
         // ainda entrando: espera a entrada acabar (o relógio da montagem nem começa)
         if (entrando(b.el)) { esperando = true; continue; }
         amostrar(b, pincel);
       }
       // o relógio da montagem começa no primeiro quadro de verdade (se a página demorou, nada pula)
-      if (!b.antes) { b.antes = agora; b.inicio = agora; }
+      if (!b.inicio) b.inicio = agora;
+      if (!b.antes) b.antes = agora;
       const dt = Math.min(1 / 30, (agora - b.antes) / 1000);
       b.antes = agora;
-      mover(b, (agora - b.inicio) / 1000, dt);
+      b.agora = (agora - b.inicio) / 1000;
+      if (b.quadros % 30 === 0) posicionarBotao(b);
+      mover(b, b.agora, dt);
       total += b.n;
     }
     pincel.limpar();
     // primeiro a máscara e o card de cada bloco; por cima, as partículas de todos
     let vivos = 0;
     for (const [k, b] of blocos.entries()) {
-      if (b.estado !== 'montando') continue;
+      if (b.estado !== 'montando' || !b.amostrado || !b.antes) continue;
       const t = (agora - b.inicio) / 1000;
       pincel.carimbar(b);
       const depois = b.fim < 0 ? -1 : t - b.fim;
@@ -746,7 +803,7 @@ export function particulas(calmo: boolean) {
     }
     pincel.tracos(total);
     for (const [k, b] of blocos.entries()) {
-      if (b.estado === 'montando') desenharParticulas(b, rets[k]!, (agora - b.inicio) / 1000);
+      if (b.estado === 'montando' && b.amostrado && b.antes) desenharParticulas(b, rets[k]!, (agora - b.inicio) / 1000);
     }
     pincel.desenharTracos();
     tela.classList.toggle('ativa', vivos > 0);
@@ -765,12 +822,20 @@ export function particulas(calmo: boolean) {
       let vy = b.vy[i];
       let ax: number;
       let ay: number;
-      const tarde = t - b.vez[i];
-      if (tarde < 0) {
-        // CAOS: deixa-se levar pelo fluxo
+      const tarde = t - b.disparo - b.vez[i];
+      if (!(tarde >= 0)) {
+        // REDEMOINHO: gira em volta do meio do bloco, cada uma na sua órbita, ondulando com o fluxo; espera o
+        // toque (e, depois dele, a sua vez de descer)
         if ((i & 1) === par || b.quadros === 1) { fluxo(x, y, t, vel); b.fx[i] = vel.x; b.fy[i] = vel.y; }
-        ax = (b.fx[i] - vx) * 2.2;
-        ay = (b.fy[i] - vy) * 2.2;
+        const ox = x - b.L / 2;
+        const oy = y - b.A / 2;
+        const r = Math.sqrt(ox * ox + oy * oy) + 0.001;
+        const ux = ox / r;
+        const uy = oy / r;
+        const giro = 70 + 50 * (1 - Math.min(1, r / (b.orb[i] + 60))); // o miolo gira um pouco mais rápido
+        const volta = (b.orb[i] - r) * 2.4; // puxa de volta para a órbita
+        ax = (-uy * giro + ux * volta + b.fx[i] * 0.35 - vx) * 2.2;
+        ay = (ux * giro + uy * volta + b.fy[i] * 0.35 - vy) * 2.2;
       } else {
         // FORJA: mola amortecida até o destino; longe dele, o fluxo ainda curva o caminho
         const dx = b.tx[i] - x;
@@ -840,8 +905,8 @@ export function particulas(calmo: boolean) {
     larguraAntes = innerWidth;
     // a forma muda com a largura: o que estava no meio da montagem termina de uma vez; o que espera pinta de novo
     blocos.forEach((b) => {
-      if (b.estado === 'montando') terminar(b);
-      else if (b.estado === 'espera') { pincel.soltar(b); b.amostrado = false; }
+      if (b.estado === 'montando' && Number.isFinite(b.disparo)) terminar(b);
+      else if (b.estado !== 'feito') { pincel.soltar(b); b.amostrado = false; posicionarBotao(b); }
     });
     pedir();
   };
@@ -851,8 +916,10 @@ export function particulas(calmo: boolean) {
     rever: () => {
       blocos.forEach((b) => {
         pincel.soltar(b);
+        tirarBotao(b);
         b.estado = 'espera';
         b.amostrado = false;
+        b.inicio = 0;
         b.el.classList.remove('mv-feito');
         const r = b.el.getBoundingClientRect();
         if (r.bottom > 0 && r.top < innerHeight) comecar(b);
@@ -866,7 +933,7 @@ export function particulas(calmo: boolean) {
       perto.disconnect();
       removeEventListener('scroll', pedir);
       removeEventListener('resize', aoRedimensionar);
-      blocos.forEach((b) => pincel.soltar(b));
+      blocos.forEach((b) => { pincel.soltar(b); b.botao?.remove(); });
       pincel.encerrar();
       tela.remove();
     },
