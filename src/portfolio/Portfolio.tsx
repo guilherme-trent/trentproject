@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { Animacoes } from './Animacoes';
+import { Movimento, SCRIPT_MOVIMENTO } from './Movimento';
 import { Carrossel } from './Carrossel';
 import { VerNoCelular } from './VerNoCelular';
 import { PESSOA, rotaCaso, rotaInicio, type Caso, type Conteudo, type Destaque, type Idioma, type Link as LinkDoProjeto, type Outro } from './conteudo';
@@ -45,6 +46,8 @@ export function Moldura({ c, outroIdioma, ancora, children }: { c: Conteudo; out
     <div className={`inicio ${archivo.variable}`} lang={c.lang}>
       {/* Antes da primeira pintura: avisa o CSS que há JavaScript, para esconder o que ainda vai entrar em cena */}
       <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('com-js')" }} />
+      {/* ENSAIO: liga as animações escolhidas no painel antes da primeira pintura */}
+      <script dangerouslySetInnerHTML={{ __html: SCRIPT_MOVIMENTO }} />
       <div className="aba mono" aria-hidden="true"><span>{c.aba}</span></div>
       <div className="miolo">
         <Cabecalho c={c} outroIdioma={outroIdioma} ancora={ancora} />
@@ -52,6 +55,7 @@ export function Moldura({ c, outroIdioma, ancora, children }: { c: Conteudo; out
         <Rodape c={c} />
       </div>
       <Animacoes />
+      <Movimento />
       <FaviconVivo />
     </div>
   );

@@ -1,0 +1,110 @@
+/*
+ * ENSAIO DE MOVIMENTO (ramo ensaio/movimento). As peças de cada animação do Movimento.tsx.
+ * Tudo dentro de .inicio, como o resto do portfólio; as classes mv-<id> no <html> dizem o que está ligado.
+ */
+
+/* ── A. Impressão ── */
+@media (prefers-reduced-motion: no-preference) {
+  html.mv-impressao .inicio .pendurada.entra { animation: none; }
+  html.mv-imprimir .inicio .pendurada .sombra { clip-path: inset(0 0 100% 0); }
+  html.mv-imprimir .inicio .pendurada .cordao { transform: scaleY(0); }
+}
+html.mv-impressao .inicio .cordao { transform-origin: top center; }
+
+.inicio {
+  .mv-boca {
+    --c: 6px;
+    position: absolute; z-index: 3; height: 14px; pointer-events: none;
+    background: var(--tinta);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)));
+  }
+  /* a fenda por onde a etiqueta sai */
+  .mv-boca::before { content: ''; position: absolute; left: 12px; right: 12px; bottom: 3px; height: 1px; background: rgba(255, 255, 255, 0.22); }
+  .mv-luz { position: absolute; top: 4px; right: 12px; width: 5px; height: 5px; border-radius: 50%; background: var(--suave-escuro); }
+  .mv-boca.imprimindo .mv-luz { background: var(--verde); box-shadow: 0 0 6px var(--verde); animation: mv-tremer 0.16s steps(2) infinite; }
+  /* a cabeça térmica: a linha que brilha onde o papel sai */
+  .mv-cabeca { position: absolute; left: 14px; right: 14px; top: 100%; height: 2px; background: var(--verde); box-shadow: 0 0 10px var(--verde); opacity: 0; }
+  .mv-boca.imprimindo .mv-cabeca { opacity: 1; animation: mv-tremer 0.12s steps(2) infinite; }
+}
+
+/* ── B. Pêndulo ── */
+html.mv-pendulo .inicio {
+  .sombra { animation: none; }
+  .cordao, .cordao-contato { transform-origin: top center; }
+}
+
+/* ── C. Leitura ── */
+.inicio {
+  .cabecalho-secao { position: relative; }
+  .mv-feixe {
+    position: absolute; z-index: 1; top: -14px; bottom: -14px; left: 0; width: 2px; pointer-events: none;
+    background: var(--verde); box-shadow: 0 0 10px var(--verde), 0 0 26px rgba(31, 163, 92, 0.45);
+  }
+  /* o rastro de luz atrás do feixe */
+  .mv-feixe::before { content: ''; position: absolute; top: 0; bottom: 0; right: 2px; width: 110px; background: linear-gradient(to right, transparent, rgba(31, 163, 92, 0.14)); }
+  .mv-trilha { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--verde); transform-origin: left; pointer-events: none; }
+  .estado.mv-bip .led { animation-duration: 0.3s; }
+}
+
+/* ── D. Carimbo ── */
+@media (prefers-reduced-motion: no-preference) {
+  html.mv-carimbo.com-js .inicio .caso .numeros:not(.mv-carimbado) dt { opacity: 0; }
+}
+.inicio {
+  .caso .bloco { position: relative; }
+  .mv-selo {
+    position: absolute; right: 4px; top: -16px; z-index: 1; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; gap: 1px;
+    padding: 6px 12px 5px; border: 2px solid var(--verde-texto); color: var(--verde-texto);
+    rotate: -7deg; line-height: 1.15;
+    /* tinta falhada: um ruído recorta pontinhos do selo */
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='70'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -3.2 0 0 0 2.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+    mask-size: 140px 70px;
+  }
+  .mv-selo b { font-weight: 600; font-size: 12px; letter-spacing: 0.24em; }
+  .mv-selo small { font-size: 11px; letter-spacing: 0.16em; }
+}
+
+/* ── E. Régua ── */
+.inicio {
+  .aba > span { position: relative; z-index: 1; }
+  .mv-regua { position: absolute; inset: 32px 0 16px; }
+  /* os traços: um a cada 8 px, na borda de fora */
+  .mv-regua::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 6px; background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.22) 0 1px, transparent 1px 8px); }
+  .mv-regua-trilha { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; background: var(--verde); transform-origin: top; transform: scaleY(0); }
+  .mv-regua-marca { position: absolute; left: 0; width: 40px; height: 22px; margin-top: -11px; cursor: pointer; }
+  .mv-regua-marca::before { content: ''; position: absolute; left: 0; top: 10px; width: 14px; height: 2px; background: rgba(255, 255, 255, 0.4); transition: background-color 0.3s, width 0.3s var(--curva); }
+  .mv-regua-marca.acesa::before { width: 18px; background: var(--verde); }
+  .mv-regua-ponteiro { position: absolute; top: 0; left: 0; right: 0; height: 2px; margin-top: -1px; background: var(--verde); box-shadow: 0 0 8px var(--verde); }
+  .mv-placa {
+    position: fixed; z-index: 31; top: 0; right: 40px; pointer-events: none;
+    padding: 7px 18px 6px 12px; background: var(--tinta); color: #fff; letter-spacing: 0.16em;
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%);
+    opacity: 0; transition: opacity 0.25s;
+  }
+  .mv-placa.visivel { opacity: 1; }
+}
+@media (max-width: 680px) { .inicio .mv-placa { display: none; } }
+
+/* ── Painel do ensaio ── */
+.inicio .mv-painel {
+  position: fixed; z-index: 60; right: 56px; bottom: 16px; width: 248px;
+  background: var(--tinta); color: #fff; box-shadow: 0 14px 36px rgba(12, 12, 14, 0.35);
+  font-family: var(--font-geist-mono), monospace; font-size: 12px; letter-spacing: 0.06em;
+  & button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  .mv-painel-cab { display: flex; justify-content: space-between; width: 100%; min-height: 44px; padding: 0 14px; align-items: center; text-transform: uppercase; letter-spacing: 0.2em; color: var(--verde); }
+  &.fechado { width: auto; }
+  &.fechado ol { display: none; }
+  .mv-painel-cab .mv-painel-seta { margin-left: 16px; }
+  & ol { list-style: none; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+  & li { display: flex; align-items: center; gap: 8px; padding: 0 10px 0 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+  & label { flex: 1; display: flex; gap: 10px; align-items: center; min-height: 40px; cursor: pointer; }
+  & input { accent-color: var(--verde); width: 16px; height: 16px; flex: none; }
+  & b { display: block; font-weight: 600; }
+  & li:not(.ligada) b { color: var(--suave-escuro); }
+  .mv-rever { min-height: 40px; padding: 0 8px; color: var(--verde); text-transform: uppercase; letter-spacing: 0.16em; }
+  .mv-rever:hover { color: #fff; }
+}
+@media (max-width: 680px) { .inicio .mv-painel { right: 8px; bottom: 8px; } }
+
+@keyframes mv-tremer { 50% { opacity: 0.55; } }
