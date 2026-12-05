@@ -241,7 +241,13 @@ function pintar(el: HTMLElement, escala: number) {
     if (meu) recortes.pop();
   };
 
-  andar(el, [1, 0, 0, 1], 1);
+  // o giro de quem está em volta do bloco também vale para ele (uma etiqueta pendurada que balança)
+  let giro: Linear = [1, 0, 0, 1];
+  for (let pai = el.parentElement; pai && pai !== document.body; pai = pai.parentElement) {
+    const t = getComputedStyle(pai).transform;
+    if (t && t !== 'none') { const m = new DOMMatrix(t); giro = vezes([m.a, m.b, m.c, m.d], giro); }
+  }
+  andar(el, giro, 1);
   return { tela, mapa, L, A };
 }
 
@@ -349,6 +355,19 @@ function fluxo(x: number, y: number, t: number, saida: { x: number; y: number })
 }
 
 type Pincel = NonNullable<ReturnType<typeof criarPincel>>;
+
+/**
+ * O bloco (ou quem está em volta dele) ainda está entrando? A entrada do topo começa transparente e sobe:
+ * pintado no meio dela, o card sairia meio transparente e torto. Só conta animação que termina (o balanço
+ * infinito não).
+ */
+function entrando(el: HTMLElement) {
+  return document.getAnimations().some((a) => {
+    const alvo = (a.effect as KeyframeEffect | null)?.target;
+    if (!alvo || !(alvo === el || alvo.contains(el)) || a.playState !== 'running') return false;
+    return Number.isFinite(Number(a.effect!.getComputedTiming().endTime));
+  });
+}
 
 /**
  * O desenho na GPU: três programas pequenos.
@@ -582,7 +601,11 @@ export function particulas(calmo: boolean) {
       if (!e.isIntersecting) continue;
       perto.unobserve(e.target);
       const b = blocos.find((x) => x.el === e.target);
-      if (b) ocioso(() => { if (!b.amostrado && b.estado === 'espera') amostrar(b, pincel); });
+      const preparar = () => {
+        if (!b || b.amostrado || b.estado !== 'espera') return;
+        if (entrando(b.el)) setTimeout(() => ocioso(preparar), 150); else amostrar(b, pincel);
+      };
+      if (b) ocioso(preparar);
     }
   }, { rootMargin: '0px 0px 100% 0px' });
 
@@ -605,12 +628,17 @@ export function particulas(calmo: boolean) {
     // todas as leituras de posição antes de qualquer escrita: nada de layout forçado no meio do quadro
     const rets = blocos.map((b) => (b.estado === 'montando' ? b.el.getBoundingClientRect() : null));
     let total = 0;
+    let esperando = false;
     for (const [k, b] of blocos.entries()) {
       if (b.estado !== 'montando') continue;
       const r = rets[k]!;
       // saiu da tela no meio: termina de uma vez (ninguém está vendo)
       if (r.bottom < -100 || r.top > innerHeight + 100) { terminar(b); continue; }
-      if (!b.amostrado) amostrar(b, pincel);
+      if (!b.amostrado) {
+        // ainda entrando: espera a entrada acabar (o relógio da montagem nem começa)
+        if (entrando(b.el)) { esperando = true; continue; }
+        amostrar(b, pincel);
+      }
       // o relógio da montagem começa no primeiro quadro de verdade (se a página demorou, nada pula)
       if (!b.antes) { b.antes = agora; b.inicio = agora; }
       const dt = Math.min(1 / 30, (agora - b.antes) / 1000);
@@ -639,7 +667,7 @@ export function particulas(calmo: boolean) {
     }
     pincel.desenharTracos();
     tela.classList.toggle('ativa', vivos > 0);
-    if (vivos > 0) pedir();
+    if (vivos > 0 || esperando) pedir();
   };
 
   /** Um passo da física. */
