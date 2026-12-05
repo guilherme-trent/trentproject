@@ -505,6 +505,8 @@ function criarPincel(tela: HTMLCanvasElement) {
       gl.deleteFramebuffer(b.gpu.quadro);
       b.gpu = null;
     },
+    /** Devolve o contexto ao navegador (um contexto esquecido continua ocupando a GPU). */
+    encerrar() { gl.getExtension('WEBGL_lose_context')?.loseContext(); },
     limpar() {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, tela.width, tela.height);
@@ -637,9 +639,12 @@ export function particulas(calmo: boolean) {
 
   let fontes = false;
   let quadro = 0;
-  const pedir = () => { if (!quadro) quadro = requestAnimationFrame(passo); };
+  // depois de parar, nada religa: a espera das fontes e o tempo ocioso ainda podem chegar (o React em
+  // desenvolvimento monta duas vezes, e a cópia parada animava escondida, dobrando o trabalho da GPU)
+  let parado = false;
+  const pedir = () => { if (!quadro && !parado) quadro = requestAnimationFrame(passo); };
   const comecar = (b: Bloco) => {
-    if (b.estado !== 'espera') return;
+    if (parado || b.estado !== 'espera') return;
     b.estado = 'montando';
     b.antes = 0;
     pedir();
@@ -661,7 +666,7 @@ export function particulas(calmo: boolean) {
       perto.unobserve(e.target);
       const b = blocos.find((x) => x.el === e.target);
       const preparar = () => {
-        if (!b || b.amostrado || b.estado !== 'espera') return;
+        if (parado || !b || b.amostrado || b.estado !== 'espera') return;
         if (entrando(b.el)) setTimeout(() => ocioso(preparar), 150); else amostrar(b, pincel);
       };
       if (b) ocioso(preparar);
@@ -672,6 +677,7 @@ export function particulas(calmo: boolean) {
   // quem está na metade de cima começa sozinho; quem ficou para trás (página aberta já rolada) aparece pronto;
   // o resto espera aparecer
   void Promise.all([document.fonts?.ready, new Promise((ok) => setTimeout(ok, Math.max(0, 1150 - performance.now())))]).then(() => {
+    if (parado) return;
     fontes = true;
     for (const b of blocos) {
       const r = b.el.getBoundingClientRect();
@@ -847,12 +853,14 @@ export function particulas(calmo: boolean) {
       });
     },
     parar: () => {
+      parado = true;
       cancelAnimationFrame(quadro);
       vista.disconnect();
       perto.disconnect();
       removeEventListener('scroll', pedir);
       removeEventListener('resize', aoRedimensionar);
       blocos.forEach((b) => pincel.soltar(b));
+      pincel.encerrar();
       tela.remove();
     },
   };
