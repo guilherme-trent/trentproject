@@ -1,51 +1,49 @@
 /**
- * PARTÍCULAS (ensaio): os dados do site se constroem molécula por molécula. A mesma alma das partículas da
- * forja do Orquestrador (redemoinho que se deposita numa forma), sem WebGL: um canvas 2D e no máximo ~6 mil
- * pontos, desenhados só enquanto alguma coisa está se construindo.
+ * PARTÍCULAS (ensaio): os dados do site se constroem molécula por molécula, com a física da forja do
+ * Orquestrador levada para um canvas 2D (sem WebGL):
+ *  - CAOS: antes de serem chamadas, as partículas flutuam num campo de redemoinhos (o rotacional de um
+ *    potencial que muda com o tempo: o fluxo gira sem aglomerar nem abrir buracos);
+ *  - FORJA: cada uma é chamada na sua vez (de cima para baixo) e puxada por uma mola amortecida até um ponto
+ *    real do bloco (uma letra, uma borda, o fundo da etiqueta). O caminho sai da física, não de uma curva pronta;
+ *  - RASTRO: cada partícula é um traço da posição até onde a velocidade a levou um instante antes (fino e
+ *    forte na ponta, fraco na cauda), então quem corre risca e quem chega vira um ponto.
+ * O bloco de verdade, nítido, aparece acima de uma linha de leitura que desce por ele logo atrás das
+ * partículas que pousam: nada de mosaico nem desfoque, o que se vê pronto já é o conteúdo real.
  *
- * Como funciona, para cada bloco com [data-particulas]:
- *  1. AMOSTRA (uma vez, quando ele vai começar): o bloco é desenhado numa imagem fora da tela, com as posições
- *     reais (cada letra no lugar que o navegador deu a ela, os fundos, as bordas). Cada ponto aceso da imagem
- *     vira o destino de uma partícula, com a cor dele.
- *  2. REDEMOINHO: cada partícula nasce um pouco para fora do próprio destino e entra num giro curto em volta
- *     do centro do bloco (ângulo e raio interpolados), deixando um rastro verde fino. Saem de cima para baixo,
- *     a estrutura primeiro e os dados (o texto) logo depois, e viram a cor do que formam ao assentar.
- *  3. O BLOCO DE VERDADE aparece por cima quando todas assentaram, e o canvas sai. Depois de pronto, fica pronto.
- *
- * O progresso segue o dedo: no celular (e em qualquer bloco que começa fora da tela) ele é a rolagem: quanto
- * mais a pessoa desce, mais o bloco se monta, e se ela para no meio, ele para no meio. Um bloco que já está na
- * tela ao abrir (o topo, no computador) se monta sozinho em 1,9 s.
+ * Quando monta: um bloco que já está na metade de cima da tela ao abrir (o topo, no computador) começa
+ * sozinho, depois da entrada do topo; os outros começam quando aparecem (35% à vista). A rolagem só dispara:
+ * depois de começar, a montagem segue até o fim no próprio tempo (~2,4 s), sem travar se o dedo parar.
  * Movimento reduzido: nada disso; os blocos aparecem prontos.
  */
 
-/** Um destino: onde a partícula assenta, a cor, quando sai e o caminho em polares (de fora do destino até ele). */
-interface Alvo { x: number; y: number; w: number; h: number; cor: number; atraso: number; a0: number; r0: number; giro: number; r1: number }
 interface Bloco {
   el: HTMLElement;
-  alvos: Alvo[] | null;
-  cores: string[];
-  progresso: number;
-  modo: 'tempo' | 'rolagem' | 'pronto';
-  inicioTempo: number;
-  /** Rolagem em que a montagem começa (o bloco entrando por baixo, ou onde a página abriu, se ele já espiava). */
-  s0: number;
-  feito: boolean;
-  /** As partículas que já assentaram, num canvas preso em cima do bloco (o progresso nunca volta). */
-  camada: HTMLCanvasElement | null;
-  assentou: Uint8Array | null;
-  /** Quando o bloco de verdade começou a aparecer (a camada some enquanto ele aparece). */
-  saindo: number;
-  largura: number;
-  altura: number;
+  estado: 'espera' | 'montando' | 'feito';
+  /** Quando começou a montar (ms) e o horário do quadro anterior. */
+  inicio: number;
+  antes: number;
+  amostrado: boolean;
+  n: number;
+  L: number;
+  A: number;
+  /** Tudo em px de CSS, nas coordenadas do bloco: o bloco pode rolar no meio da montagem. */
+  x: Float32Array;
+  y: Float32Array;
+  vx: Float32Array;
+  vy: Float32Array;
+  tx: Float32Array;
+  ty: Float32Array;
+  /** Quando cada uma é chamada (s desde o início) e se já pousou. */
+  vez: Float32Array;
+  pousou: Uint8Array;
 }
 
 /** No celular, menos: o quadro tem de caber no orçamento de um aparelho médio. */
-const maxParticulas = () => (innerWidth < 700 ? 2500 : 6000);
-const DURACAO_TEMPO = 1900;
-const VERDE = 'rgb(31, 163, 92)';
+const maxParticulas = () => (innerWidth < 700 ? 1300 : 2800);
+/** Em quanto tempo as chamadas descem do alto ao pé do bloco, e quanto a linha de leitura vem atrás. */
+const DESCIDA = 1.1;
+const ATRAS = 0.8;
 
-const limitar = (v: number, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
-const suave = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 /** Converte o font-stretch computado (68%) na palavra que o canvas entende. */
 function largura(stretch: string) {
@@ -136,103 +134,161 @@ function desenhar(el: HTMLElement) {
 }
 
 /**
- * Os pontos acesos das imagens viram destinos. Duas grades: a ESTRUTURA (fundos, bordas) em pontos maiores e
- * os DADOS (texto) em pontos finos, que chegam por último, preenchendo a forma. O passo de cada grade cresce
- * até caber na parte dela do limite de partículas (30% estrutura, 70% dados).
+ * Os pontos acesos viram destinos: a ESTRUTURA (bordas, fundos escuros; o papel branco não, ele some no fundo
+ * claro) e os DADOS (o texto). O passo de cada grade cresce até caber na parte dela do limite.
  */
 function amostrar(b: Bloco) {
   const { estrutura, texto, L, A } = desenhar(b.el);
-  const cx = L / 2;
-  const cy = A / 2;
-  const raio = Math.hypot(L, A) / 2;
-  const cores: string[] = [];
-  const indiceCor = new Map<string, number>();
-  const alvos: Alvo[] = [];
   const max = maxParticulas();
-  const grade = (ctx: CanvasRenderingContext2D, parte: number, minimo: number, depois: number, semBranco: boolean) => {
+  const xs: number[] = [];
+  const ys: number[] = [];
+  const vezes: number[] = [];
+  const grade = (ctx: CanvasRenderingContext2D, parte: number, depois: number, semBranco: boolean) => {
     const dados = ctx.getImageData(0, 0, L, A).data;
-    // na estrutura, o papel branco (e o fio quase branco em cima dele) não vira partícula: some no fundo claro e
-    // só gastaria o limite; a folha se desenha pelas bordas e pelos dados, e o papel chega com o bloco de verdade
-    if (semBranco) for (let i = 0; i < dados.length; i += 4) if (dados[i] > 225 && dados[i + 1] > 225 && dados[i + 2] > 225) dados[i + 3] = 0;
+    const aceso = (k: number) => dados[k + 3] > 110 && !(semBranco && dados[k] > 225 && dados[k + 1] > 225 && dados[k + 2] > 225);
     let acesos = 0;
-    for (let i = 3; i < dados.length; i += 16) if (dados[i] > 110) acesos++; // 1 a cada 4 pixels
-    const passo = Math.max(minimo, Math.ceil(Math.sqrt((acesos * 4) / (max * parte))));
+    for (let k = 0; k < dados.length; k += 16) if (aceso(k)) acesos++; // 1 a cada 4 pixels
+    const passo = Math.max(2, Math.ceil(Math.sqrt((acesos * 4) / (max * parte))));
     for (let y = 0; y < A; y += passo) {
       for (let x = 0; x < L; x += passo) {
-        const k = (y * L + x) * 4;
-        if (dados[k + 3] <= 110) continue;
-        // o ponto tem a espessura do que ele forma: num fio de 1 px (borda, divisória, haste de letra) ele fica
-        // fino; numa área cheia (o fundo preto da etiqueta) ele ocupa a célula toda e fecha a forma
-        const aceso = (px: number, py: number) => {
-          if (px >= L || py >= A) return false;
-          const j = (py * L + px) * 4;
-          return dados[j + 3] > 110 && Math.abs(dados[j] - dados[k]) + Math.abs(dados[j + 1] - dados[k + 1]) + Math.abs(dados[j + 2] - dados[k + 2]) < 60;
-        };
-        const w = aceso(x + passo - 1, y) ? passo : 2;
-        const h = aceso(x, y + passo - 1) ? passo : 2;
-        // cores em poucos baldes: desenhar por cor é o que deixa o quadro barato
-        const q = (v: number) => Math.round(v / 24) * 24;
-        const chave = `rgb(${q(dados[k])}, ${q(dados[k + 1])}, ${q(dados[k + 2])})`;
-        let cor = indiceCor.get(chave);
-        if (cor === undefined) { cor = cores.length; cores.push(chave); indiceCor.set(chave, cor); }
-        // o caminho em volta do centro do bloco: nasce um pouco para fora do destino e entra num redemoinho curto
-        // (entre 0,5 e 1,3 radiano, todas para o mesmo lado): a forma se fecha de fora para dentro, sem riscar a tela
-        const a1 = Math.atan2(y - cy, x - cx);
-        const r1 = Math.hypot(x - cx, y - cy);
-        const giro = 0.5 + Math.random() * 0.8;
-        alvos.push({
-          x, y, w, h, cor,
-          // de cima para baixo, com um pouco de mistura; os dados chegam depois da estrutura da mesma altura
-          atraso: limitar((y / A) * 0.45 + Math.random() * 0.1 + depois, 0, 0.6),
-          a0: a1 - giro,
-          r0: r1 + raio * (0.25 + Math.random() * 0.4),
-          giro,
-          r1,
-        });
+        // um pouco de sorteio dentro da célula: a grade não aparece no desenho das partículas
+        const px = Math.min(L - 1, x + Math.floor(Math.random() * passo));
+        const py = Math.min(A - 1, y + Math.floor(Math.random() * passo));
+        if (!aceso((py * L + px) * 4)) continue;
+        xs.push(px);
+        ys.push(py);
+        vezes.push((py / A) * DESCIDA + Math.random() * 0.14 + depois);
       }
     }
   };
-  grade(estrutura, 0.3, 3, 0, true);
-  grade(texto, 0.7, 2, 0.08, false);
-  b.alvos = alvos;
-  b.cores = cores;
-  b.largura = L;
-  b.altura = A;
-  // as que assentam vão para uma camada do tamanho do bloco, presa em cima dele na página: ela rola junto
-  // sozinha e nunca é redesenhada (cada partícula entra nela uma vez), então o quadro só desenha quem voa
-  b.camada?.remove();
-  const c = document.createElement('canvas');
-  c.className = 'mv-particulas-camada';
-  c.setAttribute('aria-hidden', 'true');
-  c.width = L;
-  c.height = A;
-  b.el.after(c);
-  const base = (c.offsetParent ?? document.documentElement).getBoundingClientRect();
-  const r = b.el.getBoundingClientRect();
-  c.style.left = `${r.left - base.left - ((c.offsetParent as HTMLElement | null)?.clientLeft ?? 0)}px`;
-  c.style.top = `${r.top - base.top - ((c.offsetParent as HTMLElement | null)?.clientTop ?? 0)}px`;
-  b.camada = c;
-  b.assentou = new Uint8Array(alvos.length);
+  grade(estrutura, 0.35, 0, true);
+  grade(texto, 0.65, 0.06, false);
+
+  const n = xs.length;
+  b.n = n;
+  b.L = L;
+  b.A = A;
+  b.x = new Float32Array(n);
+  b.y = new Float32Array(n);
+  b.vx = new Float32Array(n);
+  b.vy = new Float32Array(n);
+  b.tx = Float32Array.from(xs);
+  b.ty = Float32Array.from(ys);
+  b.vez = Float32Array.from(vezes);
+  b.pousou = new Uint8Array(n);
+  // nascem num halo em volta do bloco, já girando para o mesmo lado (o redemoinho que vai se fechar nele)
+  const cx = L / 2;
+  const cy = A / 2;
+  const raio = Math.hypot(L, A) / 2;
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const d = raio * (0.5 + Math.random() * 0.45);
+    b.x[i] = cx + Math.cos(a) * d;
+    b.y[i] = cy + Math.sin(a) * d;
+    const giro = 30 + Math.random() * 40;
+    b.vx[i] = -Math.sin(a) * giro;
+    b.vy[i] = Math.cos(a) * giro;
+  }
+  b.amostrado = true;
+}
+
+/**
+ * O campo de redemoinhos: o rotacional de ψ(x, y, t), uma soma de senos (barata e com derivada exata).
+ * Devolve a velocidade do fluxo em px/s em `saida`.
+ */
+const K1 = 0.011;
+const K2 = 0.014;
+const K3 = 0.008;
+function fluxo(x: number, y: number, t: number, saida: { x: number; y: number }) {
+  const a = x * K1 + t * 0.6;
+  const c = y * K2 - t * 0.45;
+  const e = (x * 0.7 - y) * K3 + t * 0.9;
+  const ce = Math.cos(e);
+  const dx = K1 * Math.cos(a) * Math.cos(c) + 0.6 * 0.7 * K3 * ce;
+  const dy = -K2 * Math.sin(a) * Math.sin(c) - 0.6 * K3 * ce;
+  saida.x = (dy / K2) * 70;
+  saida.y = (-dx / K1) * 70;
+}
+
+/**
+ * O desenho vai para a GPU, como na forja: cada partícula é um traço fino (dois triângulos) da posição até
+ * onde a velocidade a levou um instante antes, forte na ponta e sumindo na cauda (a transparência é
+ * interpolada entre os vértices, de graça). Um buffer, uma chamada de desenho por quadro.
+ */
+function criarPincel(tela: HTMLCanvasElement) {
+  const gl = tela.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true, preserveDrawingBuffer: false });
+  if (!gl) return null;
+  const shader = (tipo: number, fonte: string) => {
+    const sh = gl.createShader(tipo)!;
+    gl.shaderSource(sh, fonte);
+    gl.compileShader(sh);
+    return sh;
+  };
+  const prog = gl.createProgram()!;
+  gl.attachShader(prog, shader(gl.VERTEX_SHADER, `
+    attribute vec2 p; attribute float a; uniform vec2 res; varying float va;
+    void main() { va = a; vec2 c = p / res * 2.0 - 1.0; gl_Position = vec4(c.x, -c.y, 0.0, 1.0); }`));
+  gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, `
+    precision mediump float; varying float va; uniform vec3 cor;
+    void main() { gl_FragColor = vec4(cor * va, va); }`));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+  gl.useProgram(prog);
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  const lp = gl.getAttribLocation(prog, 'p');
+  const la = gl.getAttribLocation(prog, 'a');
+  gl.enableVertexAttribArray(lp);
+  gl.enableVertexAttribArray(la);
+  gl.vertexAttribPointer(lp, 2, gl.FLOAT, false, 12, 0);
+  gl.vertexAttribPointer(la, 1, gl.FLOAT, false, 12, 8);
+  gl.uniform3f(gl.getUniformLocation(prog, 'cor'), 31 / 255, 163 / 255, 92 / 255);
+  const res = gl.getUniformLocation(prog, 'res');
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  let dados = new Float32Array(0);
+  let n = 0; // floats escritos neste quadro
+  const v = (x: number, y: number, a: number) => { dados[n++] = x; dados[n++] = y; dados[n++] = a; };
+  return {
+    /** Começa um quadro com espaço para `segmentos` traços. */
+    comecar(segmentos: number, largura: number, altura: number) {
+      const precisa = segmentos * 18;
+      if (dados.length < precisa) dados = new Float32Array(Math.ceil(precisa * 1.25));
+      n = 0;
+      gl.viewport(0, 0, tela.width, tela.height);
+      gl.uniform2f(res, largura, altura);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    },
+    /** Um traço da ponta (hx, hy) até a cauda (tx, ty), com meia largura `w` e a transparência de cada ponta. */
+    traco(hx: number, hy: number, tx: number, ty: number, w: number, ah: number, at: number) {
+      let dx = hx - tx;
+      let dy = hy - ty;
+      let d = Math.hypot(dx, dy);
+      if (d < 0.8) { dx = 0.8; dy = 0; d = 0.8; tx = hx - 0.8; ty = hy; } // parada: vira um ponto
+      const nx = (-dy / d) * w;
+      const ny = (dx / d) * w;
+      v(hx + nx, hy + ny, ah); v(hx - nx, hy - ny, ah); v(tx + nx, ty + ny, at);
+      v(tx + nx, ty + ny, at); v(hx - nx, hy - ny, ah); v(tx - nx, ty - ny, at);
+    },
+    desenhar() {
+      if (!n) return;
+      gl.bufferData(gl.ARRAY_BUFFER, dados.subarray(0, n), gl.STREAM_DRAW);
+      gl.drawArrays(gl.TRIANGLES, 0, n / 3);
+    },
+  };
 }
 
 export function particulas(calmo: boolean) {
-  const raiz = document.documentElement;
   const blocos: Bloco[] = [...document.querySelectorAll<HTMLElement>('.inicio [data-particulas]')]
     .filter((el) => el.offsetParent)
-    .map((el) => { el.classList.remove('mv-feito'); return el; }) // começa sempre do zero (o React monta duas vezes em desenvolvimento)
-    .map((el) => ({ el, alvos: null, cores: [], progresso: 0, modo: 'rolagem', inicioTempo: 0, s0: 0, feito: false, saindo: 0, camada: null, assentou: null, largura: 0, altura: 0 }));
-  const SAIDA = 450;
-  document.querySelectorAll('.inicio .mv-particulas-camada').forEach((c) => c.remove());
-  const terminar = (b: Bloco) => { b.feito = true; b.el.classList.add('mv-feito'); };
-  /** O bloco de verdade aparece por cima das partículas assentadas, que somem no mesmo tempo. */
-  const revelar = (b: Bloco, agora: number) => {
-    b.saindo = agora;
-    b.feito = true;
+    .map((el) => { el.classList.remove('mv-feito'); el.style.removeProperty('mask-size'); el.style.removeProperty('-webkit-mask-size'); return el; }) // começa do zero (o React monta duas vezes em desenvolvimento)
+    .map((el) => ({ el, estado: 'espera', inicio: 0, antes: 0, amostrado: false, n: 0, L: 0, A: 0 }) as unknown as Bloco);
+  const terminar = (b: Bloco) => {
+    b.estado = 'feito';
     b.el.classList.add('mv-feito');
-    b.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: SAIDA, easing: 'ease-out' });
-    const camada = b.camada;
-    b.camada = null;
-    camada?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SAIDA * 0.6, easing: 'ease-in', fill: 'forwards' }).finished.then(() => camada.remove(), () => camada.remove());
+    b.el.style.removeProperty('mask-size');
+    b.el.style.removeProperty('-webkit-mask-size');
   };
   if (calmo || !blocos.length) {
     blocos.forEach(terminar);
@@ -243,10 +299,16 @@ export function particulas(calmo: boolean) {
   tela.className = 'mv-particulas-tela';
   tela.setAttribute('aria-hidden', 'true');
   document.querySelector('.inicio')!.append(tela);
-  const ctx = tela.getContext('2d')!;
+  const pincel = criarPincel(tela);
+  if (!pincel) {
+    tela.remove();
+    blocos.forEach(terminar);
+    return { rever: () => {}, parar: () => {} };
+  }
   let dpr = 1;
   const medir = () => {
-    dpr = 1; // pontinhos quadrados não pedem alta densidade: 4x menos pixels num celular 2x
+    // nítido como o resto da página (traço fino em tela retina), mas no máximo 2x
+    dpr = Math.min(2, devicePixelRatio || 1);
     tela.width = Math.round(innerWidth * dpr);
     tela.height = Math.round(innerHeight * dpr);
     // no celular a barra do navegador muda a altura: o canvas acompanha a janela de verdade, não o 100vh
@@ -255,146 +317,200 @@ export function particulas(calmo: boolean) {
   };
   medir();
 
-  const agora0 = performance.now();
-  /**
-   * Como cada bloco se monta, decidido ao abrir (e no "rever"):
-   *  - já está na metade de cima da tela (o topo, no computador): sozinho, depois da entrada do topo;
-   *  - só espia lá embaixo, ou está mais para baixo (o topo e o contato, no celular): espera o dedo. Começa vazio
-   *    e se monta conforme a pessoa desce, até o bloco chegar a 30% da altura da tela;
-   *  - ficou para trás (a página abriu rolada além dele): já pronto.
-   */
-  /** A rolagem em que o bloco termina: quando ele chega a 30% da tela, ou no fim da página, o que vier antes. */
-  const fimDe = (b: Bloco) => Math.min(b.el.getBoundingClientRect().top + scrollY - innerHeight * 0.3, document.documentElement.scrollHeight - innerHeight - 2);
-  const decidir = (b: Bloco, inicioTempo: number) => {
-    const r = b.el.getBoundingClientRect();
-    const fim = fimDe(b);
-    b.s0 = Math.max(scrollY, r.top + scrollY - innerHeight);
-    if (r.bottom <= 0) b.modo = 'pronto';
-    else if (r.top < innerHeight * 0.5 || fim - b.s0 < 120) { b.modo = 'tempo'; b.inicioTempo = inicioTempo; }
-    else b.modo = 'rolagem';
-  };
-  // depois da entrada do topo (que termina ~1,1 s depois de abrir): a amostra pega o bloco já no lugar
-  blocos.forEach((b) => decidir(b, Math.max(agora0 + 200, 1150)));
-  blocos.forEach((b) => { if (b.modo === 'pronto') terminar(b); });
-
-  const progressoDe = (b: Bloco, agora: number) => {
-    if (b.modo === 'tempo') return limitar((agora - b.inicioTempo) / DURACAO_TEMPO);
-    return limitar((scrollY - b.s0) / Math.max(1, fimDe(b) - b.s0));
-  };
-
-  let quadro = 0;
   let fontes = false;
-  document.fonts?.ready.then(() => { fontes = true; pedir(); });
+  let quadro = 0;
   const pedir = () => { if (!quadro) quadro = requestAnimationFrame(passo); };
 
-  const passo = (agora: number) => {
-    quadro = 0;
-    if (!fontes) return;
-    ctx.clearRect(0, 0, tela.width, tela.height);
-    let vivos = 0;
-    let sozinho = false; // algo que anda sem a rolagem (a montagem por tempo)
-    for (const b of blocos) {
-      if (b.feito) continue;
-      const r = b.el.getBoundingClientRect();
-      if (r.bottom < -200 || r.top > innerHeight + 200) { if (b.modo === 'tempo') { vivos++; sozinho = true; } continue; }
-      const p = progressoDe(b, agora);
-      if (p <= 0 && b.modo === 'rolagem') continue;
-      if (!b.alvos) amostrar(b);
-      b.progresso = Math.max(b.progresso, p); // pronto fica pronto: nunca desmonta
-      vivos++;
-      if (b.modo === 'tempo') sozinho = true;
-      desenharBloco(b, r); // inclui as que assentam neste quadro
-      if (b.progresso >= 1) revelar(b, agora);
-    }
-    tela.classList.toggle('ativa', vivos > 0);
-    // quadro a quadro só enquanto algo anda sozinho; o que segue a rolagem só se mexe quando o dedo mexe
-    if (sozinho) pedir();
+  const comecar = (b: Bloco, quando: number) => {
+    if (b.estado !== 'espera') return;
+    b.estado = 'montando';
+    b.inicio = quando;
+    b.antes = 0;
+    pedir();
   };
 
-  const desenharBloco = (b: Bloco, r: DOMRect) => {
-    const alvos = b.alvos!;
-    const camada = b.camada!.getContext('2d')!;
-    const cx = r.left + b.largura / 2;
-    const cy = r.top + b.altura / 2;
-    const P = b.progresso;
-    // quem acabou de assentar entra na camada (uma vez só); quem voa é desenhado neste quadro
-    ctx.beginPath();
-    let voando = 0;
-    for (let i = 0; i < alvos.length; i++) {
-      const a = alvos[i];
-      if (b.assentou![i]) continue;
-      const local = limitar((P - a.atraso) / 0.4);
-      if (local >= 1) {
-        b.assentou![i] = 1;
-        camada.fillStyle = b.cores[a.cor];
-        camada.fillRect(a.x, a.y, a.w, a.h);
-        continue;
-      }
-      // quem ainda não saiu não aparece: a construção mostra só o que está chegando
-      if (local <= 0) continue;
-      // em voo: um rastro curto, do ponto de agora até onde ela estava um instante antes (como na forja)
-      const e = suave(local);
-      const e0 = suave(Math.max(0, local - 0.045));
-      const ang = a.a0 + a.giro * e;
-      const ang0 = a.a0 + a.giro * e0;
-      const rad = a.r0 + (a.r1 - a.r0) * e;
-      const rad0 = a.r0 + (a.r1 - a.r0) * e0;
-      ctx.moveTo(cx + Math.cos(ang0) * rad0, cy + Math.sin(ang0) * rad0);
-      ctx.lineTo(cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad);
-      voando++;
-    }
-    if (voando) {
-      ctx.globalAlpha = 0.6 + 0.4 * P;
-      ctx.strokeStyle = VERDE;
-      ctx.lineWidth = 1.3;
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-    }
+  // quem já está na metade de cima ao abrir começa sozinho, depois da entrada do topo (que termina ~1,1 s
+  // depois de abrir); quem ficou para trás (página aberta já rolada) aparece pronto; o resto espera aparecer
+  const agora0 = performance.now();
+  const decidir = (b: Bloco, quando: number) => {
+    const r = b.el.getBoundingClientRect();
+    if (r.bottom <= 0) terminar(b);
+    else if (r.top < innerHeight * 0.5) comecar(b, quando);
   };
-
-  // a amostra custa (desenhar o bloco e ler os pixels): é feita antes, com o navegador livre, quando o bloco
-  // chega a uma tela de distância; assim o quadro da rolagem só desenha
+  const vista = new IntersectionObserver((es) => {
+    for (const e of es) {
+      if (!e.isIntersecting) continue;
+      const b = blocos.find((x) => x.el === e.target);
+      if (b && b.estado === 'espera' && fontes) comecar(b, performance.now());
+    }
+  }, { threshold: 0.35 });
+  // a amostra custa (desenhar o bloco e ler os pixels): sai antes, com o navegador livre, quando o bloco
+  // chega a uma tela de distância
   const ocioso = (f: () => void) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(f, { timeout: 600 }) : setTimeout(f, 60));
   const perto = new IntersectionObserver((es) => {
     for (const e of es) {
       if (!e.isIntersecting) continue;
       perto.unobserve(e.target);
       const b = blocos.find((x) => x.el === e.target);
-      if (!b) continue;
-      const preparar = () => { if (!fontes) { setTimeout(preparar, 200); return; } if (!b.alvos && !b.feito) amostrar(b); };
-      ocioso(preparar);
+      const preparar = () => { if (!fontes) { setTimeout(preparar, 200); return; } if (b && !b.amostrado && b.estado === 'espera') amostrar(b); };
+      if (b) ocioso(preparar);
     }
   }, { rootMargin: '0px 0px 100% 0px' });
-  blocos.forEach((b) => { if (b.modo === 'rolagem') perto.observe(b.el); });
+
+  document.fonts?.ready.then(() => {
+    fontes = true;
+    blocos.forEach((b) => decidir(b, Math.max(performance.now() + 150, agora0 + 200, 1150)));
+    blocos.forEach((b) => { if (b.estado === 'espera') { vista.observe(b.el); perto.observe(b.el); } });
+  });
+
+  const vel = { x: 0, y: 0 };
+  const passo = (agora: number) => {
+    quadro = 0;
+    let total = 0;
+    for (const b of blocos) if (b.estado === 'montando') total += b.n + 2;
+    pincel.comecar(total, innerWidth, innerHeight);
+    let vivos = 0;
+    // todas as leituras de posição antes de qualquer escrita: nada de layout forçado no meio do quadro
+    const rets = blocos.map((b) => (b.estado === 'montando' && agora >= b.inicio ? b.el.getBoundingClientRect() : null));
+    for (const [k, b] of blocos.entries()) {
+      if (b.estado !== 'montando') continue;
+      if (agora < b.inicio) { vivos++; continue; }
+      if (!b.amostrado) amostrar(b);
+      const r = rets[k]!;
+      // saiu da tela no meio: termina de uma vez (ninguém está vendo)
+      if (r.bottom < -100 || r.top > innerHeight + 100) { terminar(b); continue; }
+      // o relógio da montagem começa no primeiro quadro de verdade (se a página demorou, nada pula)
+      if (!b.antes) { b.antes = agora; b.inicio = agora; }
+      const dt = Math.min(1 / 30, (agora - b.antes) / 1000);
+      b.antes = agora;
+      const t = (agora - b.inicio) / 1000;
+      if (mover(b, t, dt)) { terminar(b); continue; }
+      vivos++;
+      desenharBloco(b, r, t);
+    }
+    pincel.desenhar();
+    tela.classList.toggle('ativa', vivos > 0);
+    if (vivos > 0) pedir();
+  };
+
+  /** Um passo da física. Devolve true quando o bloco terminou (todas pousaram e a leitura passou do pé). */
+  const mover = (b: Bloco, t: number, dt: number) => {
+    let voando = 0;
+    for (let i = 0; i < b.n; i++) {
+      if (b.pousou[i]) continue;
+      voando++;
+      let x = b.x[i];
+      let y = b.y[i];
+      let vx = b.vx[i];
+      let vy = b.vy[i];
+      let ax: number;
+      let ay: number;
+      const tarde = t - b.vez[i];
+      if (tarde < 0) {
+        // CAOS: deixa-se levar pelo fluxo
+        fluxo(x, y, t, vel);
+        ax = (vel.x - vx) * 2.2;
+        ay = (vel.y - vy) * 2.2;
+      } else {
+        // FORJA: mola amortecida até o destino; longe dele, o fluxo ainda curva o caminho
+        const dx = b.tx[i] - x;
+        const dy = b.ty[i] - y;
+        const d2 = dx * dx + dy * dy;
+        const k = 16 + tarde * tarde * 50; // mola macia que endurece com o tempo: ninguém fica rodando para sempre
+        const c = 1.8 * Math.sqrt(k); // 0,9 do amortecimento crítico: chega deslizando, quase sem balanço
+        ax = dx * k - vx * c;
+        ay = dy * k - vy * c;
+        if (d2 > 25) {
+          const longe = d2 > 19600 ? 3 : (Math.sqrt(d2) / 140) * 3;
+          fluxo(x, y, t, vel);
+          ax += vel.x * longe;
+          ay += vel.y * longe;
+        }
+      }
+      vx += ax * dt;
+      vy += ay * dt;
+      x += vx * dt;
+      y += vy * dt;
+      if (tarde > 0) {
+        const dx = b.tx[i] - x;
+        const dy = b.ty[i] - y;
+        if ((dx * dx + dy * dy < 0.8 && vx * vx + vy * vy < 900) || tarde > 2.4) {
+          b.pousou[i] = 1;
+          x = b.tx[i];
+          y = b.ty[i];
+          vx = 0;
+          vy = 0;
+        }
+      }
+      b.x[i] = x;
+      b.y[i] = y;
+      b.vx[i] = vx;
+      b.vy[i] = vy;
+    }
+    const frente = ((t - ATRAS) / DESCIDA) * b.A;
+    const tamanho = `100% ${Math.max(0, frente).toFixed(1)}px`;
+    b.el.style.setProperty('mask-size', tamanho);
+    b.el.style.setProperty('-webkit-mask-size', tamanho);
+    return voando === 0 && frente > b.A + 24;
+  };
+
+  const desenharBloco = (b: Bloco, r: DOMRect, t: number) => {
+    const ox = r.left;
+    const oy = r.top;
+    const frente = ((t - ATRAS) / DESCIDA) * b.A;
+    const entrada = Math.min(1, t / 0.35); // o halo acende ao começar
+    for (let i = 0; i < b.n; i++) {
+      const x = ox + b.x[i];
+      const y = oy + b.y[i];
+      if (b.pousou[i]) {
+        // pousou e a leitura ainda não chegou: um ponto verde esperando virar o conteúdo de verdade
+        if (b.ty[i] > frente) pincel.traco(x + 0.8, y, x - 0.8, y, 0.8, 0.85, 0.85);
+        continue;
+      }
+      // o rastro vem da velocidade: forte na ponta, sumindo na cauda
+      pincel.traco(x, y, x - b.vx[i] * 0.04, y - b.vy[i] * 0.04, 0.65, 0.95 * entrada, 0);
+    }
+    // a linha de leitura: acima dela, o bloco de verdade
+    if (frente > 0 && frente < b.A) {
+      const y = oy + frente;
+      pincel.traco(ox + b.L + 8, y, ox - 8, y, 3, 0.14, 0.14);
+      pincel.traco(ox + b.L + 8, y, ox - 8, y, 0.75, 1, 1);
+    }
+  };
 
   addEventListener('scroll', pedir, { passive: true });
+  let larguraAntes = innerWidth;
   const aoRedimensionar = () => {
     medir();
-    // o desenho muda com a largura: amostra de novo o que ainda não terminou
-    blocos.forEach((b) => { if (!b.feito) b.alvos = null; });
+    // no celular a barra de endereço some e volta ao rolar (muda só a altura): isso não mexe no desenho
+    if (innerWidth === larguraAntes) return;
+    larguraAntes = innerWidth;
+    // a forma muda com a largura: o que estava no meio da montagem termina de uma vez; o que espera amostra de novo
+    blocos.forEach((b) => { if (b.estado === 'montando') terminar(b); else if (b.estado === 'espera') b.amostrado = false; });
     pedir();
   };
   addEventListener('resize', aoRedimensionar);
-  pedir();
-  raiz.classList.add('mv-particulas-vivo');
 
   return {
     rever: () => {
       blocos.forEach((b) => {
-        b.feito = false; b.saindo = 0; b.progresso = 0; b.alvos = null; b.el.classList.remove('mv-feito');
-        b.camada?.remove(); b.camada = null;
-        decidir(b, performance.now() + 150);
-        if (b.modo === 'pronto') terminar(b);
+        b.estado = 'espera';
+        b.amostrado = false;
+        b.el.classList.remove('mv-feito');
+        b.el.style.removeProperty('mask-size');
+        b.el.style.removeProperty('-webkit-mask-size');
+        const r = b.el.getBoundingClientRect();
+        if (r.bottom > 0 && r.top < innerHeight) comecar(b, performance.now() + 150);
+        else { vista.unobserve(b.el); vista.observe(b.el); }
       });
-      pedir();
     },
     parar: () => {
       cancelAnimationFrame(quadro);
+      vista.disconnect();
       perto.disconnect();
       removeEventListener('scroll', pedir);
       removeEventListener('resize', aoRedimensionar);
       tela.remove();
-      blocos.forEach((b) => b.camada?.remove());
     },
   };
 }

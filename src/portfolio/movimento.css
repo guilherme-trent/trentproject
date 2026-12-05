@@ -137,11 +137,17 @@ html.mv-impressao .inicio .cordao { transform-origin: top center; }
 }
 .inicio .mv-painel { width: 300px; }
 
-/* ── Partículas: o bloco espera escondido enquanto as partículas o constroem ── */
+/* ── Partículas: o bloco de verdade só existe acima da linha de leitura ── */
 @media (prefers-reduced-motion: no-preference) {
-  html.mv-particulas.com-js .inicio [data-particulas]:not(.mv-feito) { opacity: 0 !important; }
+  html.mv-particulas.com-js .inicio [data-particulas]:not(.mv-feito) {
+    /* a altura da máscara é a linha de leitura (o JS muda só o mask-size, que não é herdado: o quadro não
+       recalcula o estilo de tudo que está dentro do bloco) */
+    -webkit-mask: linear-gradient(#000, #000) top left / 100% 0px no-repeat;
+    mask: linear-gradient(#000, #000) top left / 100% 0px no-repeat;
+  }
+  /* quem as partículas constroem não entra também deslizando: seria a mesma ideia duas vezes (e a amostra
+     pegaria o bloco fora do lugar) */
+  html.mv-particulas.com-js .inicio [data-particulas][data-revelar] { opacity: 1; transform: none; transition: none; }
 }
 .inicio .mv-particulas-tela { position: fixed; inset: 0; z-index: 12; width: 100vw; height: 100vh; pointer-events: none; display: none; }
 .inicio .mv-particulas-tela.ativa { display: block; }
-/* as partículas que já assentaram: presas em cima do bloco, rolam junto com ele */
-.inicio .mv-particulas-camada { position: absolute; z-index: 11; pointer-events: none; }
