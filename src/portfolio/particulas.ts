@@ -49,6 +49,13 @@ interface Bloco {
   voando: number;
   /** Quando a última pousou (s), para fechar a máscara e trocar pelo bloco de verdade. */
   fim: number;
+  /** O fluxo de cada uma, recalculado a cada dois quadros (ele é suave: a diferença não se vê). */
+  fx: Float32Array;
+  fy: Float32Array;
+  quadros: number;
+  /** Onde o bloco está na página (px de CSS): a posição na tela sai daqui e da rolagem, sem medir o layout. */
+  px: number;
+  py: number;
   gpu: { cartao: WebGLTexture; mascara: WebGLTexture; quadro: WebGLFramebuffer } | null;
 }
 
@@ -323,6 +330,7 @@ function amostrar(b: Bloco, pincel: Pincel) {
     x: new Float32Array(n), y: new Float32Array(n), vx: new Float32Array(n), vy: new Float32Array(n),
     tx: Float32Array.from(xs), ty: Float32Array.from(ys), cx: Float32Array.from(cxs), cy: Float32Array.from(cys), raio: Float32Array.from(raios), vez: Float32Array.from(vezes),
     pousou: new Float32Array(n).fill(-1), novos: [], voando: n, fim: n ? -1 : 0,
+    fx: new Float32Array(n), fy: new Float32Array(n), quadros: 0,
   });
   // nascem num halo em volta do bloco, já girando para o mesmo lado (o redemoinho que vai se fechar nele)
   const raio = Math.hypot(L, A) / 2;
@@ -371,13 +379,16 @@ function entrando(el: HTMLElement) {
 
 /**
  * O desenho na GPU: três programas pequenos.
- *  - TRAÇOS: as partículas (dois triângulos cada, transparência da ponta à cauda) e o brilho de quem pousou;
- *  - MÁSCARA: cada partícula que pousa carimba um círculo macio numa textura do tamanho do bloco (acumula);
+ *  - TRAÇOS: cada partícula manda só posição, velocidade e brilho (7 números); a GPU monta o traço sozinha
+ *    (dois triângulos por instância, transparência da ponta à cauda). O brilho de quem pousou vem pelo mesmo
+ *    caminho, como um traço parado;
+ *  - MÁSCARA: cada partícula que pousa carimba um grão ou um ladrilho numa textura do tamanho do bloco;
  *  - CARTÃO: a pintura do bloco, mostrada só onde a máscara já foi carimbada.
  */
 function criarPincel(tela: HTMLCanvasElement) {
   const gl = tela.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true });
-  if (!gl) return null;
+  const inst = gl?.getExtension('ANGLE_instanced_arrays');
+  if (!gl || !inst) return null;
   const programa = (vs: string, fs: string) => {
     const p = gl.createProgram()!;
     for (const [tipo, fonte] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const) {
@@ -390,8 +401,18 @@ function criarPincel(tela: HTMLCanvasElement) {
     return gl.getProgramParameter(p, gl.LINK_STATUS) ? p : null;
   };
   const tracos = programa(`
-    attribute vec2 p; attribute float a; uniform vec2 res; varying float va;
-    void main() { va = a; vec2 c = p / res * 2.0 - 1.0; gl_Position = vec4(c.x, -c.y, 0.0, 1.0); }`, `
+    attribute vec2 canto; attribute vec4 pv; attribute vec3 ex; uniform vec2 res; varying float va;
+    void main() {
+      vec2 pos = pv.xy;
+      vec2 d = pv.zw * 0.04; // o rastro: até onde a velocidade a levou um instante antes
+      float len = length(d);
+      if (len < 0.8) { d = vec2(0.8, 0.0); len = 0.8; } // parada: vira um ponto
+      vec2 dir = d / len;
+      vec2 p = pos - d * canto.x + vec2(-dir.y, dir.x) * ex.y * canto.y;
+      va = ex.x * mix(1.0, ex.z, canto.x);
+      vec2 c = p / res * 2.0 - 1.0;
+      gl_Position = vec4(c.x, -c.y, 0.0, 1.0);
+    }`, `
     precision mediump float; varying float va;
     void main() { gl_FragColor = vec4(vec3(31.0, 163.0, 92.0) / 255.0 * va, va); }`);
   const mascara = programa(`
@@ -413,19 +434,26 @@ function criarPincel(tela: HTMLCanvasElement) {
     void main() { float m = clamp(texture2D(mascara, vuv).a + cheio, 0.0, 1.0); gl_FragColor = texture2D(cartao, vuv) * m * alfa; }`);
   if (!tracos || !mascara || !cartao) return null;
   const limitePonto = (gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE) as Float32Array)[1] || 64;
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.enable(gl.BLEND);
-  const uni = (p: WebGLProgram, nome: string) => gl.getUniformLocation(p, nome);
-  const atributos = (p: WebGLProgram, lista: [string, number][]) => {
-    for (let i = 0; i < 4; i++) gl.disableVertexAttribArray(i);
-    const passo = lista.reduce((s, [, k]) => s + k, 0) * 4;
-    let desloc = 0;
-    for (const [nome, k] of lista) {
-      const l = gl.getAttribLocation(p, nome);
-      gl.enableVertexAttribArray(l);
-      gl.vertexAttribPointer(l, k, gl.FLOAT, false, passo, desloc);
-      desloc += k * 4;
-    }
+  // endereços guardados uma vez (pedir a cada quadro custa)
+  const U = {
+    tracosRes: gl.getUniformLocation(tracos, 'res'),
+    tam: gl.getUniformLocation(mascara, 'tam'), esc: gl.getUniformLocation(mascara, 'esc'),
+    cartaoRes: gl.getUniformLocation(cartao, 'res'), cheio: gl.getUniformLocation(cartao, 'cheio'), alfa: gl.getUniformLocation(cartao, 'alfa'),
+    texCartao: gl.getUniformLocation(cartao, 'cartao'), texMascara: gl.getUniformLocation(cartao, 'mascara'),
+  };
+  const A = {
+    canto: gl.getAttribLocation(tracos, 'canto'), pv: gl.getAttribLocation(tracos, 'pv'), ex: gl.getAttribLocation(tracos, 'ex'),
+    mp: gl.getAttribLocation(mascara, 'p'), mr: gl.getAttribLocation(mascara, 'r'),
+    cp: gl.getAttribLocation(cartao, 'p'), cuv: gl.getAttribLocation(cartao, 'uv'),
+  };
+  const soltarAtributos = () => {
+    for (let i = 0; i < 8; i++) { gl.disableVertexAttribArray(i); inst.vertexAttribDivisorANGLE(i, 0); }
+  };
+  const ligar = (l: number, k: number, passo: number, desloc: number, divisor = 0) => {
+    gl.enableVertexAttribArray(l);
+    gl.vertexAttribPointer(l, k, gl.FLOAT, false, passo, desloc);
+    inst.vertexAttribDivisorANGLE(l, divisor);
   };
   const textura = () => {
     const t = gl.createTexture()!;
@@ -437,23 +465,31 @@ function criarPincel(tela: HTMLCanvasElement) {
     return t;
   };
 
-  let dados = new Float32Array(0);
-  let n = 0;
-  const caber = (floats: number) => { if (dados.length < floats) dados = new Float32Array(Math.ceil(floats * 1.25)); n = 0; };
-  const v = (x: number, y: number, a: number) => { dados[n++] = x; dados[n++] = y; dados[n++] = a; };
+  // os seis cantos do traço (x: 0 ponta, 1 cauda; y: o lado), iguais para todas as partículas
+  const bufCanto = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufCanto);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 1, 0, -1, 1, 1, 1, 1, 0, -1, 1, -1]), gl.STATIC_DRAW);
+  // as partículas do quadro: um buffer que só cresce, reescrito por cima (sem alocar a cada quadro)
+  const bufInst = gl.createBuffer();
+  let instDados = new Float32Array(0);
+  let instCapacidade = 0;
+  let ni = 0;
+  // carimbos e o quadrado do cartão
+  const bufSoltos = gl.createBuffer();
+  let carimbos = new Float32Array(0);
   const quad = new Float32Array(24);
   let escalaTela = 1;
 
   return {
     escala(e: number) { escalaTela = e; },
     /** A pintura do bloco vira textura, e a máscara dele nasce vazia. */
-    preparar(pintura: HTMLCanvasElement, L: number, A: number) {
+    preparar(pintura: HTMLCanvasElement, L: number, Alt: number) {
       const cartaoTex = textura();
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pintura);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
       const mascaraTex = textura();
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, Math.ceil(L * escalaTela), Math.ceil(A * escalaTela), 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, Math.ceil(L * escalaTela), Math.ceil(Alt * escalaTela), 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
       const quadro = gl.createFramebuffer()!;
       gl.bindFramebuffer(gl.FRAMEBUFFER, quadro);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, mascaraTex, 0);
@@ -478,18 +514,27 @@ function criarPincel(tela: HTMLCanvasElement) {
     /** Carimba na máscara do bloco quem acabou de pousar. */
     carimbar(b: Bloco) {
       if (!b.gpu || !b.novos.length) return;
-      caber(b.novos.length * 3);
+      if (carimbos.length < b.novos.length * 3) carimbos = new Float32Array(b.novos.length * 3 * 2);
       const teto = limitePonto / escalaTela;
-      for (const i of b.novos) { const r = b.raio[i]; v(b.cx[i], b.cy[i], r < 0 ? Math.max(r, -teto) : Math.min(r, teto / 2)); }
+      let n = 0;
+      for (const i of b.novos) {
+        const r = b.raio[i];
+        carimbos[n++] = b.cx[i];
+        carimbos[n++] = b.cy[i];
+        carimbos[n++] = r < 0 ? Math.max(r, -teto) : Math.min(r, teto / 2);
+      }
       b.novos.length = 0;
       gl.bindFramebuffer(gl.FRAMEBUFFER, b.gpu.quadro);
       gl.viewport(0, 0, Math.ceil(b.L * escalaTela), Math.ceil(b.A * escalaTela));
       gl.useProgram(mascara);
-      gl.uniform2f(uni(mascara, 'tam'), b.L, b.A);
-      gl.uniform1f(uni(mascara, 'esc'), escalaTela);
+      gl.uniform2f(U.tam, b.L, b.A);
+      gl.uniform1f(U.esc, escalaTela);
       gl.blendFunc(gl.ONE, gl.ONE);
-      gl.bufferData(gl.ARRAY_BUFFER, dados.subarray(0, n), gl.STREAM_DRAW);
-      atributos(mascara, [['p', 2], ['r', 1]]);
+      gl.bindBuffer(gl.ARRAY_BUFFER, bufSoltos);
+      gl.bufferData(gl.ARRAY_BUFFER, carimbos.subarray(0, n), gl.STREAM_DRAW);
+      soltarAtributos();
+      ligar(A.mp, 2, 12, 0);
+      ligar(A.mr, 1, 12, 8);
       gl.drawArrays(gl.POINTS, 0, n / 3);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, tela.width, tela.height);
@@ -498,45 +543,59 @@ function criarPincel(tela: HTMLCanvasElement) {
     cartao(b: Bloco, ox: number, oy: number, cheio: number, alfa: number) {
       if (!b.gpu) return;
       gl.useProgram(cartao);
-      gl.uniform2f(uni(cartao, 'res'), innerWidth, innerHeight);
-      gl.uniform1f(uni(cartao, 'cheio'), cheio);
-      gl.uniform1f(uni(cartao, 'alfa'), alfa);
+      gl.uniform2f(U.cartaoRes, innerWidth, innerHeight);
+      gl.uniform1f(U.cheio, cheio);
+      gl.uniform1f(U.alfa, alfa);
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, b.gpu.mascara);
-      gl.uniform1i(uni(cartao, 'mascara'), 1);
+      gl.uniform1i(U.texMascara, 1);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, b.gpu.cartao);
-      gl.uniform1i(uni(cartao, 'cartao'), 0);
+      gl.uniform1i(U.texCartao, 0);
       const x1 = ox + b.L;
       const y1 = oy + b.A;
       // a máscara foi desenhada com o y do framebuffer (para cima): o v dela coincide com o do cartão
-      quad.set([ox, oy, 0, 0, x1, oy, 1, 0, ox, y1, 0, 1, ox, y1, 0, 1, x1, oy, 1, 0, x1, y1, 1, 1]);
+      quad[0] = ox; quad[1] = oy; quad[2] = 0; quad[3] = 0;
+      quad[4] = x1; quad[5] = oy; quad[6] = 1; quad[7] = 0;
+      quad[8] = ox; quad[9] = y1; quad[10] = 0; quad[11] = 1;
+      quad[12] = ox; quad[13] = y1; quad[14] = 0; quad[15] = 1;
+      quad[16] = x1; quad[17] = oy; quad[18] = 1; quad[19] = 0;
+      quad[20] = x1; quad[21] = y1; quad[22] = 1; quad[23] = 1;
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.bindBuffer(gl.ARRAY_BUFFER, bufSoltos);
       gl.bufferData(gl.ARRAY_BUFFER, quad, gl.STREAM_DRAW);
-      atributos(cartao, [['p', 2], ['uv', 2]]);
+      soltarAtributos();
+      ligar(A.cp, 2, 16, 0);
+      ligar(A.cuv, 2, 16, 8);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     },
-    /** Começa a lista de traços do quadro. */
-    tracos(segmentos: number) { caber(segmentos * 18); },
-    /** Um traço da ponta (hx, hy) até a cauda (tx, ty), com meia largura `w` e a transparência de cada ponta. */
-    traco(hx: number, hy: number, tx: number, ty: number, w: number, ah: number, at: number) {
-      let dx = hx - tx;
-      let dy = hy - ty;
-      let d = Math.hypot(dx, dy);
-      if (d < 0.8) { dx = 0.8; dy = 0; d = 0.8; tx = hx - 0.8; ty = hy; } // parada: vira um ponto
-      const nx = (-dy / d) * w;
-      const ny = (dx / d) * w;
-      v(hx + nx, hy + ny, ah); v(hx - nx, hy - ny, ah); v(tx + nx, ty + ny, at);
-      v(tx + nx, ty + ny, at); v(hx - nx, hy - ny, ah); v(tx - nx, ty - ny, at);
+    /** Começa a lista de partículas do quadro. */
+    tracos(quantas: number) {
+      if (instDados.length < quantas * 7) instDados = new Float32Array(Math.ceil(quantas * 7 * 1.25));
+      ni = 0;
+    },
+    /** Uma partícula: posição, velocidade (o rastro), brilho da ponta, meia largura e quanto do brilho chega à cauda. */
+    particula(x: number, y: number, vx: number, vy: number, a: number, w: number, cauda: number) {
+      const d = instDados;
+      d[ni++] = x; d[ni++] = y; d[ni++] = vx; d[ni++] = vy; d[ni++] = a; d[ni++] = w; d[ni++] = cauda;
     },
     desenharTracos() {
-      if (!n) return;
+      if (!ni) return;
       gl.useProgram(tracos);
-      gl.uniform2f(uni(tracos, 'res'), innerWidth, innerHeight);
+      gl.uniform2f(U.tracosRes, innerWidth, innerHeight);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      gl.bufferData(gl.ARRAY_BUFFER, dados.subarray(0, n), gl.STREAM_DRAW);
-      atributos(tracos, [['p', 2], ['a', 1]]);
-      gl.drawArrays(gl.TRIANGLES, 0, n / 3);
+      gl.bindBuffer(gl.ARRAY_BUFFER, bufInst);
+      if (instCapacidade < instDados.length) {
+        instCapacidade = instDados.length;
+        gl.bufferData(gl.ARRAY_BUFFER, instCapacidade * 4, gl.DYNAMIC_DRAW);
+      }
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, instDados.subarray(0, ni));
+      soltarAtributos();
+      ligar(A.pv, 4, 28, 0, 1);
+      ligar(A.ex, 3, 28, 16, 1);
+      gl.bindBuffer(gl.ARRAY_BUFFER, bufCanto);
+      ligar(A.canto, 2, 8, 0);
+      inst.drawArraysInstancedANGLE(gl.TRIANGLES, 0, 6, ni / 7);
     },
   };
 }
@@ -625,8 +684,20 @@ export function particulas(calmo: boolean) {
   const vel = { x: 0, y: 0 };
   const passo = (agora: number) => {
     quadro = 0;
-    // todas as leituras de posição antes de qualquer escrita: nada de layout forçado no meio do quadro
-    const rets = blocos.map((b) => (b.estado === 'montando' ? b.el.getBoundingClientRect() : null));
+    // a posição na tela vem de onde o bloco está na página menos a rolagem (ler a rolagem não força o layout);
+    // a página é medida de verdade no começo e a cada meio segundo, caso algo acima mude de tamanho
+    const rx = scrollX;
+    const ry = scrollY;
+    const rets = blocos.map((b) => {
+      if (b.estado !== 'montando') return null;
+      if (!b.amostrado || b.quadros % 30 === 0) {
+        const r = b.el.getBoundingClientRect();
+        b.px = r.left + rx;
+        b.py = r.top + ry;
+      }
+      const top = b.py - ry;
+      return { left: b.px - rx, top, bottom: top + (b.A || 1) };
+    });
     let total = 0;
     let esperando = false;
     for (const [k, b] of blocos.entries()) {
@@ -673,6 +744,7 @@ export function particulas(calmo: boolean) {
   /** Um passo da física. */
   const mover = (b: Bloco, t: number, dt: number) => {
     if (!b.voando) return;
+    const par = b.quadros++ & 1;
     for (let i = 0; i < b.n; i++) {
       if (b.pousou[i] >= 0) continue;
       let x = b.x[i];
@@ -684,9 +756,9 @@ export function particulas(calmo: boolean) {
       const tarde = t - b.vez[i];
       if (tarde < 0) {
         // CAOS: deixa-se levar pelo fluxo
-        fluxo(x, y, t, vel);
-        ax = (vel.x - vx) * 2.2;
-        ay = (vel.y - vy) * 2.2;
+        if ((i & 1) === par || b.quadros === 1) { fluxo(x, y, t, vel); b.fx[i] = vel.x; b.fy[i] = vel.y; }
+        ax = (b.fx[i] - vx) * 2.2;
+        ay = (b.fy[i] - vy) * 2.2;
       } else {
         // FORJA: mola amortecida até o destino; longe dele, o fluxo ainda curva o caminho
         const dx = b.tx[i] - x;
@@ -698,9 +770,9 @@ export function particulas(calmo: boolean) {
         ay = dy * k - vy * c;
         if (d2 > 25) {
           const longe = d2 > 19600 ? 3 : (Math.sqrt(d2) / 140) * 3;
-          fluxo(x, y, t, vel);
-          ax += vel.x * longe;
-          ay += vel.y * longe;
+          if ((i & 1) === par) { fluxo(x, y, t, vel); b.fx[i] = vel.x; b.fy[i] = vel.y; }
+          ax += b.fx[i] * longe;
+          ay += b.fy[i] * longe;
         }
       }
       vx += ax * dt;
@@ -729,7 +801,7 @@ export function particulas(calmo: boolean) {
     }
   };
 
-  const desenharParticulas = (b: Bloco, r: DOMRect, t: number) => {
+  const desenharParticulas = (b: Bloco, r: { left: number; top: number }, t: number) => {
     const entrada = Math.min(1, t / 0.35); // o halo acende ao começar
     for (let i = 0; i < b.n; i++) {
       const x = r.left + b.x[i];
@@ -738,11 +810,11 @@ export function particulas(calmo: boolean) {
       if (p >= 0) {
         // acabou de pousar: um brilho verde que se apaga na cor de verdade do que ela formou
         const brilho = 0.9 * (1 - (t - p) / BRILHO);
-        if (brilho > 0) pincel.traco(x + 0.9, y, x - 0.9, y, 0.9, brilho, brilho);
+        if (brilho > 0) pincel.particula(x + 0.9, y, 0, 0, brilho, 0.9, 1);
         continue;
       }
-      // o rastro vem da velocidade: forte na ponta, sumindo na cauda
-      pincel.traco(x, y, x - b.vx[i] * 0.04, y - b.vy[i] * 0.04, 0.65, 0.95 * entrada, 0);
+      // o rastro vem da velocidade: forte na ponta, sumindo na cauda (a GPU monta o traço)
+      pincel.particula(x, y, b.vx[i], b.vy[i], 0.95 * entrada, 0.65, 0);
     }
   };
 
