@@ -1,0 +1,147 @@
+/*
+ * ENSAIO: o painel de projetos (PainelProjetos no Portfolio.tsx + ControlePainel.tsx).
+ * Computador: menu lateral preso ao rolar, com o indicador verde, e a ficha ao lado.
+ * Celular (≤ 980 px): o menu vira uma faixa de abas deslizante presa logo abaixo do cabeçalho.
+ * Dois arranjos da ficha para o ensaio: A = lado a lado (padrão), B = monitor (classe mv-arranjo-b no <html>).
+ * Sem JavaScript todas as fichas aparecem, uma depois da outra (nenhum projeto fica inacessível).
+ */
+
+html:not(.com-js) .inicio .ficha[hidden] { display: block; margin-top: 72px; }
+
+.inicio {
+  .painel-grade { display: grid; grid-template-columns: 272px minmax(0, 1fr); gap: clamp(28px, 3vw, 56px); align-items: start; }
+
+  /* ── O menu ── */
+  .painel-menu { position: sticky; top: calc(var(--topo-painel, 72px) + 20px); }
+  .painel-abas { position: relative; display: flex; flex-direction: column; border-left: 1px solid var(--fio-forte); }
+  .painel-grupo { padding: 22px 0 8px 18px; color: var(--suave); }
+  .painel-grupo:first-child { padding-top: 2px; }
+  .painel-aba {
+    display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; column-gap: 6px; align-items: baseline;
+    min-height: 56px; padding: 10px 14px 10px 18px; border: 0; background: none; text-align: left; cursor: pointer;
+    color: var(--suave); transition: color 0.2s, background-color 0.2s;
+  }
+  .painel-aba:hover { color: var(--tinta); background: var(--painel); }
+  .painel-aba[aria-selected='true'] { color: var(--tinta); background: var(--painel); }
+  .painel-aba:focus-visible { outline-offset: -2px; }
+  .painel-aba-n { grid-row: 1 / span 2; color: inherit; opacity: 0.8; }
+  .painel-aba[aria-selected='true'] .painel-aba-n { color: var(--verde-texto); opacity: 1; }
+  .painel-aba-nome { font-stretch: 68%; font-weight: 850; text-transform: uppercase; font-size: 22px; line-height: 1; letter-spacing: 0.01em; }
+  .painel-aba:not(.destaque) .painel-aba-nome { font-size: 18px; }
+  .painel-aba-sub { grid-column: 2 / span 2; margin-top: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; letter-spacing: 0.14em; color: var(--suave); }
+  .painel-aba-luz { grid-column: 3; grid-row: 1; align-self: center; width: 6px; height: 6px; border-radius: 50%; background: var(--fio-forte); transition: background-color 0.2s, box-shadow 0.2s; }
+  .painel-aba[aria-selected='true'] .painel-aba-luz { background: var(--verde); box-shadow: 0 0 8px var(--verde); }
+  /* o menu cabe na tela: em telas baixas ele aperta, e no limite rola por dentro */
+  @media (min-width: 981px) {
+    .painel-menu { max-height: calc(100svh - var(--topo-painel, 72px) - 40px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  }
+  @media (min-width: 981px) and (max-height: 820px) {
+    .painel-aba { min-height: 46px; padding-block: 7px; }
+    .painel-aba:not(.destaque) .painel-aba-sub { display: none; }
+    .painel-grupo { padding-top: 14px; }
+  }
+  .painel-indicador { position: absolute; left: -1px; top: 0; width: 3px; height: 56px; background: var(--verde); pointer-events: none; transition: transform 0.34s var(--curva), height 0.34s var(--curva); }
+
+  /* ── A ficha ── */
+  .painel-fichas { position: relative; min-width: 0; }
+  .ficha { position: relative; }
+  .ficha:focus { outline: none; }
+  .ficha-barra { display: flex; align-items: center; gap: 18px; padding-bottom: 12px; border-bottom: 2px solid var(--tinta); color: var(--suave); }
+  .ficha-caminho { flex: 1; letter-spacing: 0.14em; text-transform: none; }
+  .ficha-lido { display: inline-flex; align-items: center; gap: 8px; }
+  .ficha-lido .led { background: var(--fio-forte); box-shadow: none; animation: none; }
+  .ficha-lido.aceso { color: var(--verde-texto); }
+  .ficha-lido.aceso .led { background: var(--verde); box-shadow: 0 0 8px var(--verde); animation: piscar 0.24s ease-in-out 5; }
+  .ficha-cab { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 28px; padding: 24px 0 22px; }
+  .ficha-cab h3 { font-size: clamp(44px, 4.4vw, 68px); }
+  .ficha-cab .status { padding: 0; border: 0; }
+
+  .ficha-corpo { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 28px clamp(24px, 3vw, 44px); align-items: start; }
+  .ficha-tela .stack { margin-top: 12px; color: var(--suave); letter-spacing: 0.14em; }
+  .ficha-texto { container-type: inline-size; min-width: 0; }
+  .ficha-texto .ideia { font-size: clamp(19px, 1.5vw, 22px); font-weight: 700; line-height: 1.3; color: var(--tinta); }
+  .ficha-texto .resumo { margin-top: 10px; padding-bottom: 20px; border-bottom: 1px solid var(--fio); font-size: 16px; color: #2a2a30; }
+  .ficha-outro .ficha-texto .resumo { margin-top: 0; font-size: 17px; }
+  .ficha-texto .bloco { padding: 18px 0; }
+  .ficha-texto .papel { padding-top: 16px; }
+  .ficha-texto .caso-links { margin-top: 22px; }
+  @container (max-width: 560px) {
+    .ficha .numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ficha .numeros > div:nth-child(2) { border-right: 0; }
+    .ficha .numeros > div:nth-child(3) { padding-left: 0; }
+    .ficha .numeros > div:nth-child(n + 3) { border-top: 1px solid var(--fio); }
+  }
+
+  /* os destaques viram módulos do painel, um ao lado do outro */
+  .ficha-modulos { grid-column: 1 / -1; }
+  .ficha-modulos .rot { margin-bottom: 12px; color: var(--suave); }
+  .ficha-modulos ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; list-style: none; }
+  .modulo { --c: 12px; display: flex; flex-direction: column; gap: 8px; padding: 18px 20px 22px; background: var(--painel); box-shadow: inset 0 0 0 1px var(--fio); clip-path: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, 0 100%); }
+  .modulo > .mono { color: var(--verde-texto); }
+  .modulo b { font-size: 17px; line-height: 1.3; }
+  .modulo .d-texto { font-size: 15px; line-height: 1.5; color: var(--suave); }
+
+  /* sob sigilo: a tela é cifra viva */
+  .ficha .sigilo { position: absolute; inset: 0; display: grid; place-items: center; background: var(--tinta); }
+  .ficha .sigilo pre { position: absolute; inset: 0; margin: 0; padding: 18px; overflow: hidden; font-size: 13px; line-height: 1.5; letter-spacing: 0.2em; color: rgba(31, 163, 92, 0.42); user-select: none; }
+  .ficha .sigilo .cadeado { color: var(--verde); transform: scale(3); }
+
+  .ficha-proximo {
+    --c: 14px;
+    display: flex; align-items: center; gap: 18px; width: 100%; margin-top: 40px; padding: 18px 24px; border: 0;
+    background: var(--tinta); color: #fff; text-align: left; cursor: pointer;
+    clip-path: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, var(--c) 100%, 0 calc(100% - var(--c)));
+    transition: background-color 0.2s, color 0.2s;
+  }
+  .ficha-proximo .mono { color: var(--suave-escuro); }
+  .ficha-proximo .condensada { flex: 1; font-size: 28px; }
+  .ficha-proximo:hover { background: var(--verde); color: var(--tinta); }
+  .ficha-proximo:hover .mono { color: var(--tinta); }
+  .ficha-proximo:hover .seta { transform: translateX(4px); }
+
+  /* a varredura que lê a ficha nova */
+  .ficha-varredura { position: absolute; z-index: 5; left: -10px; right: -10px; top: 0; height: 2px; pointer-events: none; background: var(--verde); box-shadow: 0 0 12px var(--verde), 0 0 28px rgba(31, 163, 92, 0.45); }
+  .ficha-varredura::before { content: ''; position: absolute; left: 0; right: 0; bottom: 2px; height: 64px; background: linear-gradient(to bottom, transparent, rgba(31, 163, 92, 0.1)); }
+}
+
+/* ── Arranjo B: monitor (a tela grande em cima, o texto em duas colunas embaixo) ── */
+@media (min-width: 981px) {
+  html.mv-arranjo-b .inicio {
+    .ficha-corpo { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+    .ficha-tela { grid-column: 1 / -1; }
+    .ficha-tela .foto { aspect-ratio: 16 / 8; }
+    .ficha-texto { display: contents; }
+    .ficha-texto .ideia { grid-column: 1; }
+  }
+}
+
+/* ── Celular e tablet: a faixa de abas ── */
+@media (max-width: 980px) {
+  .inicio {
+    .painel-grade { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .painel-menu { position: sticky; top: var(--topo-painel, 72px); z-index: 15; margin: 0 calc(-1 * var(--margem)); background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(10px); border-bottom: 1px solid var(--fio); }
+    .painel-abas { flex-direction: row; gap: 8px; padding: 10px var(--margem); overflow-x: auto; border-left: 0; scrollbar-width: none; overscroll-behavior-x: contain; }
+    .painel-abas::-webkit-scrollbar { display: none; }
+    .painel-grupo { display: none; }
+    #outros { display: block; flex: none; width: 1px; margin: 6px 2px; padding: 0; background: var(--fio-forte); font-size: 0; }
+    .painel-aba { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; background: #fff; box-shadow: inset 0 0 0 1px var(--fio-forte); }
+    .painel-aba:hover { background: #fff; }
+    .painel-aba[aria-selected='true'] { background: var(--tinta); color: #fff; box-shadow: none; }
+    .painel-aba[aria-selected='true'] .painel-aba-n { color: var(--verde); }
+    .painel-aba-nome, .painel-aba:not(.destaque) .painel-aba-nome { font-size: 17px; white-space: nowrap; }
+    .painel-aba-sub, .painel-indicador { display: none; }
+    .painel-aba-luz { order: -1; }
+    .painel-fichas { padding-top: 22px; }
+    .ficha-corpo { grid-template-columns: minmax(0, 1fr); }
+    .ficha-modulos ol { grid-template-columns: minmax(0, 1fr); }
+  }
+}
+@media (max-width: 680px) {
+  .inicio {
+    .ficha-caminho { visibility: hidden; }
+    .ficha-cab { padding: 18px 0 16px; }
+    .ficha-cab h3 { font-size: 44px; }
+    .ficha-proximo .condensada { font-size: 24px; }
+    .modulo { padding: 16px 16px 18px; }
+  }
+}

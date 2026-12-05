@@ -108,3 +108,37 @@ html.mv-pendulo .inicio {
 @media (max-width: 680px) { .inicio .mv-painel { right: 8px; bottom: 8px; } }
 
 @keyframes mv-tremer { 50% { opacity: 0.55; } }
+
+/* ── Confirmação da leitura no celular (onde o estado do cabeçalho não cabe) ── */
+.inicio {
+  .cabecalho-linha { position: relative; }
+  .mv-lido {
+    position: absolute; left: var(--margem); top: 50%; display: flex; align-items: center; gap: 10px;
+    padding: 6px 10px 6px 0; background: #fff; color: var(--verde-texto); white-space: nowrap;
+    opacity: 0; transform: translateY(-50%) translateY(6px); pointer-events: none;
+    transition: opacity 0.22s, transform 0.22s var(--curva);
+  }
+  .mv-lido .led { animation-duration: 0.3s; }
+  .cabecalho-linha.mv-avisando .mv-lido { opacity: 1; transform: translateY(-50%); }
+  .cabecalho-linha .marca { transition: opacity 0.22s; }
+  .cabecalho-linha.mv-avisando .marca { opacity: 0; }
+}
+
+/* ── Progresso no celular: a barra fina na base do cabeçalho ── */
+.inicio {
+  .mv-barra { display: none; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; pointer-events: none; }
+  .mv-barra-cheia { position: absolute; inset: 0; background: var(--verde); transform-origin: left; transform: scaleX(0); }
+  .mv-barra-tique { position: absolute; top: -3px; width: 2px; height: 8px; margin-left: -1px; background: var(--fio-forte); transition: background-color 0.3s; }
+  .mv-barra-tique.acesa { background: var(--verde); }
+}
+@media (max-width: 680px) { .inicio .mv-barra { display: block; } }
+
+/* ── Painel do ensaio: os arranjos da ficha ── */
+.inicio .mv-painel {
+  .mv-arranjo { display: flex; align-items: center; gap: 6px; padding: 8px 10px 10px 14px; border-top: 1px solid rgba(255, 255, 255, 0.12); color: var(--suave-escuro); }
+  .mv-arranjo span { flex: 1; text-transform: uppercase; letter-spacing: 0.16em; }
+  .mv-arranjo button { min-height: 36px; padding: 0 8px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2); }
+  .mv-arranjo button[aria-pressed='true'] { background: var(--verde); color: var(--tinta); box-shadow: none; }
+  &.fechado .mv-arranjo { display: none; }
+}
+.inicio .mv-painel { width: 300px; }
