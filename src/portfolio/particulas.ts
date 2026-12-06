@@ -8,12 +8,15 @@
  *  - RASTRO: cada uma é um traço da posição até onde a velocidade a levou um instante antes, forte na ponta e
  *    sumindo na cauda (a transparência é interpolada entre os vértices, de graça).
  *
- * O CARD É FEITO DELAS: o bloco é pintado numa textura (fundos, bordas, cantos chanfrados, cada letra no lugar
- * que o navegador deu a ela) e uma máscara começa vazia. Cada partícula que pousa carimba a máscara (um
- * ladrilho no papel, um grão nas letras, um esfumado no fundo escuro), com um brilho verde que se apaga: o card aparece exatamente onde
- * as partículas chegam e só ali. Quando todas pousaram, a máscara fecha os últimos poros, o bloco de verdade
- * aparece por baixo e a textura sai (as duas coincidem: a troca não se vê).
- *
+ * PRIMEIRO O ESBOÇO, DEPOIS O CARD: as partículas descem de cima para baixo e desenham o card só com luz
+ * (contorno, letras, o bloco escuro), sem nada do card aparecendo; pousadas, ficam acesas e tremulando. Com o
+ * esboço pronto e um instante aceso (SEGURA), vem a VIRADA: cada partícula vira o pedaço de card que ela
+ * representa, numa onda de cima para baixo (o grão da letra e o ladrilho do papel crescem do ponto; o fundo
+ * escuro se adensa como tinta, em esfumados que se somam), e a luz dela se apaga dentro dele. O card vem de
+ * uma pintura do bloco (fundos, bordas, cantos chanfrados, cada letra no lugar que o navegador deu a ela),
+ * mostrada só onde a máscara da virada já chegou. No fim, a máscara fecha os poros, o bloco de verdade
+ * aparece por baixo e a pintura sai (as duas coincidem: a troca não se vê).
+
  * Quando monta: um bloco que já está na metade de cima da tela ao abrir (o topo, no computador) começa
  * sozinho; os outros começam quando aparecem (35% à vista). A rolagem só dispara: depois de começar, a
  * montagem segue até o fim no próprio tempo (~3 s), sem travar se o dedo parar.
@@ -38,7 +41,7 @@ interface Bloco {
   ty: Float32Array;
   /** O que cada uma revela ao pousar: raio do grão (letra, fundo escuro) ou, negativo, o lado do ladrilho (papel). */
   raio: Float32Array;
-  /** 1 = o carimbo é esfumado (fundo escuro): mancha suave, maior e meio transparente. */
+  /** 1 = o carimbo é esfumado (fundo escuro): mancha suave e meio transparente, que se soma às vizinhas. */
   macio: Float32Array;
   /** O centro do carimbo (no ladrilho, o meio da célula; a partícula pousa num ponto qualquer dela). */
   cx: Float32Array;
@@ -46,8 +49,6 @@ interface Bloco {
   /** Quando cada uma é chamada e quando pousou (s desde o início; -1 = ainda voando). */
   vez: Float32Array;
   pousou: Float32Array;
-  /** As que pousaram neste quadro: vão para a máscara. */
-  novos: number[];
   voando: number;
   /** Quando a última pousou (s), para fechar a máscara e trocar pelo bloco de verdade. */
   fim: number;
@@ -80,6 +81,18 @@ const FECHAR = 0.18;
 const TROCAR = 0.3;
 /** Quanto dura o brilho verde de quem acabou de pousar (s). */
 const BRILHO = 0.35;
+/** O esboço pronto fica aceso este tempo antes de virar card (s). */
+const SEGURA = 0.4;
+/** A virada desce do alto ao pé do bloco em ONDA s; cada partícula vira card em CRESCE s. */
+const ONDA = 0.55;
+const CRESCE = 0.45;
+/** Quanto a partícula i já virou card (0 a 1), `v` segundos depois de a virada começar. */
+function virada(b: Bloco, i: number, v: number) {
+  const k = (v - (b.ty[i] / b.A) * ONDA) / CRESCE;
+  if (k <= 0) return 0;
+  if (k >= 1) return 1;
+  return k * k * (3 - 2 * k);
+}
 /** As duas passadas do traço: a aura (larga e fraca) e o fio. */
 const AURA = { larg: 6, ganho: 0.05 };
 const FIO = { larg: 1, ganho: 0.6 };
@@ -345,7 +358,7 @@ function amostrar(b: Bloco, pincel: Pincel) {
   grade(1, Math.max(10, Math.ceil(Math.sqrt(papel / (max * 0.1)))), 0, true);
   // o escuro em ESFUMADOS (o ladrilho quadrado, e depois o grão, se viam montando o card preto): manchas
   // suaves de ~4 células, meio transparentes; somadas, o preto se condensa como névoa e nenhuma peça aparece
-  grade(3, Math.max(4, Math.ceil(Math.sqrt(escuro / orcamentoEscuro))), 0.05, false, 1.9, 1);
+  grade(3, Math.max(4, Math.ceil(Math.sqrt(escuro / orcamentoEscuro))), 0.05, false, 2.6, 1);
   grade(2, Math.max(2, Math.ceil(Math.sqrt(letra / (max * 0.6)))), 0.15, false);
 
   const n = xs.length;
@@ -354,7 +367,7 @@ function amostrar(b: Bloco, pincel: Pincel) {
     n, L, A,
     x: new Float32Array(n), y: new Float32Array(n), vx: new Float32Array(n), vy: new Float32Array(n),
     tx: Float32Array.from(xs), ty: Float32Array.from(ys), cx: Float32Array.from(cxs), cy: Float32Array.from(cys), raio: Float32Array.from(raios), macio: Float32Array.from(macios), vez: Float32Array.from(vezes),
-    pousou: new Float32Array(n).fill(-1), novos: [], voando: n, fim: n ? -1 : 0,
+    pousou: new Float32Array(n).fill(-1), voando: n, fim: n ? -1 : 0,
     fx: new Float32Array(n), fy: new Float32Array(n), quadros: 0, orb: new Float32Array(n), tom: Float32Array.from({ length: n }, () => Math.random()),
   });
   // nascem num halo sobre o bloco, já girando para o mesmo lado: o redemoinho acontece onde o card vai aparecer
@@ -465,7 +478,7 @@ function criarPincel(tela: HTMLCanvasElement) {
     void main() {
       float d = length(gl_PointCoord - 0.5) * 2.0;
       // esfumado: uma mancha suave e meio transparente; muitas somadas fecham o escuro como névoa que adensa
-      float a = macio > 0.5 ? 0.5 * exp(-d * d * 4.0) * (1.0 - smoothstep(0.85, 1.0, d)) : 1.0 - smoothstep(0.6, 1.0, d);
+      float a = macio > 0.0 ? 0.32 * macio * exp(-d * d * 4.0) * (1.0 - smoothstep(0.85, 1.0, d)) : 1.0 - smoothstep(0.6, 1.0, d);
       gl_FragColor = vec4(quadrado > 0.5 ? 1.0 : a);
     }`);
   const cartao = programa(`
@@ -554,21 +567,32 @@ function criarPincel(tela: HTMLCanvasElement) {
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
     },
-    /** Carimba na máscara do bloco quem acabou de pousar. */
-    carimbar(b: Bloco) {
-      if (!b.gpu || !b.novos.length) return;
-      if (carimbos.length < b.novos.length * 4) carimbos = new Float32Array(b.novos.length * 4 * 2);
+    /**
+     * A VIRADA: cada partícula vira o pedaço do card que ela representa. A máscara é refeita a cada quadro
+     * com todos os carimbos, cada um do tamanho em que está (0 → inteiro, numa onda de cima para baixo).
+     */
+    florescer(b: Bloco, v: number) {
+      if (!b.gpu) return;
+      if (carimbos.length < b.n * 4) carimbos = new Float32Array(b.n * 4);
       const teto = limitePonto / escalaTela;
       let n = 0;
-      for (const i of b.novos) {
-        const r = b.raio[i];
+      for (let i = 0; i < b.n; i++) {
+        const k = virada(b, i, v);
+        if (k <= 0) continue;
+        // o esfumado (fundo escuro) já nasce quase do tamanho final e ganha INTENSIDADE: o escuro se adensa
+        // como tinta, sem manchas crescendo; o grão das letras e o ladrilho do papel crescem do ponto
+        const macio = b.macio[i] > 0;
+        const r = b.raio[i] * (macio ? 0.6 + 0.4 * k : k);
         carimbos[n++] = b.cx[i];
         carimbos[n++] = b.cy[i];
         carimbos[n++] = r < 0 ? Math.max(r, -teto) : Math.min(r, teto / 2);
-        carimbos[n++] = b.macio[i];
+        carimbos[n++] = macio ? Math.max(0.001, k) : 0;
       }
-      b.novos.length = 0;
       gl.bindFramebuffer(gl.FRAMEBUFFER, b.gpu.quadro);
+      gl.viewport(0, 0, Math.ceil(b.L * escalaTela), Math.ceil(b.A * escalaTela));
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      if (!n) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, tela.width, tela.height); return; }
       gl.viewport(0, 0, Math.ceil(b.L * escalaTela), Math.ceil(b.A * escalaTela));
       gl.useProgram(mascara);
       gl.uniform2f(U.tam, b.L, b.A);
@@ -654,7 +678,7 @@ export function particulas(calmo: boolean) {
   const blocos: Bloco[] = [...document.querySelectorAll<HTMLElement>('.inicio [data-particulas]')]
     .filter((el) => el.offsetParent)
     .map((el) => { el.classList.remove('mv-feito'); return el; }) // começa do zero (o React monta duas vezes em desenvolvimento)
-    .map((el) => ({ el, estado: 'espera', inicio: 0, antes: 0, amostrado: false, n: 0, L: 0, A: 0, novos: [], voando: 0, fim: -1, gpu: null, disparo: Infinity, botao: null, agora: 0 }) as unknown as Bloco);
+    .map((el) => ({ el, estado: 'espera', inicio: 0, antes: 0, amostrado: false, n: 0, L: 0, A: 0, voando: 0, fim: -1, gpu: null, disparo: Infinity, botao: null, agora: 0 }) as unknown as Bloco);
   const mostrar = (b: Bloco) => b.el.classList.add('mv-feito');
   const desistir = () => {
     blocos.forEach((b) => { b.estado = 'feito'; mostrar(b); });
@@ -825,8 +849,10 @@ export function particulas(calmo: boolean) {
     for (const [k, b] of blocos.entries()) {
       if (b.estado !== 'montando' || !b.amostrado || !b.antes) continue;
       const t = (agora - b.inicio) / 1000;
-      pincel.carimbar(b);
-      const depois = b.fim < 0 ? -1 : t - b.fim;
+      // primeiro o ESBOÇO (só partículas, nada do card); com ele pronto e aceso, a VIRADA
+      const v = b.fim < 0 ? -1 : t - b.fim - SEGURA;
+      if (v >= 0 && v < ONDA + CRESCE + 0.05) pincel.florescer(b, v);
+      const depois = v < 0 ? -1 : v - ONDA - CRESCE;
       if (depois >= FECHAR) mostrar(b); // o de verdade já está embaixo; a pintura sai por cima dele
       if (depois >= FECHAR + TROCAR) { terminar(b); continue; }
       const cheio = depois < 0 ? 0 : Math.min(1, depois / FECHAR);
@@ -895,7 +921,6 @@ export function particulas(calmo: boolean) {
         const dy = b.ty[i] - y;
         if ((dx * dx + dy * dy < 6 && vx * vx + vy * vy < 2500) || tarde > 1.6) {
           b.pousou[i] = t;
-          b.novos.push(i);
           b.voando--;
           // as últimas 2% não seguram o card: os poros delas se fecham com o resto
           if (b.fim < 0 && b.voando <= b.n * 0.02) b.fim = t;
@@ -913,15 +938,21 @@ export function particulas(calmo: boolean) {
   };
 
   const desenharParticulas = (b: Bloco, r: { left: number; top: number }, t: number) => {
+    const v = b.fim < 0 ? -1 : t - b.fim - SEGURA;
     const entrada = Math.min(1, t / 0.35); // o halo acende ao começar
     for (let i = 0; i < b.n; i++) {
       const x = r.left + b.x[i];
       const y = r.top + b.y[i];
       const p = b.pousou[i];
       if (p >= 0) {
-        // acabou de pousar: um brilho verde que se apaga na cor de verdade do que ela formou
-        const brilho = 1.6 * (1 - (t - p) / BRILHO);
-        if (brilho > 0) pincel.particula(x, y, 0, 0, brilho, 1, 1, 0.5);
+        // pousada: um ponto do esboço, aceso e tremulando de leve (acende mais ao chegar); na virada, a luz
+        // dela se apaga dentro do pedaço de card que nasce no lugar
+        const k = v < 0 ? 0 : virada(b, i, v);
+        const chegou = Math.max(0, 1 - (t - p) / BRILHO);
+        const a = (0.85 + 1.2 * chegou) * (1 - k);
+        if (a <= 0.01) continue;
+        const fase = b.tom[i] * 40;
+        pincel.particula(x + Math.sin(t * 2.3 + fase) * 0.45, y + Math.cos(t * 1.9 + fase) * 0.45, 0, 0, a, 1, 1, b.tom[i]);
         continue;
       }
       // o rastro vem da velocidade: forte na ponta, sumindo na cauda (a GPU monta o traço); ao ser chamada,
