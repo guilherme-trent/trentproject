@@ -50,7 +50,8 @@ html:not(.mv-topo-a):not(.mv-topo-b):not(.mv-topo-c) .inicio .topo .topo-var-c {
   .dupla-prod .barras { margin-left: auto; }
 
   /* ── C · Prancheta ── */
-  .topo-var-c { position: relative; align-self: stretch; align-items: center; justify-content: center; padding-top: 40px; }
+  /* o espaço de cima é onde o terminal fica pendurado (Terminal.tsx); só este arquivo mexe nele */
+  .topo-var-c { position: relative; align-self: stretch; align-items: center; justify-content: center; padding-top: 150px; }
   .folha { position: relative; width: min(470px, 100%); padding: 22px 24px 18px; background: #fff; box-shadow: inset 0 0 0 1px var(--fio-forte), 0 18px 30px rgba(12, 12, 14, 0.08); }
   .folha-cab { display: flex; justify-content: space-between; padding-bottom: 12px; border-bottom: 2px solid var(--tinta); color: var(--suave); }
   .folha-hab > div { position: relative; padding: 12px 0 12px 40px; border-bottom: 1px solid var(--fio); }
@@ -74,7 +75,7 @@ html:not(.mv-topo-a):not(.mv-topo-b):not(.mv-topo-c) .inicio .topo .topo-var-c {
   .inicio {
     .topo-var-a, .topo-var-c { align-self: stretch; }
     .console, .folha { width: 100%; }
-    .topo-var-c { padding-top: 96px; }
+    .topo-var-c { padding-top: 170px; }
     .mini { right: 8px; top: -96px; }
     .mini-cordao { height: 56px; }
     .mini-sombra { transform-origin: 50% -56px; }
@@ -92,7 +93,7 @@ html:not(.mv-topo-a):not(.mv-topo-b):not(.mv-topo-c) .inicio .topo .topo-var-c {
     .folha { padding: 18px 16px 14px; }
     .folha-hab dt { font-size: 20px; }
     /* no celular a etiqueta pequena fica deitada e só encosta no cabeçalho da folha */
-    .topo-var-c { padding-top: 120px; }
+    .topo-var-c { padding-top: 210px; }
     .mini { top: -112px; right: 10px; }
     .mini-cordao { height: 28px; }
     .mini-sombra { transform-origin: 50% -28px; }

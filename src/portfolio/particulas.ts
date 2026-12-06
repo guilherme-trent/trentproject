@@ -69,6 +69,8 @@ const SEGUE = 22;
 
 interface Bloco {
   modo: Modo;
+  /** O desenho do bloco quando foi pintado (ver assinatura()). */
+  assinatura: string;
   escuro: Escuro;
   /** Frente: quantas partículas cada faixa tem e quantas já pousaram; a maré (0 a 1) e a sua versão suavizada. */
   faixaTotal: Uint16Array;
@@ -188,6 +190,21 @@ type Recorte = { w: number; h: number; cx: number; cy: number; giro: Linear; pol
  * CSS deu a ele), então o canhoto de cabeça para baixo e a etiqueta que balança saem certos; cantos
  * chanfrados (clip-path) recortam o elemento e tudo dentro dele; a opacidade se acumula.
  */
+/**
+ * O desenho do bloco em poucas medidas: o tamanho dele e onde estão os filhos e netos. Se mudar entre a pintura e
+ * a montagem (uma folha de estilo que chegou depois, uma fonte), a pintura ficou velha e é refeita: senão o card
+ * nasce no lugar antigo (mais em cima, cortado) e pula na troca para o de verdade.
+ */
+function assinatura(el: HTMLElement) {
+  const r = el.getBoundingClientRect();
+  let s = `${Math.round(r.width)}x${Math.round(r.height)}`;
+  for (const f of el.querySelectorAll(':scope > *, :scope > * > *')) {
+    const q = f.getBoundingClientRect();
+    s += `|${Math.round(q.left - r.left)},${Math.round(q.top - r.top)},${Math.round(q.width)},${Math.round(q.height)}`;
+  }
+  return s;
+}
+
 function pintar(el: HTMLElement, escala: number) {
   // a área pintada é a do bloco MAIS o que transborda dele (a etiqueta preta passa da folha para a direita e o
   // cordão sobe acima dela): recortada no bloco, ela montava menor e "crescia" na troca para o card de verdade
@@ -358,6 +375,7 @@ function pintar(el: HTMLElement, escala: number) {
  */
 function amostrar(b: Bloco, pincel: Pincel) {
   const escala = Math.min(2, devicePixelRatio || 1);
+  b.assinatura = assinatura(b.el);
   const { tela, mapa, L, A, ox, oy } = pintar(b.el, escala);
   b.ox = ox;
   b.oy = oy;
@@ -871,6 +889,8 @@ export function particulas(calmo: boolean) {
   /** O redemoinho recebe o toque: a montagem começa agora, de cima para baixo. */
   const disparar = (b: Bloco) => {
     if (b.estado !== 'montando' || Number.isFinite(b.disparo)) return;
+    // o bloco mudou desde a pintura: pinta de novo antes de montar (é rápido, e o toque vale do mesmo jeito)
+    if (b.amostrado && assinatura(b.el) !== b.assinatura) amostrar(b, pincel);
     b.disparo = b.agora;
     tirarBotao(b);
     pedir();
@@ -972,6 +992,8 @@ export function particulas(calmo: boolean) {
     const rets = blocos.map((b) => {
       if (b.estado !== 'montando') return null;
       if (!b.amostrado || b.quadros % 30 === 0) {
+        // enquanto espera o toque, confere se o bloco mudou de desenho (aí a pintura é refeita no próximo quadro)
+        if (b.amostrado && !Number.isFinite(b.disparo) && assinatura(b.el) !== b.assinatura) { pincel.soltar(b); b.amostrado = false; }
         const r = b.el.getBoundingClientRect();
         b.px = r.left + rx + (b.ox || 0);
         b.py = r.top + ry + (b.oy || 0);
