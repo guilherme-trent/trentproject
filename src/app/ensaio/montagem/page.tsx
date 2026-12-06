@@ -11,6 +11,8 @@ export const metadata: Metadata = { title: 'Ensaio · Montagem dos cards', robot
 /** ENSAIO de 07/12/2026: os jeitos de as partículas construírem os cards, lado a lado, para escolher um. */
 const JEITOS = [
   { id: 'pouso', letra: 'A', nome: 'Pouso', linha: 'O de antes. Cada partícula pousa e o card aparece onde ela cai.' },
+  { id: 'po2', letra: 'A2', nome: 'Pouso em pó de 2 px', linha: 'O pouso sem os cubinhos. Cada partícula deixa uma nuvem de grãos de 2 px: densa no meio, rala na borda.' },
+  { id: 'po1', letra: 'A1', nome: 'Pouso em pó de 1 px', linha: 'O mesmo, com grãos de 1 px: o mais fino que a tela mostra.' },
   { id: 'leitura', letra: 'B', nome: 'Leitura', linha: 'As partículas viram uma linha de luz que desce e imprime o card nítido atrás dela.', recomendada: true },
   { id: 'planta', letra: 'C', nome: 'Planta', linha: 'As partículas desenham o contorno e as letras do card. Depois o card cobre o desenho, de cima para baixo.' },
   { id: 'tear', letra: 'D', nome: 'Tear', linha: 'As partículas correm linha por linha, da esquerda para a direita, tecendo o card.' },

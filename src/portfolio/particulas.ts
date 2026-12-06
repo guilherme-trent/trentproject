@@ -25,9 +25,14 @@
  *  - pouso: o card aparece onde cada partícula pousa (ladrilho no papel, grão nas letras, esfumado no escuro);
  *  - leitura: as partículas viram uma linha de luz que desce e imprime o card nítido atrás dela;
  *  - planta: as partículas desenham o contorno e as letras (a planta do card); depois o card cobre de cima;
- *  - tear: as partículas correm linha por linha, da esquerda para a direita, tecendo o card.
+ *  - tear: as partículas correm linha por linha, da esquerda para a direita, tecendo o card;
+ *  - po2 / po1: o pouso, mas o card aparece em grãos de 2 ou 1 px, em vez de ladrilhos.
  */
-type Modo = 'pouso' | 'leitura' | 'planta' | 'tear';
+type Modo = 'pouso' | 'leitura' | 'planta' | 'tear' | 'po2' | 'po1';
+/** Pó: o pouso sem ladrilho. Cada partícula deixa uma nuvem macia na máscara, e o card só aparece em grãos de
+ *  1 ou 2 px de tela, sorteados: onde a nuvem é densa, quase todos; na borda dela, poucos. */
+const grao = (b: Bloco) => (b.modo === 'po2' ? 2 : b.modo === 'po1' ? 1 : 0);
+const pousa = (b: Bloco) => b.modo === 'pouso' || b.modo === 'po2' || b.modo === 'po1';
 /** Leitura: quanto a linha leva do alto ao pé (s). */
 const LEITURA = 1.8;
 /** Planta: o desenho pronto fica aceso PLANTA_SEGURA s; o card cobre em PLANTA_COBRE s, com borda macia. */
@@ -389,7 +394,8 @@ function amostrar(b: Bloco, pincel: Pincel) {
     // o contorno é uma linha: as células se contam pelo comprimento, não pela área
     grade(1, Math.max(2, Math.ceil(papel / (max * 0.15))), 0, false);
     grade(3, Math.max(2, Math.ceil(escuro / (max * 0.2))), 0.05, false);
-  } else grade(1, Math.max(10, Math.ceil(Math.sqrt(papel / (max * 0.1)))), 0, true);
+  } else if (grao(b)) grade(1, Math.max(6, Math.ceil(Math.sqrt(papel / (max * 0.2)))), 0, false, 1.5, 1);
+  else grade(1, Math.max(10, Math.ceil(Math.sqrt(papel / (max * 0.1)))), 0, true);
   // o escuro em ESFUMADOS (o ladrilho quadrado, e depois o grão, se viam montando o card preto): manchas
   // suaves de ~4 células, meio transparentes; somadas, o preto se condensa como névoa e nenhuma peça aparece
   if (b.modo !== 'planta') grade(3, Math.max(4, Math.ceil(Math.sqrt(escuro / orcamentoEscuro))), 0.05, false, 1.9, 1);
@@ -522,7 +528,7 @@ function criarPincel(tela: HTMLCanvasElement) {
     attribute vec2 p; attribute vec2 uv; uniform vec2 res; varying vec2 vuv;
     void main() { vuv = uv; vec2 c = p / res * 2.0 - 1.0; gl_Position = vec4(c.x, -c.y, 0.0, 1.0); }`, `
     precision mediump float; varying vec2 vuv; uniform sampler2D cartao; uniform sampler2D mascara; uniform float cheio; uniform float alfa;
-    uniform float modo; uniform float corte; uniform float borda; uniform float tempo; uniform float fio; uniform float atraso; uniform float dur;
+    uniform vec2 po; uniform float modo; uniform float corte; uniform float borda; uniform float tempo; uniform float fio; uniform float atraso; uniform float dur;
     void main() {
       float m = texture2D(mascara, vuv).a;
       if (modo > 0.5 && modo < 1.5) m = 1.0 - smoothstep(corte - borda, corte, vuv.y); // um corte que desce
@@ -531,6 +537,10 @@ function criarPincel(tela: HTMLCanvasElement) {
         float k = clamp((tempo - r * atraso) / dur, 0.0, 1.0);
         k = k * k * (3.0 - 2.0 * k);
         m = k > 0.0 ? 1.0 - smoothstep(k - 0.012, k, vuv.x) : 0.0;
+      }
+      if (po.x > 0.0) { // pó: cada grão aparece quando a máscara passa do seu sorteio
+        float h = fract(sin(dot(floor(vuv * po), vec2(12.9898, 78.233))) * 43758.5453);
+        m = step(h * 0.98 + 0.01, m);
       }
       m = clamp(m + cheio, 0.0, 1.0);
       gl_FragColor = texture2D(cartao, vuv) * m * alfa;
@@ -543,7 +553,7 @@ function criarPincel(tela: HTMLCanvasElement) {
     tracosRes: gl.getUniformLocation(tracos, 'res'), larg: gl.getUniformLocation(tracos, 'larg'), ganho: gl.getUniformLocation(tracos, 'ganho'),
     tam: gl.getUniformLocation(mascara, 'tam'), esc: gl.getUniformLocation(mascara, 'esc'),
     cartaoRes: gl.getUniformLocation(cartao, 'res'), cheio: gl.getUniformLocation(cartao, 'cheio'), alfa: gl.getUniformLocation(cartao, 'alfa'),
-    modo: gl.getUniformLocation(cartao, 'modo'), corte: gl.getUniformLocation(cartao, 'corte'), borda: gl.getUniformLocation(cartao, 'borda'),
+    po: gl.getUniformLocation(cartao, 'po'), modo: gl.getUniformLocation(cartao, 'modo'), corte: gl.getUniformLocation(cartao, 'corte'), borda: gl.getUniformLocation(cartao, 'borda'),
     tempo: gl.getUniformLocation(cartao, 'tempo'), fio: gl.getUniformLocation(cartao, 'fio'), atraso: gl.getUniformLocation(cartao, 'atraso'), dur: gl.getUniformLocation(cartao, 'dur'),
     texCartao: gl.getUniformLocation(cartao, 'cartao'), texMascara: gl.getUniformLocation(cartao, 'mascara'),
   };
@@ -654,6 +664,8 @@ function criarPincel(tela: HTMLCanvasElement) {
       gl.useProgram(cartao);
       gl.uniform1f(U.modo, b.modo === 'leitura' || b.modo === 'planta' ? 1 : b.modo === 'tear' ? 2 : 0);
       gl.uniform1f(U.corte, corte);
+      const g = grao(b);
+      gl.uniform2f(U.po, g ? (b.L * escalaTela) / g : 0, g ? (b.A * escalaTela) / g : 0);
       gl.uniform1f(U.borda, b.modo === 'planta' ? PLANTA_BORDA : 4 / b.A);
       gl.uniform1f(U.tempo, tempo);
       gl.uniform1f(U.fio, FIO_H / b.A);
@@ -725,7 +737,7 @@ export function particulas(calmo: boolean) {
   const blocos: Bloco[] = [...document.querySelectorAll<HTMLElement>('.inicio [data-particulas]')]
     .filter((el) => el.offsetParent)
     .map((el) => { el.classList.remove('mv-feito'); return el; }) // começa do zero (o React monta duas vezes em desenvolvimento)
-    .map((el) => ({ el, modo: (['leitura', 'planta', 'tear'].includes(el.dataset.particulas ?? '') ? el.dataset.particulas : 'pouso') as Modo, corte: 0, estado: 'espera', inicio: 0, antes: 0, amostrado: false, n: 0, L: 0, A: 0, novos: [], voando: 0, fim: -1, gpu: null, disparo: Infinity, botao: null, agora: 0 }) as unknown as Bloco);
+    .map((el) => ({ el, modo: (['leitura', 'planta', 'tear', 'po2', 'po1'].includes(el.dataset.particulas ?? '') ? el.dataset.particulas : 'pouso') as Modo, corte: 0, estado: 'espera', inicio: 0, antes: 0, amostrado: false, n: 0, L: 0, A: 0, novos: [], voando: 0, fim: -1, gpu: null, disparo: Infinity, botao: null, agora: 0 }) as unknown as Bloco);
   const mostrar = (b: Bloco) => b.el.classList.add('mv-feito');
   const desistir = () => {
     blocos.forEach((b) => { b.estado = 'feito'; mostrar(b); });
@@ -899,7 +911,7 @@ export function particulas(calmo: boolean) {
       const tau = Number.isFinite(b.disparo) ? t - b.disparo : -1;
       let corte = 0;
       let depois: number;
-      if (b.modo === 'pouso') {
+      if (pousa(b)) {
         pincel.carimbar(b);
         depois = b.fim < 0 ? -1 : t - b.fim;
       } else if (b.modo === 'planta') {
@@ -995,7 +1007,7 @@ export function particulas(calmo: boolean) {
       vy += ay * dt;
       x += vx * dt;
       y += vy * dt;
-      if (tarde > 0 && (b.modo === 'pouso' || b.modo === 'planta')) {
+      if (tarde > 0 && (pousa(b) || b.modo === 'planta')) {
         const dx = b.tx[i] - x;
         const dy = b.ty[i] - y;
         if ((dx * dx + dy * dy < 6 && vx * vx + vy * vy < 2500) || tarde > 1.6) {
