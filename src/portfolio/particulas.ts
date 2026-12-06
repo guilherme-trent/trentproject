@@ -213,6 +213,8 @@ interface Bloco {
   nasce: Float32Array;
   ex: Float32Array;
   ey: Float32Array;
+  /** Um número sorteado por partícula: o monitor de desempenho deixa ativas só as de sorte abaixo da fração. */
+  sorte: Float32Array;
   /** Quanto o bloco andou na tela desde o quadro anterior (a rolagem): o passeio fica preso à TELA, não à página. */
   dTelaX: number;
   dTelaY: number;
@@ -681,6 +683,7 @@ function amostrar(b: Bloco, pincel: Pincel) {
     x: new Float32Array(n), y: new Float32Array(n), vx: new Float32Array(n), vy: new Float32Array(n),
     tx: Float32Array.from(xs), ty: Float32Array.from(ys), cx: Float32Array.from(cxs), cy: Float32Array.from(cys), raio: Float32Array.from(raios), macio: Float32Array.from(macios), vez: Float32Array.from(vezes),
     pousou: new Float32Array(n).fill(-1), novos: [], voando: n, fim: n ? -1 : 0,
+    sorte: Float32Array.from({ length: n }, () => Math.random()),
     fx: new Float32Array(n), fy: new Float32Array(n), quadros: 0, orb: new Float32Array(n), tom: Float32Array.from({ length: n }, () => Math.random()),
   });
   // nascem num halo sobre o bloco, já girando para o mesmo lado: o redemoinho acontece onde o card vai aparecer
@@ -751,40 +754,60 @@ function espalharTela(b: Bloco, t0 = 0, v: { x: number; y: number; w: number; h:
   b.dur = new Float32Array(n); b.parte = new Float32Array(n);
   b.onda = new Uint8Array(n); b.ao = new Float32Array(n); b.lado = new Float32Array(n);
   b.nasce = new Float32Array(n); b.ex = new Float32Array(n); b.ey = new Float32Array(n);
-  // A ENTRADA: nuvens pequenas esperam fora da tela, nas laterais; cada uma entra na sua vez, embalada para
-  // dentro, e a corrente as estica em fitas
+  // A ENTRADA JÁ NO RITMO: cada fita nasce desenhada sobre uma linha da própria corrente. De um ponto dentro do
+  // quadro, a linha é percorrida para trás até sair dele e seguir mais um trecho lá fora; as partículas ficam
+  // nesse trecho de fora e, andando para a frente com a corrente, entram como faixa (não como nuvem solta)
   const r = b.el.getBoundingClientRect();
   const sx = r.left - v.x + b.ox;
   const sy = r.top - v.y + b.oy;
   const W = v.w;
   const H = v.h;
-  const nuvens = Array.from({ length: Math.max(8, Math.round(n / 380)) }, (_, k) => {
-    const esquerda = k % 2 === 0;
-    const raio = 30 + Math.random() * 60;
-    const ang = (Math.random() - 0.5) * 0.9; // para dentro, um pouco torto
-    return {
-      x: esquerda ? -raio - 20 : W + raio + 20, y: H * (0.06 + Math.random() * 0.88), r: raio,
-      quando: t0 + 0.15 + Math.random() * 1.5,
-      ex: (esquerda ? 1 : -1) * Math.cos(ang), ey: Math.sin(ang),
-    };
-  });
+  const passo = 6;
+  const aux = { x: 0, y: 0 };
+  const fitas: { pts: number[]; esp: number }[] = [];
+  const qFitas = Math.max(8, Math.round(n / 260));
+  for (let f = 0; f < qFitas; f++) {
+    let X = W * (0.08 + Math.random() * 0.84);
+    let Y = H * (0.08 + Math.random() * 0.84);
+    const pts: number[] = [];
+    const lado = 90 + Math.random() * 320; // quanto da fita fica lá fora (o comprimento dela ao entrar)
+    let fora = 0;
+    for (let k = 0; k < 700 && fora < lado; k++) {
+      corrente(X, Y, t0, aux);
+      const vel = Math.hypot(aux.x, aux.y);
+      if (vel < 1) break;
+      X -= (aux.x / vel) * passo;
+      Y -= (aux.y / vel) * passo;
+      if (X < -6 || X > W + 6 || Y < -6 || Y > H + 6) { pts.push(X, Y); fora += passo; }
+    }
+    if (pts.length < 8) {
+      // a linha girou presa lá dentro: entra reta por uma lateral
+      const esq = f % 2 === 0;
+      const y0 = H * (0.1 + Math.random() * 0.8);
+      for (let k = 0; k < lado / passo; k++) pts.push(esq ? -8 - k * passo : W + 8 + k * passo, y0);
+    }
+    fitas.push({ pts, esp: 3 + Math.random() * 9 });
+  }
   for (let i = 0; i < n; i++) {
-    const nv = nuvens[i % nuvens.length];
-    const a = Math.random() * Math.PI * 2;
-    const d = nv.r * Math.sqrt(-2 * Math.log(Math.random() + 1e-6)) * 0.5;
-    b.x[i] = nv.x + Math.cos(a) * d - sx;
-    b.y[i] = nv.y + Math.sin(a) * d - sy;
-    b.nasce[i] = nv.quando + Math.random() * 0.25;
-    b.ex[i] = nv.ex;
-    b.ey[i] = nv.ey;
-    const v = 360 + Math.random() * 220;
-    b.vx[i] = nv.ex * v;
-    b.vy[i] = nv.ey * v;
+    const ft = fitas[i % fitas.length];
+    const k = Math.floor(Math.random() * (ft.pts.length / 2));
+    const k2 = Math.min(ft.pts.length / 2 - 1, k + 1);
+    const tx = ft.pts[k2 * 2] - ft.pts[k * 2];
+    const ty = ft.pts[k2 * 2 + 1] - ft.pts[k * 2 + 1];
+    const tl = Math.hypot(tx, ty) || 1;
+    const lat = (Math.random() + Math.random() - 1) * ft.esp;
+    const X = ft.pts[k * 2] - (ty / tl) * lat;
+    const Y = ft.pts[k * 2 + 1] + (tx / tl) * lat;
+    b.x[i] = X - sx;
+    b.y[i] = Y - sy;
+    corrente(X, Y, t0, aux);
+    b.vx[i] = aux.x;
+    b.vy[i] = aux.y;
+    b.nasce[i] = t0 - 1; // já nascidas: estão fora do quadro, e entram no ritmo da corrente
+    b.ex[i] = 0; // 0 = ainda não entrou (fora do quadro, a contenção não puxa: ela segue a linha)
     b.ao[i] = Math.random(); // o "h" da forja: o raio da órbita e o eixo de cada uma
   }
 }
-/** A entrada: quanto tempo o embalo para dentro dura (s) e com que força. */
-const ENTRADA = { dura: 1.1, forca: 460 };
 
 /** O campo de redemoinhos: o rotacional de ψ(x, y, t), uma soma de senos (barata e com derivada exata). */
 const K1 = 0.011;
@@ -1303,6 +1326,82 @@ export function particulas(calmo: boolean) {
     posicionarBotao(b);
   };
   /**
+   * O MONITOR DE DESEMPENHO (pedido dele, 07/12/2026). Trabalha por baixo dos panos, a cada quadro:
+   *  - aprende o ritmo normal do aparelho (60 Hz, 120 Hz...) pelas melhores janelas de 1 s;
+   *  - se o ritmo cai (média 25% acima do normal) ou há engasgos (4+ quadros longos num segundo), desce um
+   *    degrau: menos partículas ativas (as de fora não andam nem aparecem; na vez delas de construir, pousam
+   *    direto, sem buraco no card), a corrente recalculada com menos frequência e, nos degraus de baixo, menos
+   *    resolução na tela de desenho;
+   *  - se descer não adiantou (o aparelho está preso num ritmo, ex.: 30 Hz no modo de economia), desfaz e aceita
+   *    esse ritmo como o normal;
+   *  - estável por um tempo, sobe um degrau; se subir fizer cair de novo, espera o dobro para tentar outra vez.
+   * A previsão continua (maxParticulas por aparelho); o monitor só acerta o equilíbrio em tempo real.
+   */
+  const NIVEIS = [1, 0.82, 0.66, 0.52, 0.4, 0.3, 0.22];
+  let fracao = 1;
+  let cadencia = 2;
+  let limiteDpr = 2;
+  const monitor = { nivel: 0, base: 1000 / 60, janela: 0, qJanela: 0, longos: 0, ultimoQuadro: 0, ajuste: 0, subiuEm: -1e9, antes: 0, testando: false, espera: 5000 };
+  const aplicarNivel = () => {
+    fracao = NIVEIS[monitor.nivel];
+    cadencia = monitor.nivel >= 3 ? 3 : 2;
+    const novoDpr = monitor.nivel >= 6 ? 1 : monitor.nivel >= 4 ? 1.5 : 2;
+    if (novoDpr !== limiteDpr) { limiteDpr = novoDpr; medir(); }
+    raizHtml.dataset.mvDesempenho = String(monitor.nivel);
+  };
+  const monitorar = (agora: number) => {
+    const iv = agora - monitor.ultimoQuadro;
+    monitor.ultimoQuadro = agora;
+    if (iv <= 0 || iv > 250) return; // primeiro quadro, aba em segundo plano, pausa
+    if (iv > monitor.base * 2.2) monitor.longos++;
+    monitor.janela += iv;
+    monitor.qJanela++;
+    if (monitor.janela < 1000) return;
+    const m = monitor.janela / monitor.qJanela;
+    const engasgou = monitor.longos >= 4;
+    monitor.janela = 0;
+    monitor.qJanela = 0;
+    monitor.longos = 0;
+    if (m > 5 && m < monitor.base * 0.9) monitor.base = m; // a tela é mais rápida do que se supunha
+    if (monitor.testando) {
+      monitor.testando = false;
+      // desceu e não melhorou: o aparelho está preso nesse ritmo; desfaz e aceita
+      if (m >= monitor.antes * 0.93 && !engasgou) {
+        monitor.nivel--;
+        monitor.base = Math.max(monitor.base, m * 0.97);
+        aplicarNivel();
+        monitor.ajuste = agora;
+        return;
+      }
+    }
+    if ((m > monitor.base * 1.25 || engasgou) && monitor.nivel < NIVEIS.length - 1 && agora - monitor.ajuste > 900) {
+      if (agora - monitor.subiuEm < 3000) monitor.espera = Math.min(60000, monitor.espera * 2); // subir custou caro
+      monitor.nivel++;
+      monitor.antes = m;
+      monitor.testando = true;
+      monitor.ajuste = agora;
+      aplicarNivel();
+    } else if (m < monitor.base * 1.08 && !engasgou && monitor.nivel > 0 && agora - monitor.ajuste > monitor.espera) {
+      monitor.nivel--;
+      monitor.ajuste = agora;
+      monitor.subiuEm = agora;
+      aplicarNivel();
+    }
+  };
+  /** Pousa já, sem viagem (a partícula que o monitor tirou do jogo, na vez dela de construir). */
+  const pousar = (b: Bloco, i: number, t: number) => {
+    b.pousou[i] = t;
+    b.novos.push(i);
+    b.voando--;
+    b.faixaPousou[Math.floor(b.ty[i] / FAIXA)]++;
+    if (b.fim < 0 && b.voando <= b.n * 0.02) b.fim = t;
+    b.x[i] = b.tx[i];
+    b.y[i] = b.ty[i];
+    b.vx[i] = 0;
+    b.vy[i] = 0;
+  };
+
+  /**
    * A REGIÃO (pedido dele, 07/12/2026): enquanto o topo é construído, a tela de desenho não cobre a janela; ela
    * fica DENTRO do quadro do topo (no PC, a seção inteira; no celular, só a área do card) e rola com a página
    * pelo próprio navegador. As partículas não saem dali, e a rolagem não as sacode (nada depende do scrollY).
@@ -1332,10 +1431,12 @@ export function particulas(calmo: boolean) {
     const w = regiao.modo ? regiao.w : innerWidth;
     const h = regiao.modo ? regiao.h : innerHeight;
     if (!regiao.modo) { regiao.w = w; regiao.h = h; }
-    pincel.escala(dpr);
+    pincel.escala(dpr); // a escala das texturas (pintura e máscara) não muda no meio de uma montagem
     pincel.tamanho(w, h);
-    tela.width = Math.round(w * dpr);
-    tela.height = Math.round(h * dpr);
+    // a resolução da tela de desenho é a que o monitor de desempenho permite
+    const dprTela = Math.min(dpr, limiteDpr);
+    tela.width = Math.round(w * dprTela);
+    tela.height = Math.round(h * dprTela);
     // no celular a barra do navegador muda a altura: o canvas acompanha a janela de verdade, não o 100vh
     tela.style.width = `${w}px`;
     tela.style.height = `${h}px`;
@@ -1416,7 +1517,7 @@ export function particulas(calmo: boolean) {
       // escondido pela trava (depois do topo): espera aparecer
       if (!r.width && !r.height) { vista.observe(b.el); perto.observe(b.el); }
       else if (r.bottom <= 0) terminar(b);
-      else if (r.top < innerHeight * 0.5 || (travada && travados.includes(b) && innerWidth > 980)) comecar(b);
+      else if (r.top < innerHeight * 0.5 || (travada && travados.includes(b))) comecar(b); // o topo começa já (no celular, por baixo dos panos)
       else { vista.observe(b.el); perto.observe(b.el); }
     }
   });
@@ -1425,6 +1526,7 @@ export function particulas(calmo: boolean) {
   let rotulos = 0;
   const passo = (agora: number) => {
     quadro = 0;
+    monitorar(agora);
     // a posição na tela vem de onde o bloco está na página menos a rolagem (ler a rolagem não força o layout);
     // a página é medida de verdade no começo e a cada meio segundo, caso algo acima mude de tamanho
     // na região, a origem do desenho é o canto do quadro do topo (na página); fora dela, a janela
@@ -1477,6 +1579,8 @@ export function particulas(calmo: boolean) {
       total += b.n;
     }
     pincel.limpar();
+    // a região do topo fora da tela (no celular, antes de descer): a simulação segue, mas nada é desenhado
+    const naVista = !regiao.modo || (regiao.py - scrollY < innerHeight && regiao.py + regiao.h - scrollY > 0);
     // primeiro a máscara e o card de cada bloco; por cima, as partículas de todos
     let vivos = 0;
     for (const [k, b] of blocos.entries()) {
@@ -1513,7 +1617,7 @@ export function particulas(calmo: boolean) {
       const cheio = depois < 0 ? 0 : Math.min(1, depois / FECHAR);
       const alfa = depois < FECHAR ? 1 : 1 - (depois - FECHAR) / TROCAR;
       b.corte = corte;
-      pincel.cartao(b, rets[k]!.left, rets[k]!.top, cheio, alfa, corte, tau - REUNIR);
+      if (naVista) pincel.cartao(b, rets[k]!.left, rets[k]!.top, cheio, alfa, corte, tau - REUNIR);
       vivos++;
     }
     // passeio: o rótulo do botão diz quanto já foi construído (a folha e a etiqueta juntas)
@@ -1532,8 +1636,10 @@ export function particulas(calmo: boolean) {
       b.botao.querySelector<HTMLElement>('.mv-anel')?.style.setProperty('--p', p.toFixed(3));
     }
     pincel.tracos(total);
-    for (const [k, b] of blocos.entries()) {
-      if (b.estado === 'montando' && b.amostrado && b.antes) desenharParticulas(b, rets[k]!, (agora - b.inicio) / 1000);
+    if (naVista) {
+      for (const [k, b] of blocos.entries()) {
+        if (b.estado === 'montando' && b.amostrado && b.antes) desenharParticulas(b, rets[k]!, (agora - b.inicio) / 1000);
+      }
     }
     pincel.desenharTracos();
     tela.classList.toggle('ativa', vivos > 0);
@@ -1555,6 +1661,11 @@ export function particulas(calmo: boolean) {
       let ax: number;
       let ay: number;
       const tarde = b.passeio ? (b.relogio > 0 ? b.relogio - b.vez[i] : -1) : t - b.disparo - b.vez[i]; // passeio: ninguém sai antes do primeiro toque
+      if (b.sorte[i] >= fracao) {
+        // fora do orçamento do monitor: não anda nem aparece; na sua vez de construir, pousa direto
+        if (tarde >= 0 && (carimba(b) || ePlanta(b))) pousar(b, i, t);
+        continue;
+      }
       if (!(tarde >= 0) && b.chegada) continue; // espera fora da tela
       if (!(tarde >= 0) && b.passeio) {
         // PASSEIO: a corrente da forja + o atrator (o ponteiro). Preso à TELA: a rolagem não a leva junto
@@ -1564,14 +1675,16 @@ export function particulas(calmo: boolean) {
         if (idade < 0) { b.x[i] = x; b.y[i] = y; continue; } // ainda fora, esperando a vez de entrar
         const X = b.telaX + x;
         const Y = b.telaY + y;
-        if ((i & 1) === par || b.quadros === 1) { corrente(X, Y, t, vel); b.fx[i] = vel.x; b.fy[i] = vel.y; }
+        // a corrente é suave: recalculada a cada 2 quadros (a cada 3 quando o monitor aperta)
+        if (i % cadencia === b.quadros % cadencia || b.quadros === 1) { corrente(X, Y, t, vel); b.fx[i] = vel.x; b.fy[i] = vel.y; }
         const u = CORRENTE.unidade();
         const W = regiao.w;
         const H = regiao.h;
-        // contenção suave (fora da tela, volta)
-        const entra = idade < ENTRADA.dura ? (1 - idade / ENTRADA.dura) * ENTRADA.forca : 0;
-        let alvoX = b.fx[i] - (X < 0 && !entra ? X : X > W && !entra ? X - W : 0) * 1.6 + b.ex[i] * entra;
-        let alvoY = b.fy[i] - (Y < 0 ? Y : Y > H ? Y - H : 0) * 1.6 + b.ey[i] * entra;
+        // contenção suave (saiu do quadro, volta); quem ainda está entrando segue a sua linha
+        if (!b.ex[i] && X > 0 && X < W && Y > 0 && Y < H) b.ex[i] = 1;
+        const contem = b.ex[i] ? 1.6 : 0;
+        let alvoX = b.fx[i] - (X < 0 ? X : X > W ? X - W : 0) * contem;
+        let alvoY = b.fy[i] - (Y < 0 ? Y : Y > H ? Y - H : 0) * contem;
         const ativo = ponteiro.segura ? 1 : ponteiro.mouse ? 0.35 : 0;
         let captura = 0;
         if (ativo > 0) {
@@ -1760,6 +1873,7 @@ export function particulas(calmo: boolean) {
       // acende (a faísca) e vai se apagando até o brilho de viagem
       const tarde = b.passeio ? (b.relogio > 0 ? b.relogio - b.vez[i] : -1) : t - b.disparo - b.vez[i]; // passeio: ninguém sai antes do primeiro toque
       if (!(tarde >= 0) && b.chegada) continue;
+      if (b.sorte[i] >= fracao) continue;
       const faisca = tarde >= 0 && tarde < FAISCA ? 1 + 2.2 * (1 - tarde / FAISCA) : 1;
       let a = entrada * faisca;
       if (b.passeio && !(tarde >= 0)) {
