@@ -29,7 +29,7 @@
  * A planta tem quatro jeitos de virar card: cobre (de cima para baixo), cresce (o card brota das linhas para
  * dentro), onda (um anel sai do meio e acende cada ponto ao passar) e pó (grãos sorteados, primeiro junto das linhas).
  */
-type Modo = 'pouso' | 'leitura' | 'tear' | 'planta' | 'planta-cresce' | 'planta-onda' | 'planta-po';
+type Modo = 'pouso' | 'escrita' | 'leitura' | 'tear' | 'planta' | 'planta-cresce' | 'planta-onda' | 'planta-po';
 /**
  * O fundo ESCURO no pouso (atributo data-escuro; ensaio de 07/12/2026): o branco fica como está, o preto tem jeitos:
  *  - esfumado: manchas suaves meio transparentes (o atual; ele achou que parece falha);
@@ -42,10 +42,29 @@ const ESCUROS: Escuro[] = ['nevoa', 'grao', 'frente'];
 /** Frente: a altura de cada faixa contada (px) e quanto dela precisa ter pousado para a maré passar. */
 const FAIXA = 6;
 const FAIXA_CHEIA = 0.8;
-const MODOS: Modo[] = ['leitura', 'tear', 'planta', 'planta-cresce', 'planta-onda', 'planta-po'];
+const MODOS: Modo[] = ['escrita', 'leitura', 'tear', 'planta', 'planta-cresce', 'planta-onda', 'planta-po'];
 const ePlanta = (b: Bloco) => b.modo.startsWith('planta');
+/** Os modos em que a partícula pousa e carimba a máscara. */
+const carimba = (b: Bloco) => b.modo === 'pouso' || b.modo === 'escrita';
+/**
+ * ESCRITA (07/12/2026): para as peças escuras (a etiqueta preta, o cartão do contato). O fundo escuro não é montado
+ * (pedaço de preto liso sempre aparece): a peça entra INTEIRA e vazia, descendo pelo cordão e balançando até parar,
+ * e as partículas escrevem o conteúdo nela (letras, furo, barras). Dentro de outro bloco, ela começa sozinha quando
+ * o de fora termina; sozinha, espera o toque como os outros.
+ */
+const PENDURA = 1.1; // quanto o balanço leva para assentar (s)
+const pendura = (b: Bloco, tau: number) => {
+  if (tau < 0) return { fundo: 0, giro: 0, dy: 0 };
+  // o tamanho manda no balanço: a etiqueta pequena gira mais; o cartão largo, quase nada
+  const amp = 0.13 * Math.min(1, 240 / Math.max(1, b.L));
+  return {
+    fundo: Math.min(1, tau / 0.12),
+    giro: amp * Math.exp(-3.4 * tau) * Math.cos(9 * tau),
+    dy: -34 * Math.exp(-10 * tau),
+  };
+};
 /** O número do modo no shader do cartão (0 = a máscara dos carimbos). */
-const NUM_MODO: Record<Modo, number> = { pouso: 0, leitura: 1, planta: 1, tear: 2, 'planta-cresce': 3, 'planta-onda': 4, 'planta-po': 5 };
+const NUM_MODO: Record<Modo, number> = { pouso: 0, escrita: 0, leitura: 1, planta: 1, tear: 2, 'planta-cresce': 3, 'planta-onda': 4, 'planta-po': 5 };
 /** Leitura e tear: antes de o trabalho começar, as partículas saem do redemoinho e se juntam no ponto de partida
  *  (a linha no alto, ou a ponta esquerda de cada fio). Sem isso o card corria na frente delas. */
 const REUNIR = 0.6;
@@ -69,6 +88,14 @@ const SEGUE = 22;
 
 interface Bloco {
   modo: Modo;
+  /** O bloco de fora, quando este está dentro de outro (a etiqueta dentro da prancheta). */
+  pai: Bloco | null;
+  /** Escrita: o ponto de onde a peça pende (o alto do cordão), na área pintada, e o estado do balanço. */
+  pvx: number;
+  pvy: number;
+  pend: { fundo: number; giro: number; dy: number };
+  /** Escrita: a cor do fundo da peça (0 a 1). */
+  corFundo: number[];
   /** O desenho do bloco quando foi pintado (ver assinatura()). */
   assinatura: string;
   escuro: Escuro;
@@ -214,6 +241,7 @@ function pintar(el: HTMLElement, escala: number) {
   let x1 = caixaBloco.right;
   let y1 = caixaBloco.bottom;
   for (const f of el.querySelectorAll('*')) {
+    if (f.closest('[data-particulas]') !== el) continue;
     const q = f.getBoundingClientRect();
     if (!q.width || !q.height) continue;
     x0 = Math.min(x0, q.left); y0 = Math.min(y0, q.top); x1 = Math.max(x1, q.right); y1 = Math.max(y1, q.bottom);
@@ -291,6 +319,7 @@ function pintar(el: HTMLElement, escala: number) {
   };
 
   const andar = (e: Element, giroPai: Linear, alfaPai: number) => {
+    if (e !== el && e.hasAttribute('data-particulas')) return; // um bloco dentro deste é pintado por conta própria
     const s = getComputedStyle(e);
     if (s.display === 'none') return;
     const tf = s.transform && s.transform !== 'none' ? new DOMMatrix(s.transform) : null;
@@ -376,9 +405,14 @@ function pintar(el: HTMLElement, escala: number) {
 function amostrar(b: Bloco, pincel: Pincel) {
   const escala = Math.min(2, devicePixelRatio || 1);
   b.assinatura = assinatura(b.el);
+  b.pend = { fundo: 0, giro: 0, dy: 0 };
   const { tela, mapa, L, A, ox, oy } = pintar(b.el, escala);
   b.ox = ox;
   b.oy = oy;
+  // o ponto de onde pende: o transform-origin da peça (no CSS, o alto do cordão)
+  const origem = getComputedStyle(b.el).transformOrigin.split(' ').map(parseFloat);
+  b.pvx = (origem[0] || 0) - ox;
+  b.pvy = (origem[1] || 0) - oy;
   // a amostra é lida na escala 1 (uma cópia reduzida)
   const um = document.createElement('canvas');
   um.width = L;
@@ -397,6 +431,30 @@ function amostrar(b: Bloco, pincel: Pincel) {
     }
   }
   let distancia: Uint8Array | undefined;
+  if (b.modo === 'escrita') {
+    // ESCRITA: o fundo escuro não vira partícula (entra inteiro); o resto escuro mais claro (fio, número em cinza,
+    // o furo) é conteúdo, como as letras. A cor média do fundo tapa o lugar das letras até elas serem escritas
+    // (senão o lugar delas fica vazado e o branco da página aparece como letra)
+    // a cor do fundo é a mais comum entre os escuros; só ela (e o que está a um fio dela) é fundo. A borda
+    // suavizada das letras, o furo e os fios, mesmo escuros, são escritos (senão aparecem antes, como fantasma)
+    const conta = new Map<number, number>();
+    for (let k = 0, j = 0; j < tipo.length; k += 4, j++) {
+      if (tipo[j] !== 3 || dados[k + 3] < 250) continue;
+      const c = (dados[k] >> 2) << 12 | (dados[k + 1] >> 2) << 6 | dados[k + 2] >> 2;
+      conta.set(c, (conta.get(c) ?? 0) + 1);
+    }
+    let dom = 0, max = -1;
+    for (const [c, n] of conta) if (n > max) { max = n; dom = c; }
+    const fr = ((dom >> 12) << 2) + 2, fg = (((dom >> 6) & 63) << 2) + 2, fb = ((dom & 63) << 2) + 2;
+    for (let k = 0, j = 0; j < tipo.length; k += 4, j++) {
+      if (tipo[j] !== 3) continue;
+      const perto = Math.abs(dados[k] - fr) + Math.abs(dados[k + 1] - fg) + Math.abs(dados[k + 2] - fb) <= 12;
+      if (perto) tipo[j] = 0; else { tipo[j] = 2; letra++; }
+      escuro--;
+    }
+    b.corFundo = [fr / 255, fg / 255, fb / 255];
+    papel = 0;
+  }
   if (ePlanta(b)) {
     // a PLANTA: do papel e do escuro, só o contorno (onde o tipo muda); as letras inteiras
     const borda = new Uint8Array(L * A);
@@ -434,7 +492,7 @@ function amostrar(b: Bloco, pincel: Pincel) {
       for (let j = 0; j < d.length; j++) distancia[j] = d[j] < 0 ? 255 : Math.round((d[j] / maior) * 255);
     }
   }
-  const max = maxParticulas();
+  const max = b.modo === 'escrita' ? Math.round(maxParticulas() * 0.55) : maxParticulas();
   const xs: number[] = [];
   const ys: number[] = [];
   const cxs: number[] = [];
@@ -467,7 +525,8 @@ function amostrar(b: Bloco, pincel: Pincel) {
           cys.push(ladrilho ? y0 + passo / 2 : py + 0.5);
           raios.push(ladrilho ? -(passo + 0.5) : passo * grao); // negativo: ladrilho quadrado com esse lado
           macios.push(macio);
-          vezes.push((py / A) * DESCIDA + Math.random() * 0.14 + depois);
+          // escrita: saem quando a peça já quase assentou, e escrevem de cima para baixo mais depressa
+          vezes.push(b.modo === 'escrita' ? PENDURA * 0.5 + (py / A) * 0.9 + Math.random() * 0.14 : (py / A) * DESCIDA + Math.random() * 0.14 + depois);
           break;
         }
       }
@@ -619,10 +678,15 @@ function criarPincel(tela: HTMLCanvasElement) {
       gl_FragColor = vec4(quadrado > 0.5 ? 1.0 : a);
     }`);
   const cartao = programa(`
-    attribute vec2 p; attribute vec2 uv; uniform vec2 res; varying vec2 vuv;
-    void main() { vuv = uv; vec2 c = p / res * 2.0 - 1.0; gl_Position = vec4(c.x, -c.y, 0.0, 1.0); }`, `
+    attribute vec2 p; attribute vec2 uv; uniform vec2 res; uniform vec2 pivo; uniform float giro; uniform float dy; varying vec2 vuv;
+    void main() {
+      vuv = uv;
+      vec2 q = p - pivo; float cg = cos(giro); float sg = sin(giro);
+      vec2 r = vec2(cg * q.x - sg * q.y, sg * q.x + cg * q.y) + pivo + vec2(0.0, dy);
+      vec2 c = r / res * 2.0 - 1.0; gl_Position = vec4(c.x, -c.y, 0.0, 1.0);
+    }`, `
     precision mediump float; varying vec2 vuv; uniform sampler2D cartao; uniform sampler2D mascara; uniform float cheio; uniform float alfa;
-    uniform sampler2D distancia; uniform vec2 tam; uniform float escuro; uniform float mare; uniform float modo; uniform float corte; uniform float borda; uniform float tempo; uniform float fio; uniform float atraso; uniform float dur;
+    uniform sampler2D distancia; uniform vec2 tam; uniform float escuro; uniform float mare; uniform float fundo; uniform vec3 corFundo; uniform float modo; uniform float corte; uniform float borda; uniform float tempo; uniform float fio; uniform float atraso; uniform float dur;
     void main() {
       float m = texture2D(mascara, vuv).a;
       if (modo > 0.5 && modo < 1.5) m = 1.0 - smoothstep(corte - borda, corte, vuv.y); // um corte que desce
@@ -644,12 +708,18 @@ function criarPincel(tela: HTMLCanvasElement) {
         m = step(h * 0.65 + d * 0.35, corte);
       }
       vec4 cor = texture2D(cartao, vuv);
-      if (escuro > 0.5 && cor.a > 0.5 && max(max(cor.r, cor.g), cor.b) < 0.22 * cor.a) {
+      if (escuro > 0.5 && escuro < 2.5 && cor.a > 0.5 && max(max(cor.r, cor.g), cor.b) < 0.22 * cor.a) {
         // só o fundo escuro (as letras claras em cima dele seguem o carimbo delas)
         if (escuro < 1.5) m = step(fract(sin(dot(floor(vuv * tam * 2.0), vec2(12.9898, 78.233))) * 43758.5453) * 0.98 + 0.01, m);
-        else m = max(m, 1.0 - smoothstep(mare - 10.0 / tam.y, mare, vuv.y));
+        else if (escuro < 2.5) m = max(m, 1.0 - smoothstep(mare - 10.0 / tam.y, mare, vuv.y));
       }
       m = clamp(m + cheio, 0.0, 1.0);
+      if (escuro > 2.5) {
+        // escrita: o que ainda não foi escrito é fundo (a peça inteira já está lá); o escrito aparece por cima
+        vec4 base = vec4(corFundo, 1.0) * cor.a * fundo;
+        gl_FragColor = mix(base, cor, m) * alfa;
+        return;
+      }
       gl_FragColor = cor * m * alfa;
     }`);
   if (!tracos || !mascara || !cartao) return null;
@@ -659,6 +729,7 @@ function criarPincel(tela: HTMLCanvasElement) {
   const U = {
     tracosRes: gl.getUniformLocation(tracos, 'res'), larg: gl.getUniformLocation(tracos, 'larg'), ganho: gl.getUniformLocation(tracos, 'ganho'),
     tam: gl.getUniformLocation(mascara, 'tam'), esc: gl.getUniformLocation(mascara, 'esc'),
+    corFundo: gl.getUniformLocation(cartao, 'corFundo'), pivo: gl.getUniformLocation(cartao, 'pivo'), giro: gl.getUniformLocation(cartao, 'giro'), dy: gl.getUniformLocation(cartao, 'dy'), fundo: gl.getUniformLocation(cartao, 'fundo'),
     cartaoRes: gl.getUniformLocation(cartao, 'res'), cheio: gl.getUniformLocation(cartao, 'cheio'), alfa: gl.getUniformLocation(cartao, 'alfa'),
     texDist: gl.getUniformLocation(cartao, 'distancia'), escuro: gl.getUniformLocation(cartao, 'escuro'), mare: gl.getUniformLocation(cartao, 'mare'), tamCartao: gl.getUniformLocation(cartao, 'tam'), modo: gl.getUniformLocation(cartao, 'modo'), corte: gl.getUniformLocation(cartao, 'corte'), borda: gl.getUniformLocation(cartao, 'borda'),
     tempo: gl.getUniformLocation(cartao, 'tempo'), fio: gl.getUniformLocation(cartao, 'fio'), atraso: gl.getUniformLocation(cartao, 'atraso'), dur: gl.getUniformLocation(cartao, 'dur'),
@@ -781,7 +852,13 @@ function criarPincel(tela: HTMLCanvasElement) {
       gl.uniform1f(U.modo, NUM_MODO[b.modo]);
       gl.uniform1f(U.corte, corte);
       gl.uniform2f(U.tamCartao, b.L, b.A);
-      gl.uniform1f(U.escuro, b.modo !== 'pouso' ? 0 : b.escuro === 'grao' ? 1 : b.escuro === 'frente' ? 2 : 0);
+      gl.uniform1f(U.escuro, b.modo === 'escrita' ? 3 : b.modo !== 'pouso' ? 0 : b.escuro === 'grao' ? 1 : b.escuro === 'frente' ? 2 : 0);
+      gl.uniform1f(U.fundo, b.pend?.fundo ?? 0);
+      const cf = b.corFundo ?? [0, 0, 0];
+      gl.uniform3f(U.corFundo, cf[0], cf[1], cf[2]);
+      gl.uniform1f(U.giro, b.modo === 'escrita' ? b.pend.giro : 0);
+      gl.uniform1f(U.dy, b.modo === 'escrita' ? b.pend.dy : 0);
+      gl.uniform2f(U.pivo, ox + (b.pvx || 0), oy + (b.pvy || 0));
       gl.uniform1f(U.mare, b.mare);
       gl.uniform1f(U.borda, b.modo === 'planta' ? PLANTA_BORDA : b.modo === 'planta-onda' ? 0.05 : 4 / b.A);
       if (b.gpu.distancia) {
@@ -859,7 +936,8 @@ export function particulas(calmo: boolean) {
   const blocos: Bloco[] = [...document.querySelectorAll<HTMLElement>('.inicio [data-particulas]')]
     .filter((el) => el.offsetParent)
     .map((el) => { el.classList.remove('mv-feito'); return el; }) // começa do zero (o React monta duas vezes em desenvolvimento)
-    .map((el) => ({ el, modo: (MODOS.includes(el.dataset.particulas as Modo) ? el.dataset.particulas : 'pouso') as Modo, corte: 0, ox: 0, oy: 0, mare: 0, escuro: (ESCUROS.includes(el.dataset.escuro as Escuro) ? el.dataset.escuro : 'esfumado') as Escuro, estado: 'espera', inicio: 0, antes: 0, amostrado: false, n: 0, L: 0, A: 0, novos: [], voando: 0, fim: -1, gpu: null, disparo: Infinity, botao: null, agora: 0 }) as unknown as Bloco);
+    .map((el) => ({ el, pai: null, pvx: 0, pvy: 0, pend: { fundo: 0, giro: 0, dy: 0 }, modo: (MODOS.includes(el.dataset.particulas as Modo) ? el.dataset.particulas : 'pouso') as Modo, corte: 0, ox: 0, oy: 0, mare: 0, escuro: (ESCUROS.includes(el.dataset.escuro as Escuro) ? el.dataset.escuro : 'esfumado') as Escuro, estado: 'espera', inicio: 0, antes: 0, amostrado: false, n: 0, L: 0, A: 0, novos: [], voando: 0, fim: -1, gpu: null, disparo: Infinity, botao: null, agora: 0 }) as unknown as Bloco);
+  for (const b of blocos) b.pai = blocos.find((x) => x !== b && x.el.contains(b.el)) ?? null;
   const mostrar = (b: Bloco) => b.el.classList.add('mv-feito');
   const desistir = () => {
     blocos.forEach((b) => { b.estado = 'feito'; mostrar(b); });
@@ -885,6 +963,8 @@ export function particulas(calmo: boolean) {
     mostrar(b);
     pincel.soltar(b);
     tirarBotao(b);
+    // os blocos de dentro (a etiqueta da prancheta) começam agora, sem pedir outro toque
+    for (const f of blocos) if (f.pai === b && f.estado === 'espera') { comecar(f); disparar(f); }
   };
   /** O redemoinho recebe o toque: a montagem começa agora, de cima para baixo. */
   const disparar = (b: Bloco) => {
@@ -938,10 +1018,11 @@ export function particulas(calmo: boolean) {
   const pedir = () => { if (!quadro && !parado) quadro = requestAnimationFrame(passo); };
   const comecar = (b: Bloco) => {
     if (parado || b.estado !== 'espera') return;
+    if (b.pai && b.pai.estado !== 'feito') return; // espera o de fora terminar
     b.estado = 'montando';
     b.antes = 0;
     b.disparo = Infinity;
-    criarBotao(b);
+    if (!b.pai) criarBotao(b);
     pedir();
   };
 
@@ -1037,8 +1118,9 @@ export function particulas(calmo: boolean) {
       const tau = Number.isFinite(b.disparo) ? t - b.disparo : -1;
       let corte = 0;
       let depois: number;
-      if (b.modo === 'pouso') {
-        if (b.escuro === 'frente') {
+      if (b.modo === 'escrita') b.pend = pendura(b, tau);
+      if (carimba(b)) {
+        if (b.modo === 'pouso' && b.escuro === 'frente') {
           // a maré para na primeira faixa que ainda não encheu; sobe lisa até lá
           let f = 0;
           while (f < b.faixaTotal.length && (!b.faixaTotal[f] || b.faixaPousou[f] >= b.faixaTotal[f] * FAIXA_CHEIA)) f++;
@@ -1158,7 +1240,7 @@ export function particulas(calmo: boolean) {
       vy += ay * dt;
       x += vx * dt;
       y += vy * dt;
-      if (tarde > 0 && (b.modo === 'pouso' || ePlanta(b))) {
+      if (tarde > 0 && (carimba(b) || ePlanta(b))) {
         const dx = b.tx[i] - x;
         const dy = b.ty[i] - y;
         if ((dx * dx + dy * dy < 6 && vx * vx + vy * vy < 2500) || tarde > 1.6) {

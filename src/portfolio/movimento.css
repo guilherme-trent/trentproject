@@ -151,6 +151,8 @@ html.mv-impressao .inicio .cordao { transform-origin: top center; }
   /* o que balança espera parado enquanto é construído: a pintura das partículas e o card de verdade coincidem
      na troca (senão, um fantasma do texto) */
   html.mv-particulas.com-js .inicio [data-particulas]:not(.mv-feito) * { animation-play-state: paused; }
+  /* a peça escrita (a etiqueta) também espera parada: ela mesma é o que balança */
+  html.mv-particulas.com-js .inicio [data-particulas="escrita"]:not(.mv-feito) { animation-play-state: paused; }
   /* as sombras não são feitas de partículas: enquanto o card é construído elas não existem, e chegam devagar
      depois que ele fica pronto (antes, apareciam de uma vez na troca) */
   html.mv-particulas.com-js .inicio [data-particulas]:not(.mv-feito) .folha { box-shadow: inset 0 0 0 1px var(--fio-forte), 0 18px 30px rgba(12, 12, 14, 0); }

@@ -256,6 +256,25 @@ export function TopoC({ c, particulas = '', escuro, mini }: { c: Conteudo; parti
   );
 }
 
+/** A etiqueta preta pendurada no canto da prancheta, com a prova (3 produtos). `particulas="escrita"`: ela entra
+ *  inteira, balançando, depois que a folha fica pronta, e as partículas escrevem o conteúdo. */
+export function MiniEtiqueta({ c, particulas }: { c: Conteudo; particulas?: string }) {
+  const e = TOPO_ENSAIO[c.idioma];
+  return (
+    <div className="mini">
+      <span className="mini-cordao" aria-hidden="true" />
+      <div className="mini-sombra" data-particulas={particulas}>
+        <div className="mini-etiqueta chanfro">
+          <span className="furo" aria-hidden="true" />
+          <span className="mini-num condensada" data-ler-num>3</span>
+          <b>{e.produtosEmProducao}</b>
+          <small className="mono">{e.produtos.map((p) => p.nome).join(' · ')}</small>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function CabecalhoSecao({ numero, titulo, id, lado }: { numero: number; titulo: string; id: string; lado?: string }) {
   return (
     <div className="cabecalho-secao">

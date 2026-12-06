@@ -26,3 +26,17 @@
   }
 }
 
+/* ENSAIO escrita (07/12): a prancheta com a etiqueta de antes, e o contato com o cordão */
+.inicio {
+  .ensaio-um { grid-template-columns: minmax(0, 520px); justify-content: center; }
+  .ensaio-escrita .topo-var-c { padding-top: 120px; }
+  .ensaio-contato { position: relative; margin-top: 28px; }
+  .ensaio-contato .cordao-contato { left: 40px; }
+  /* o cartão pende do alto do cordão (o motor usa o transform-origin como o ponto de pendurar) */
+  .ensaio-contato .contato-etiqueta { transform-origin: 40px -120px; }
+  @media (max-width: 680px) {
+    .ensaio-escrita .topo-var-c { padding-top: 130px; }
+    .ensaio-contato .cordao-contato { left: 28px; }
+    .ensaio-contato .contato-etiqueta { transform-origin: 28px -96px; }
+  }
+}
