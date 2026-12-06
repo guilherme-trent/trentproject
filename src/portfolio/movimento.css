@@ -169,6 +169,8 @@ html.mv-impressao .inicio .cordao { transform-origin: top center; }
 }
 .inicio .mv-particulas-tela { position: fixed; inset: 0; z-index: 12; width: 100vw; height: 100vh; pointer-events: none; display: none; }
 .inicio .mv-particulas-tela.ativa { display: block; }
+/* na região do topo: a tela de desenho é do tamanho do quadro e rola com ele (sem depender do scrollY) */
+.inicio .mv-particulas-tela.mv-na-regiao { position: absolute; inset: auto; }
 /* o redemoinho que espera: um botão transparente sobre o bloco e, no meio, a etiqueta de sistema que chama o toque */
 .inicio .mv-montar { position: absolute; z-index: 13; display: grid; place-items: center; padding: 0; border: 0; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: opacity 0.3s; }
 .inicio .mv-montar:focus-visible { outline: none; }

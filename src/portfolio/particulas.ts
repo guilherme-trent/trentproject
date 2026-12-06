@@ -741,7 +741,7 @@ function espalharFora(b: Bloco) {
 }
 
 /** Passeio: começam espalhadas pela tela inteira, já andando. */
-function espalharTela(b: Bloco, t0 = 0) {
+function espalharTela(b: Bloco, t0 = 0, v: { x: number; y: number; w: number; h: number } = { x: 0, y: 0, w: innerWidth, h: innerHeight }) {
   // a montagem começa no primeiro toque (o alto do bloco pode ser só folga, sem nada para construir)
   let menor = Infinity;
   for (let i = 0; i < b.n; i++) menor = Math.min(menor, b.vez[i]);
@@ -754,10 +754,10 @@ function espalharTela(b: Bloco, t0 = 0) {
   // A ENTRADA: nuvens pequenas esperam fora da tela, nas laterais; cada uma entra na sua vez, embalada para
   // dentro, e a corrente as estica em fitas
   const r = b.el.getBoundingClientRect();
-  const sx = r.left + b.ox;
-  const sy = r.top + b.oy;
-  const W = innerWidth;
-  const H = innerHeight;
+  const sx = r.left - v.x + b.ox;
+  const sy = r.top - v.y + b.oy;
+  const W = v.w;
+  const H = v.h;
   const nuvens = Array.from({ length: Math.max(8, Math.round(n / 380)) }, (_, k) => {
     const esquerda = k % 2 === 0;
     const raio = 30 + Math.random() * 60;
@@ -976,9 +976,13 @@ function criarPincel(tela: HTMLCanvasElement) {
   let carimbos = new Float32Array(0);
   const quad = new Float32Array(24);
   let escalaTela = 1;
+  let resW = innerWidth;
+  let resH = innerHeight;
 
   return {
     escala(e: number) { escalaTela = e; },
+    /** O tamanho da tela de desenho em px de CSS (a janela, ou a região do topo). */
+    tamanho(w: number, h: number) { resW = w; resH = h; },
     /** A pintura do bloco vira textura, e a máscara dele nasce vazia. */
     preparar(pintura: HTMLCanvasElement, L: number, Alt: number, dist?: Uint8Array) {
       let distTex: WebGLTexture | null = null;
@@ -1074,7 +1078,7 @@ function criarPincel(tela: HTMLCanvasElement) {
       gl.uniform1f(U.fio, FIO_H / b.A);
       gl.uniform1f(U.atraso, FIO_ATRASO);
       gl.uniform1f(U.dur, FIO_DUR);
-      gl.uniform2f(U.cartaoRes, innerWidth, innerHeight);
+      gl.uniform2f(U.cartaoRes, resW, resH);
       gl.uniform1f(U.cheio, cheio);
       gl.uniform1f(U.alfa, alfa);
       gl.activeTexture(gl.TEXTURE1);
@@ -1113,7 +1117,7 @@ function criarPincel(tela: HTMLCanvasElement) {
     desenharTracos() {
       if (!ni) return;
       gl.useProgram(tracos);
-      gl.uniform2f(U.tracosRes, innerWidth, innerHeight);
+      gl.uniform2f(U.tracosRes, resW, resH);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.bindBuffer(gl.ARRAY_BUFFER, bufInst);
       if (instCapacidade < instDados.length) {
@@ -1233,6 +1237,7 @@ export function particulas(calmo: boolean) {
     // os blocos de dentro (a etiqueta da prancheta) começam agora, sem pedir outro toque
     for (const f of blocos) if (f.pai === b) { if (f.estado === 'espera') comecar(f); disparar(f); }
     if (travada && travados.every((f) => f.estado === 'feito')) destravar();
+    if (regiao.modo && !blocos.some((f) => f.passeio && f.estado !== 'feito')) sairRegiao();
   };
   /** O redemoinho recebe o toque: a montagem começa agora, de cima para baixo. */
   const disparar = (b: Bloco) => {
@@ -1297,15 +1302,62 @@ export function particulas(calmo: boolean) {
     b.botao = bt;
     posicionarBotao(b);
   };
+  /**
+   * A REGIÃO (pedido dele, 07/12/2026): enquanto o topo é construído, a tela de desenho não cobre a janela; ela
+   * fica DENTRO do quadro do topo (no PC, a seção inteira; no celular, só a área do card) e rola com a página
+   * pelo próprio navegador. As partículas não saem dali, e a rolagem não as sacode (nada depende do scrollY).
+   */
+  const regiao = { modo: false, el: null as HTMLElement | null, px: 0, py: 0, w: innerWidth, h: innerHeight };
+  const posicionarRegiao = () => {
+    if (!regiao.modo || !regiao.el) return;
+    const rr = regiao.el.getBoundingClientRect();
+    // o bloco de contenção da tela (offsetParent não serve: com a tela escondida, ele é nulo)
+    let pai: HTMLElement | null = tela.parentElement;
+    while (pai && pai !== document.body && getComputedStyle(pai).position === 'static') pai = pai.parentElement;
+    if (pai === document.body && getComputedStyle(pai).position === 'static') pai = null;
+    const rp = pai ? pai.getBoundingClientRect() : { left: -scrollX, top: -scrollY };
+    regiao.px = rr.left + scrollX;
+    regiao.py = rr.top + scrollY;
+    tela.style.left = `${rr.left - rp.left - (pai?.clientLeft ?? 0)}px`;
+    tela.style.top = `${rr.top - rp.top - (pai?.clientTop ?? 0)}px`;
+    if (Math.round(rr.width) !== regiao.w || Math.round(rr.height) !== regiao.h) {
+      regiao.w = Math.round(rr.width);
+      regiao.h = Math.round(rr.height);
+      medir();
+    }
+  };
   const medir = () => {
     // nítido como o resto da página (traço fino e letra do card em tela retina), mas no máximo 2x
     const dpr = Math.min(2, devicePixelRatio || 1);
+    const w = regiao.modo ? regiao.w : innerWidth;
+    const h = regiao.modo ? regiao.h : innerHeight;
+    if (!regiao.modo) { regiao.w = w; regiao.h = h; }
     pincel.escala(dpr);
-    tela.width = Math.round(innerWidth * dpr);
-    tela.height = Math.round(innerHeight * dpr);
+    pincel.tamanho(w, h);
+    tela.width = Math.round(w * dpr);
+    tela.height = Math.round(h * dpr);
     // no celular a barra do navegador muda a altura: o canvas acompanha a janela de verdade, não o 100vh
-    tela.style.width = `${innerWidth}px`;
-    tela.style.height = `${innerHeight}px`;
+    tela.style.width = `${w}px`;
+    tela.style.height = `${h}px`;
+  };
+  const entrarRegiao = (b: Bloco) => {
+    if (regiao.modo) return;
+    const secao = b.el.closest<HTMLElement>('#topo');
+    // no PC o card fica ao lado do nome: a seção inteira; empilhado (celular, tablet), só a área do card
+    regiao.el = innerWidth > 980 && secao ? secao : b.el;
+    regiao.modo = true;
+    regiao.w = -1;
+    tela.classList.add('mv-na-regiao');
+    posicionarRegiao();
+  };
+  const sairRegiao = () => {
+    if (!regiao.modo) return;
+    regiao.modo = false;
+    regiao.el = null;
+    tela.classList.remove('mv-na-regiao');
+    tela.style.left = '';
+    tela.style.top = '';
+    medir();
   };
   medir();
 
@@ -1323,7 +1375,7 @@ export function particulas(calmo: boolean) {
     b.antes = 0;
     b.disparo = Infinity;
     b.relogio = 0;
-    if (b.passeio && !b.pai) { b.disparo = 0; criarBotao(b); } // passeia já; monta enquanto a pessoa segura
+    if (b.passeio && !b.pai) { b.disparo = 0; criarBotao(b); if (b.el.closest('#topo')) entrarRegiao(b); } // passeia já; monta enquanto a pessoa segura
     else if (b.chegada && !b.pai) b.disparo = 0; // de fora: começa sozinho, sem toque
     else if (!b.pai) criarBotao(b);
     for (const f of blocos) if (f.pai === b && f.pendurada) comecar(f);
@@ -1364,7 +1416,7 @@ export function particulas(calmo: boolean) {
       // escondido pela trava (depois do topo): espera aparecer
       if (!r.width && !r.height) { vista.observe(b.el); perto.observe(b.el); }
       else if (r.bottom <= 0) terminar(b);
-      else if (r.top < innerHeight * 0.5 || (travada && travados.includes(b))) comecar(b);
+      else if (r.top < innerHeight * 0.5 || (travada && travados.includes(b) && innerWidth > 980)) comecar(b);
       else { vista.observe(b.el); perto.observe(b.el); }
     }
   });
@@ -1375,16 +1427,18 @@ export function particulas(calmo: boolean) {
     quadro = 0;
     // a posição na tela vem de onde o bloco está na página menos a rolagem (ler a rolagem não força o layout);
     // a página é medida de verdade no começo e a cada meio segundo, caso algo acima mude de tamanho
-    const rx = scrollX;
-    const ry = scrollY;
+    // na região, a origem do desenho é o canto do quadro do topo (na página); fora dela, a janela
+    const rx = regiao.modo ? regiao.px : scrollX;
+    const ry = regiao.modo ? regiao.py : scrollY;
     const rets = blocos.map((b) => {
       if (b.estado !== 'montando') return null;
       if (!b.amostrado || b.quadros % 30 === 0) {
         // enquanto espera o toque, confere se o bloco mudou de desenho (aí a pintura é refeita no próximo quadro)
         if (b.amostrado && !Number.isFinite(b.disparo) && assinatura(b.el) !== b.assinatura) { pincel.soltar(b); b.amostrado = false; }
         const r = b.el.getBoundingClientRect();
-        b.px = r.left + rx + (b.ox || 0);
-        b.py = r.top + ry + (b.oy || 0);
+        // onde o bloco está na PÁGINA (a origem do desenho, janela ou região, sai na hora de desenhar)
+        b.px = r.left + scrollX + (b.ox || 0);
+        b.py = r.top + scrollY + (b.oy || 0);
       }
       const top = b.py - ry;
       return { left: b.px - rx, top, bottom: top + (b.A || 1) };
@@ -1413,7 +1467,7 @@ export function particulas(calmo: boolean) {
       const dt = Math.min(1 / 30, (agora - b.antes) / 1000);
       b.antes = agora;
       b.agora = (agora - b.inicio) / 1000;
-      if (b.quadros % 30 === 0) posicionarBotao(b);
+      if (b.quadros % 30 === 0) { posicionarBotao(b); if (b.passeio && !b.pai) posicionarRegiao(); }
       b.dTelaX = b.quadros ? r.left - b.telaX : 0;
       b.dTelaY = b.quadros ? r.top - b.telaY : 0;
       b.telaX = r.left;
@@ -1490,7 +1544,7 @@ export function particulas(calmo: boolean) {
   const mover = (b: Bloco, t: number, dt: number) => {
     if (!b.voando) return;
     // passeio: as nuvens nascem na tela que a pessoa está vendo AGORA (a pintura pode ter sido feita antes, rolada)
-    if (b.passeio && b.quadros === 0) espalharTela(b, t);
+    if (b.passeio && b.quadros === 0) espalharTela(b, t, { x: regiao.modo ? regiao.px - scrollX : 0, y: regiao.modo ? regiao.py - scrollY : 0, w: regiao.w, h: regiao.h });
     const par = b.quadros++ & 1;
     for (let i = 0; i < b.n; i++) {
       if (b.pousou[i] >= 0) continue;
@@ -1512,8 +1566,8 @@ export function particulas(calmo: boolean) {
         const Y = b.telaY + y;
         if ((i & 1) === par || b.quadros === 1) { corrente(X, Y, t, vel); b.fx[i] = vel.x; b.fy[i] = vel.y; }
         const u = CORRENTE.unidade();
-        const W = innerWidth;
-        const H = innerHeight;
+        const W = regiao.w;
+        const H = regiao.h;
         // contenção suave (fora da tela, volta)
         const entra = idade < ENTRADA.dura ? (1 - idade / ENTRADA.dura) * ENTRADA.forca : 0;
         let alvoX = b.fx[i] - (X < 0 && !entra ? X : X > W && !entra ? X - W : 0) * 1.6 + b.ex[i] * entra;
@@ -1522,8 +1576,8 @@ export function particulas(calmo: boolean) {
         let captura = 0;
         if (ativo > 0) {
           const R = CORRENTE.raio * u;
-          const dx = ponteiro.x - X;
-          const dy = ponteiro.y - Y;
+          const dx = ponteiro.x - (regiao.modo ? regiao.px - scrollX : 0) - X;
+          const dy = ponteiro.y - (regiao.modo ? regiao.py - scrollY : 0) - Y;
           const d = Math.sqrt(dx * dx + dy * dy) + 1e-3;
           const ux = dx / d;
           const uy = dy / d;
@@ -1738,7 +1792,7 @@ export function particulas(calmo: boolean) {
   addEventListener('scroll', pedir, { passive: true });
   let larguraAntes = innerWidth;
   const aoRedimensionar = () => {
-    medir();
+    if (regiao.modo) { regiao.w = -1; posicionarRegiao(); } else medir();
     // no celular a barra de endereço some e volta ao rolar (muda só a altura): isso não mexe no desenho
     if (innerWidth === larguraAntes) return;
     larguraAntes = innerWidth;
