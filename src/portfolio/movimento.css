@@ -177,4 +177,9 @@ html.mv-impressao .inicio .cordao { transform-origin: top center; }
 .inicio .mv-montar:focus-visible .mv-montar-etiqueta { outline: 2px solid var(--tinta); outline-offset: 3px; }
 .inicio .mv-montar:hover .led, .inicio .mv-montar:focus-visible .led { background: var(--tinta); box-shadow: none; }
 .inicio .mv-montar.saindo { opacity: 0; pointer-events: none; }
+/* segurar (passeio): o dedo parado constrói; arrastar na vertical ainda rola a página; nada de menu nem seleção */
+.inicio .mv-montar[data-segurar] { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.inicio .mv-montar.segurando .mv-montar-etiqueta { background: var(--verde); color: var(--tinta); }
+.inicio .mv-montar.segurando .led { background: var(--tinta); box-shadow: none; }
+.inicio .mv-montar-texto { font-variant-numeric: tabular-nums; }
 @keyframes mv-montar-entra { from { opacity: 0; transform: translateY(6px); } }

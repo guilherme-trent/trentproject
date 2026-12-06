@@ -23,12 +23,12 @@ export default function EnsaioMontagem() {
             <span className="ensaio-letra condensada" aria-hidden="true">01</span>
             <div>
               <h2 id="jeito-topo" className="condensada">Topo · prancheta e etiqueta</h2>
-              <p>A etiqueta já está pendurada, vazia. As partículas entram de fora da tela e constroem a folha; depois voltam a entrar e escrevem o conteúdo da etiqueta.</p>
+              <p>As partículas passeiam pela tela (o mouse puxa de leve). Segure o card: elas vêm para o dedo e constroem a folha; continuando, escrevem a etiqueta. Soltou, para.</p>
             </div>
             <ReverMontagem />
           </header>
           <div className="ensaio-cards ensaio-um">
-            <TopoC c={c} particulas="pouso" chegada="fora" mini={<MiniEtiqueta c={c} particulas="escrita" pendurada chegada="fora" />} />
+            <TopoC c={c} particulas="pouso" chegada="segurar" mini={<MiniEtiqueta c={c} particulas="escrita" pendurada chegada="segurar" />} />
           </div>
         </article>
 

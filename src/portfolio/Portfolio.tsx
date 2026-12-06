@@ -237,7 +237,7 @@ function TopoB({ c }: { c: Conteudo }) {
 }
 
 /** C · Prancheta: a folha de habilidades presa na prancheta e uma etiqueta pequena pendurada no canto com a prova. */
-export function TopoC({ c, particulas = '', escuro, mini, chegada }: { c: Conteudo; particulas?: string; escuro?: string; mini?: ReactNode; chegada?: 'fora' }) {
+export function TopoC({ c, particulas = '', escuro, mini, chegada }: { c: Conteudo; particulas?: string; escuro?: string; mini?: ReactNode; chegada?: 'fora' | 'segurar' }) {
   const e = TOPO_ENSAIO[c.idioma];
   return (
     <div data-particulas={particulas} data-escuro={escuro} data-chegada={chegada} className="topo-var topo-var-c entra" style={atraso(300)}>
@@ -258,7 +258,7 @@ export function TopoC({ c, particulas = '', escuro, mini, chegada }: { c: Conteu
 
 /** A etiqueta preta pendurada no canto da prancheta, com a prova (3 produtos). `particulas="escrita"`: ela entra
  *  inteira, balançando, depois que a folha fica pronta, e as partículas escrevem o conteúdo. */
-export function MiniEtiqueta({ c, particulas, pendurada, chegada }: { c: Conteudo; particulas?: string; pendurada?: boolean; chegada?: 'fora' }) {
+export function MiniEtiqueta({ c, particulas, pendurada, chegada }: { c: Conteudo; particulas?: string; pendurada?: boolean; chegada?: 'fora' | 'segurar' }) {
   const e = TOPO_ENSAIO[c.idioma];
   return (
     <div className="mini">
