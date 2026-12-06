@@ -57,24 +57,9 @@ export const EN: Conteudo = {
       ],
       papel: 'I conceived, designed and built it from scratch.',
       stack: 'React Native (Expo) · TypeScript · Hono · Neon / PostgreSQL · Better Auth · Vercel',
-      imagem: { src: '/portfolio/cotton.webp', alt: 'MEI Place home on desktop: yearly revenue, cap usage, upcoming dates and shortcuts (sample data)', legenda: 'Home' },
-      galeria: [
-        { src: '/portfolio/cotton/vendas.webp', alt: 'Sales: what is still owed, by how late, and the payment request ready for WhatsApp (sample data)', legenda: 'Sales' },
-        { src: '/portfolio/cotton/dinheiro.webp', alt: 'Money: monthly profit, income, expenses and where the money went (sample data)', legenda: 'Money' },
-        { src: '/portfolio/cotton/meumei.webp', alt: 'My MEI: monthly tax, monthly report, annual return, yearly cap and documents (sample data)', legenda: 'My MEI' },
-        { src: '/portfolio/cotton/guia.webp', alt: 'The MEI guide in 17 chapters and three levels', legenda: 'MEI guide' },
-      ],
-      celular: [
-        { src: '/portfolio/cotton/celular/inicio.webp', alt: 'Home on mobile: billed this month, the yearly cap and the messages from the app (sample data)', legenda: 'Home' },
-        { src: '/portfolio/cotton/celular/vendas.webp', alt: 'Sales on mobile: what is still owed, shortcuts and who to charge first (sample data)', legenda: 'Sales' },
-        { src: '/portfolio/cotton/celular/dinheiro.webp', alt: 'Money on mobile: what was left this month, income and costs over six months (sample data)', legenda: 'Money' },
-        { src: '/portfolio/cotton/celular/meumei.webp', alt: 'My MEI on mobile: the tax for each month, deadlines and obligations (sample data)', legenda: 'My MEI' },
-        { src: '/portfolio/cotton/celular/guia.webp', alt: 'The MEI guide on mobile: chapters in three levels and reading progress', legenda: 'MEI guide' },
-      ],
-      celularAoVivo: { endereco: 'https://meiplace.com.br/painel?demo', nota: 'the real app, with a sample business (in Portuguese)' },
       links: [
         { rotulo: 'Use the app', href: 'https://meiplace.com.br' },
-        { rotulo: 'GitHub showcase', href: 'https://github.com/guilherme-trent/mei-place' },
+        { rotulo: 'Screens on GitHub', href: 'https://github.com/guilherme-trent/mei-place' },
       ],
       pagina: {
         ideia: [
@@ -135,21 +120,7 @@ export const EN: Conteudo = {
       ],
       papel: 'I built it on my own initiative, from the database to the UI. It became the program’s official system.',
       stack: 'React · TypeScript · Vite · Supabase / PostgreSQL (RLS) · Vercel · Anthropic API',
-      imagem: { src: '/portfolio/gamifica.webp', alt: 'Gamifica dashboard overview: students, sessions, volume per track and sessions per region (sample data)', legenda: 'Overview' },
-      galeria: [
-        { src: '/portfolio/gamifica/05.webp', alt: 'Photo import: the team picks region, site and class, then photographs the attendance list', legenda: 'Photo import' },
-        { src: '/portfolio/gamifica/04.webp', alt: 'A team submission under review, with approve, change site and reject (sample data)', legenda: 'Review and approval' },
-        { src: '/portfolio/gamifica/02.webp', alt: 'Student list with each student’s 7 tracks (sample data)', legenda: 'Students' },
-        { src: '/portfolio/gamifica/03.webp', alt: 'Student record with attendance per track and personal data hidden (sample data)', legenda: 'Student record' },
-      ],
-      celular: [
-        { src: '/portfolio/gamifica/celular/visao.webp', alt: 'Overview on mobile: students, sessions and the target (sample data)', legenda: 'Overview' },
-        { src: '/portfolio/gamifica/celular/importar.webp', alt: 'Photo import on mobile: region, site and class before photographing the list', legenda: 'Photo import' },
-        { src: '/portfolio/gamifica/celular/revisao-envio.webp', alt: 'A team submission under review on mobile (sample data)', legenda: 'Review' },
-        { src: '/portfolio/gamifica/celular/alunos.webp', alt: 'Student list on mobile, with search, filters and tracks (sample data)', legenda: 'Students' },
-        { src: '/portfolio/gamifica/celular/aluno.webp', alt: 'Student record on mobile, with attendance per track (sample data)', legenda: 'Attendance' },
-      ],
-      links: [{ rotulo: 'GitHub showcase', href: 'https://github.com/guilherme-trent/dashboard-gamifica' }],
+      links: [{ rotulo: 'Screens on GitHub', href: 'https://github.com/guilherme-trent/dashboard-gamifica' }],
       pagina: {
         ideia: [
           'Gamifica brings programming, game development, design and marketing courses to public schools in Brasília, with mobile labs across 7 tracks, in partnership with the Federal District’s Department of Science, Technology and Innovation. Every class becomes a number the program has to prove to the government.',
@@ -206,28 +177,13 @@ export const EN: Conteudo = {
         { num: '1,700+', rotulo: 'Discord members' },
         { num: '14 days', rotulo: 'between tournament editions' },
         { num: '4', rotulo: 'staff panel roles' },
-        { num: '0–100', rotulo: 'tier list score with an open formula' },
+        { num: '1', rotulo: 'own bot serving the whole server' },
       ],
       papel: 'I founded the community at the game’s launch and built the whole platform, from the visual identity to the bot.',
       stack: 'Next.js · TypeScript · Neon / PostgreSQL · Drizzle · Better Auth · Cloudflare R2 · Vercel',
-      imagem: { src: '/portfolio/sunvoid/noticias.webp', alt: 'Official game news gathered in one place, with partner creators in a tab', legenda: 'News' },
-      galeria: [
-        { src: '/portfolio/sunvoid/ofertas.webp', alt: 'Game deals: free games to claim and sales picked by the team', legenda: 'Deals' },
-        { src: '/portfolio/sunvoid/apoie.webp', alt: 'Support page: Pix through Mercado Pago, with Discord roles granted automatically', legenda: 'Support with Pix' },
-        { src: '/portfolio/sunvoid/builds.webp', alt: 'Verified Lighter build: discs, W-engines and main stats', legenda: 'Verified builds' },
-        { src: '/portfolio/sunvoid/selecao.webp', alt: 'SUNVOID agent select in dark mode', legenda: 'Agent select' },
-      ],
-      celular: [
-        { src: '/portfolio/sunvoid/celular/noticias.webp', alt: 'Game news on mobile, with partner creators in a tab', legenda: 'News' },
-        { src: '/portfolio/sunvoid/celular/ofertas.webp', alt: 'Deals on mobile: free games to claim and discounts picked by the team', legenda: 'Deals' },
-        { src: '/portfolio/sunvoid/celular/apoie.webp', alt: 'Support page on mobile: Pix with the Discord role delivered instantly', legenda: 'Support with Pix' },
-        { src: '/portfolio/sunvoid/celular/builds.webp', alt: 'Verified build on mobile: discs and the effect of each piece', legenda: 'Verified builds' },
-        { src: '/portfolio/sunvoid/celular/selecao.webp', alt: 'Agent selection on mobile, with portrait, search and filters', legenda: 'Agent selection' },
-      ],
-      celularAoVivo: { endereco: 'https://sunvoid.com.br/', nota: 'the live site (in Portuguese)' },
       links: [
         { rotulo: 'Visit the site', href: 'https://sunvoid.com.br' },
-        { rotulo: 'GitHub showcase', href: 'https://github.com/guilherme-trent/sunvoid' },
+        { rotulo: 'Screens on GitHub', href: 'https://github.com/guilherme-trent/sunvoid' },
       ],
       pagina: {
         ideia: [

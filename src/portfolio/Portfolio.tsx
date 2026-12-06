@@ -4,13 +4,14 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Animacoes } from './Animacoes';
 import { Movimento, SCRIPT_MOVIMENTO } from './Movimento';
 import { ControlePainel } from './ControlePainel';
-import { Carrossel } from './Carrossel';
-import { VerNoCelular } from './VerNoCelular';
+import { PalcoCamadas } from './camadas/PalcoCamadas';
+import { FerramentasCriadas } from './camadas/FerramentasCriadas';
+import { CAMADAS, TITULO_FERRAMENTAS } from './camadas/dados';
 import { PESSOA, rotaCaso, rotaInicio, type Caso, type Conteudo, type Destaque, type Idioma, type Link as LinkDoProjeto, type Outro } from './conteudo';
 import { CONTEUDO } from './textos';
 import { Coordenadas } from './Coordenadas';
 import { FaviconVivo } from './FaviconVivo';
-import { archivo } from './fontes';
+import { archivo, fontesProdutos } from './fontes';
 import { Barras, Regua } from './Pecas';
 import { PreviaCurriculo } from './PreviaCurriculo';
 import './portfolio.css';
@@ -34,6 +35,7 @@ export function Portfolio({ idioma }: { idioma: Idioma }) {
     <Moldura c={c} outroIdioma={rotaInicio(idioma === 'pt' ? 'en' : 'pt')} ancora="">
       <Topo c={c} />
       <PainelProjetos c={c} />
+      <FerramentasCriadas idioma={idioma} cabecalho={<CabecalhoSecao numero={2} titulo={TITULO_FERRAMENTAS[idioma][0]} id="titulo-arsenal" lado={TITULO_FERRAMENTAS[idioma][1]} />} />
       <Experiencia c={c} />
       <FormacaoEFerramentas c={c} />
       <Contato c={c} />
@@ -44,7 +46,7 @@ export function Portfolio({ idioma }: { idioma: Idioma }) {
 /** O que a página inicial e as páginas de caso têm em comum: aba, cabeçalho, rodapé e o movimento. */
 export function Moldura({ c, outroIdioma, ancora, children }: { c: Conteudo; outroIdioma: string; ancora: string; children: ReactNode }) {
   return (
-    <div className={`inicio ${archivo.variable}`} lang={c.lang}>
+    <div className={`inicio ${archivo.variable} ${fontesProdutos}`} lang={c.lang}>
       {/* Antes da primeira pintura: avisa o CSS que há JavaScript, para esconder o que ainda vai entrar em cena */}
       <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('com-js')" }} />
       {/* ENSAIO: liga as animações escolhidas no painel antes da primeira pintura */}
@@ -323,8 +325,8 @@ function cifraFixa(tamanho: number, semente: number) {
 /* ─────────────── ENSAIO: o painel de projetos (substitui Casos e Outros) ─────────────── */
 
 const TEXTO_PAINEL = {
-  pt: { menu: 'Projetos', destaque: 'Em destaque', mais: 'Mais projetos', registro: 'Registro', lido: 'Lido', proximo: 'Próximo', primeiro: 'Voltar ao primeiro', semFoto: 'Produto sob sigilo', lerMais: 'Ler tudo sobre o projeto', lerMenos: 'Mostrar menos' },
-  en: { menu: 'Projects', destaque: 'Featured', mais: 'More projects', registro: 'Record', lido: 'Read', proximo: 'Next', primeiro: 'Back to the first', semFoto: 'Product under NDA', lerMais: 'Read everything about the project', lerMenos: 'Show less' },
+  pt: { menu: 'Projetos', destaque: 'Em destaque', mais: 'Mais projetos', registro: 'Registro', lido: 'Lido', proximo: 'Próximo', primeiro: 'Voltar ao primeiro', semFoto: 'Produto sob sigilo' },
+  en: { menu: 'Projects', destaque: 'Featured', mais: 'More projects', registro: 'Record', lido: 'Read', proximo: 'Next', primeiro: 'Back to the first', semFoto: 'Product under NDA' },
 };
 
 /** Um item do painel: um projeto em destaque ou um da lista curta, com o que a aba e a barra mostram. */
@@ -374,7 +376,7 @@ function PainelProjetos({ c }: { c: Conteudo }) {
                   <span className="ficha-caminho">{c.idioma === 'pt' ? 'projetos' : 'projects'} / {it.id}</span>
                   <span className="ficha-lido"><span className="led" />{t.lido}</span>
                 </p>
-                {it.caso ? <FichaCaso c={c} caso={it.caso} t={t} /> : <FichaOutro o={it.outro!} semFoto={t.semFoto} />}
+                {it.caso ? <FichaCaso c={c} caso={it.caso} /> : <FichaOutro o={it.outro!} semFoto={t.semFoto} />}
                 <button type="button" className="ficha-proximo" data-proximo={proximo.id}>
                   <span className="mono">{i === total - 1 ? t.primeiro : t.proximo}</span>
                   <span className="condensada">{proximo.nome}</span>
@@ -391,11 +393,11 @@ function PainelProjetos({ c }: { c: Conteudo }) {
 }
 
 /**
- * A ficha de um projeto em destaque. No celular a foto é o carrossel das telas do celular (as do computador,
- * encolhidas, não se leem) e a ficha é o resumo: os títulos dos destaques e os números. O resto (texto de cada
- * destaque, papel e tecnologias) abre ali mesmo, no "Ler tudo sobre o projeto".
+ * A ficha de um projeto em destaque: o produto desmontado nas camadas (a função viva, o visual e as
+ * ferramentas) e, embaixo, a ideia, os números e o papel. As telas do app ficam no GitHub (o link "Telas no
+ * GitHub"); os destaques escritos, na página do projeto.
  */
-function FichaCaso({ c, caso, t }: { c: Conteudo; caso: Caso; t: (typeof TEXTO_PAINEL)['pt'] }) {
+function FichaCaso({ c, caso }: { c: Conteudo; caso: Caso }) {
   const r = c.rotulosCaso;
   return (
     <>
@@ -403,39 +405,16 @@ function FichaCaso({ c, caso, t }: { c: Conteudo; caso: Caso; t: (typeof TEXTO_P
         <h3 className="condensada" data-ler>{caso.nome}</h3>
         <Status itens={caso.status} />
       </header>
-      <div className="ficha-corpo">
-        <div className="ficha-tela">
-          <div className="foto chanfro">
-            <div className="carrossel-pc"><Carrossel imagens={[caso.imagem, ...caso.galeria]} nome={caso.nome} idioma={c.idioma} /></div>
-            {caso.celular && <div className="carrossel-cel"><Carrossel imagens={caso.celular} nome={caso.nome} idioma={c.idioma} /></div>}
-            {(caso.celular || caso.celularAoVivo) && <VerNoCelular telas={caso.celular} aoVivo={caso.celularAoVivo} nome={caso.nome} idioma={c.idioma} />}
-          </div>
-          <p className="stack mono">{caso.stack}</p>
-        </div>
-        <div className="ficha-texto">
-          <p className="ideia">{caso.ideia}</p>
-          <p className="resumo">{caso.resumo}</p>
-          <div className="bloco"><p className="rot mono">{r.provas}</p><Numeros itens={caso.provas} /></div>
+      <PalcoCamadas idioma={c.idioma} nome={caso.nome} dados={CAMADAS[c.idioma][caso.id]} />
+      <div className="ficha-camadas-texto">
+        <div><p className="ideia">{caso.ideia}</p><p className="resumo">{caso.resumo}</p></div>
+        <div className="bloco"><p className="rot mono">{r.provas}</p><Numeros itens={caso.provas} /></div>
+        <div>
           <p className="papel"><span className="mono">{r.papel}</span><span>{caso.papel}</span></p>
           <div className="caso-links">
             <Link className="botao chanfro mono" href={rotaCaso(c.idioma, caso.id)}>{r.conhecer} <span className="seta" aria-hidden="true">→</span></Link>
             {caso.links.map((l) => <LinkExterno key={l.href} link={l} className="botao vazado mono" />)}
           </div>
-        </div>
-        <div className="ficha-modulos">
-          <p className="rot mono">{r.destaques}</p>
-          <ol>
-            {caso.destaques.map((d, j) => (
-              <li key={d.titulo} className="modulo">
-                <span className="mono">{n2(j)}</span>
-                <b>{d.titulo}</b>
-                <span className="d-texto">{d.texto}</span>
-              </li>
-            ))}
-          </ol>
-          <button type="button" className="ficha-ler-mais botao vazado mono" aria-expanded="false" data-ler-mais data-abrir={t.lerMais} data-fechar={t.lerMenos}>
-            <span>{t.lerMais}</span><span className="seta" aria-hidden="true">↓</span>
-          </button>
         </div>
       </div>
     </>
@@ -470,7 +449,7 @@ function FichaOutro({ o, semFoto }: { o: Outro; semFoto: string }) {
 function Experiencia({ c }: { c: Conteudo }) {
   return (
     <section id="experiencia" className="exp secao" aria-labelledby="titulo-exp">
-      <CabecalhoSecao numero={2} titulo={c.secoes.experiencia.titulo} id="titulo-exp" lado={c.secoes.experiencia.lado} />
+      <CabecalhoSecao numero={3} titulo={c.secoes.experiencia.titulo} id="titulo-exp" lado={c.secoes.experiencia.lado} />
       <ol>
         {c.experiencia.map((x) => (
           <li key={x.cargo} className={`linha${x.atual ? ' atual' : ''}`} data-revelar>
@@ -489,7 +468,7 @@ function FormacaoEFerramentas({ c }: { c: Conteudo }) {
     <section className="duas secao escura" aria-label={`${c.secoes.formacao} · ${c.secoes.ferramentas}`}>
       <span className="listras-claras" aria-hidden="true" />
       <div>
-        <CabecalhoSecao numero={3} titulo={c.secoes.formacao} id="titulo-formacao" />
+        <CabecalhoSecao numero={4} titulo={c.secoes.formacao} id="titulo-formacao" />
         <ul className="formacao">
           {c.formacao.map((f) => (
             <li key={f.curso} data-revelar><span><b>{f.curso}</b><span>{f.onde}</span></span><span className="mono">{f.quando}</span></li>
@@ -497,7 +476,7 @@ function FormacaoEFerramentas({ c }: { c: Conteudo }) {
         </ul>
       </div>
       <div>
-        <CabecalhoSecao numero={4} titulo={c.secoes.ferramentas} id="titulo-ferramentas" />
+        <CabecalhoSecao numero={5} titulo={c.secoes.ferramentas} id="titulo-ferramentas" />
         <ul className="chips mono" data-revelar>
           {c.ferramentas.map((f) => <li key={f}>{f}</li>)}
         </ul>
@@ -512,10 +491,10 @@ function Contato({ c }: { c: Conteudo }) {
     <section id="contato" className="contato secao listras" aria-labelledby="titulo-contato">
       <span className="cordao-contato" aria-hidden="true" />
       <div className="contato-etiqueta chanfro" data-revelar data-particulas>
-        <div className="canhoto" aria-hidden="true"><span className="furo" /><span className="n mono">Nº 005</span></div>
+        <div className="canhoto" aria-hidden="true"><span className="furo" /><span className="n mono">Nº 006</span></div>
         <div className="corpo">
           <div>
-            <p className="num mono" data-cifra>{`// 05 · ${c.contato.titulo}`}</p>
+            <p className="num mono" data-cifra>{`// 06 · ${c.contato.titulo}`}</p>
             <h2 id="titulo-contato" className="condensada">{PESSOA.nome}</h2>
             <p className="contato-cargo mono">{c.topo.cargo}</p>
             <a className="email" href={`mailto:${PESSOA.email}`}>{PESSOA.email} <span aria-hidden="true">→</span></a>

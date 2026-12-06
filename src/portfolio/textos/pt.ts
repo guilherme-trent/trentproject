@@ -57,24 +57,9 @@ export const PT: Conteudo = {
       ],
       papel: 'Idealizei, desenhei e desenvolvi do zero.',
       stack: 'React Native (Expo) · TypeScript · Hono · Neon / PostgreSQL · Better Auth · Vercel',
-      imagem: { src: '/portfolio/cotton.webp', alt: 'O Início do MEI Place no computador: faturado no ano, uso do limite, próximas datas e atalhos (dados fictícios)', legenda: 'Início' },
-      galeria: [
-        { src: '/portfolio/cotton/vendas.webp', alt: 'Vendas: quanto falta receber, por tempo de atraso, e a cobrança pronta para o WhatsApp (dados fictícios)', legenda: 'Vendas' },
-        { src: '/portfolio/cotton/dinheiro.webp', alt: 'Dinheiro: lucro do mês, entradas, saídas e para onde foi o dinheiro (dados fictícios)', legenda: 'Dinheiro' },
-        { src: '/portfolio/cotton/meumei.webp', alt: 'Meu MEI: DAS, relatório mensal, declaração anual, limite do ano e documentos (dados fictícios)', legenda: 'Meu MEI' },
-        { src: '/portfolio/cotton/guia.webp', alt: 'O guia do MEI em 17 capítulos e três níveis', legenda: 'Guia do MEI' },
-      ],
-      celular: [
-        { src: '/portfolio/cotton/celular/inicio.webp', alt: 'O Início no celular: faturado no mês, limite do ano e as mensagens do app (dados fictícios)', legenda: 'Início' },
-        { src: '/portfolio/cotton/celular/vendas.webp', alt: 'Vendas no celular: quanto falta receber, atalhos e quem cobrar primeiro (dados fictícios)', legenda: 'Vendas' },
-        { src: '/portfolio/cotton/celular/dinheiro.webp', alt: 'Dinheiro no celular: quanto sobrou no mês, entradas e custos dos últimos seis meses (dados fictícios)', legenda: 'Dinheiro' },
-        { src: '/portfolio/cotton/celular/meumei.webp', alt: 'Meu MEI no celular: o DAS de cada mês, prazos e obrigações (dados fictícios)', legenda: 'Meu MEI' },
-        { src: '/portfolio/cotton/celular/guia.webp', alt: 'O guia do MEI no celular: capítulos em três níveis e o progresso de leitura', legenda: 'Guia do MEI' },
-      ],
-      celularAoVivo: { endereco: 'https://meiplace.com.br/painel?demo', nota: 'o app de verdade, com um negócio fictício' },
       links: [
         { rotulo: 'Usar o app', href: 'https://meiplace.com.br' },
-        { rotulo: 'Vitrine no GitHub', href: 'https://github.com/guilherme-trent/mei-place' },
+        { rotulo: 'Telas no GitHub', href: 'https://github.com/guilherme-trent/mei-place' },
       ],
       pagina: {
         ideia: [
@@ -135,21 +120,7 @@ export const PT: Conteudo = {
       ],
       papel: 'Criei por iniciativa própria, do banco à interface. Virou o sistema oficial do projeto.',
       stack: 'React · TypeScript · Vite · Supabase / PostgreSQL (RLS) · Vercel · API da Anthropic',
-      imagem: { src: '/portfolio/gamifica.webp', alt: 'Visão geral do Dashboard do Gamifica: alunos, atendimentos, volume por trilha e atendimentos por região (dados fictícios)', legenda: 'Visão geral' },
-      galeria: [
-        { src: '/portfolio/gamifica/05.webp', alt: 'Importação por foto: a equipe escolhe região, local e turma e fotografa a lista de presença', legenda: 'Importação por foto' },
-        { src: '/portfolio/gamifica/04.webp', alt: 'Envio da equipe em revisão, com aprovar, mudar local e rejeitar (dados fictícios)', legenda: 'Revisão e aprovação' },
-        { src: '/portfolio/gamifica/02.webp', alt: 'Lista de alunos com as 7 trilhas de cada um (dados fictícios)', legenda: 'Alunos' },
-        { src: '/portfolio/gamifica/03.webp', alt: 'Ficha do aluno com a presença nas trilhas e os dados pessoais ocultos (dados fictícios)', legenda: 'Ficha do aluno' },
-      ],
-      celular: [
-        { src: '/portfolio/gamifica/celular/visao.webp', alt: 'Visão geral no celular: alunos, atendimentos e a meta (dados fictícios)', legenda: 'Visão geral' },
-        { src: '/portfolio/gamifica/celular/importar.webp', alt: 'Importação por foto no celular: região, local e turma antes de fotografar a lista', legenda: 'Importação por foto' },
-        { src: '/portfolio/gamifica/celular/revisao-envio.webp', alt: 'Envio da equipe em revisão no celular (dados fictícios)', legenda: 'Revisão' },
-        { src: '/portfolio/gamifica/celular/alunos.webp', alt: 'Lista de alunos no celular, com busca, filtros e trilhas (dados fictícios)', legenda: 'Alunos' },
-        { src: '/portfolio/gamifica/celular/aluno.webp', alt: 'Ficha do aluno no celular, com a presença em cada trilha (dados fictícios)', legenda: 'Registrar presença' },
-      ],
-      links: [{ rotulo: 'Vitrine no GitHub', href: 'https://github.com/guilherme-trent/dashboard-gamifica' }],
+      links: [{ rotulo: 'Telas no GitHub', href: 'https://github.com/guilherme-trent/dashboard-gamifica' }],
       pagina: {
         ideia: [
           'O Gamifica leva cursos de programação, jogos, design e marketing a escolas públicas do DF, com laboratórios móveis em 7 trilhas, em parceria com a Secretaria de Ciência, Tecnologia e Inovação. Cada aula vira um número que o projeto precisa provar ao governo.',
@@ -206,28 +177,13 @@ export const PT: Conteudo = {
         { num: '1.700+', rotulo: 'membros no Discord' },
         { num: '14 dias', rotulo: 'entre cada edição do torneio' },
         { num: '4', rotulo: 'papéis no painel da equipe' },
-        { num: '0–100', rotulo: 'nota da tier list com o cálculo aberto' },
+        { num: '1', rotulo: 'bot próprio para o servidor inteiro' },
       ],
       papel: 'Criei a comunidade no lançamento do jogo e a plataforma inteira, da identidade visual ao bot.',
       stack: 'Next.js · TypeScript · Neon / PostgreSQL · Drizzle · Better Auth · Cloudflare R2 · Vercel',
-      imagem: { src: '/portfolio/sunvoid/noticias.webp', alt: 'Notícias do jogo reunidas num lugar só, e os criadores parceiros numa aba', legenda: 'Notícias' },
-      galeria: [
-        { src: '/portfolio/sunvoid/ofertas.webp', alt: 'Ofertas de jogos: grátis para resgatar e promoções escolhidas pela equipe', legenda: 'Ofertas' },
-        { src: '/portfolio/sunvoid/apoie.webp', alt: 'Página de apoio: Pix pelo Mercado Pago, com cargos no Discord entregues sozinhos', legenda: 'Apoio com Pix' },
-        { src: '/portfolio/sunvoid/builds.webp', alt: 'Build verificada do Lighter: discos, motores-W e atributos principais', legenda: 'Builds verificadas' },
-        { src: '/portfolio/sunvoid/selecao.webp', alt: 'A seleção de agentes de SUNVOID no tema escuro', legenda: 'Seleção de agentes' },
-      ],
-      celular: [
-        { src: '/portfolio/sunvoid/celular/noticias.webp', alt: 'Notícias do jogo no celular, com os criadores parceiros numa aba', legenda: 'Notícias' },
-        { src: '/portfolio/sunvoid/celular/ofertas.webp', alt: 'Ofertas no celular: jogos grátis para resgatar e promoções escolhidas pela equipe', legenda: 'Ofertas' },
-        { src: '/portfolio/sunvoid/celular/apoie.webp', alt: 'Página de apoio no celular: Pix com o cargo no Discord entregue na hora', legenda: 'Apoio com Pix' },
-        { src: '/portfolio/sunvoid/celular/builds.webp', alt: 'Build verificada no celular: discos e efeitos de cada peça', legenda: 'Builds verificadas' },
-        { src: '/portfolio/sunvoid/celular/selecao.webp', alt: 'A seleção de agentes no celular, com retrato, busca e filtros', legenda: 'Seleção de agentes' },
-      ],
-      celularAoVivo: { endereco: 'https://sunvoid.com.br/', nota: 'o site no ar' },
       links: [
         { rotulo: 'Ver o site', href: 'https://sunvoid.com.br' },
-        { rotulo: 'Vitrine no GitHub', href: 'https://github.com/guilherme-trent/sunvoid' },
+        { rotulo: 'Telas no GitHub', href: 'https://github.com/guilherme-trent/sunvoid' },
       ],
       pagina: {
         ideia: [

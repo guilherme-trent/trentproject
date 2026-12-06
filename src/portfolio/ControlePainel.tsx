@@ -11,9 +11,8 @@ import './painel.css';
  *    dos "mais projetos" (é para lá que o cabeçalho do site aponta);
  *  - leva a ficha nova para o topo quando a pessoa já tinha rolado para dentro da anterior;
  *  - no celular, centraliza a aba escolhida na faixa deslizante; no computador, desliza o indicador verde;
- *  - no celular, abre e fecha o "Ler tudo sobre o projeto" (a ficha começa no resumo) e tira a faixa de abas
- *    de cena quando o fim da ficha (o "Próximo") aparece: presa até o fim do painel, ela cobria o botão e
- *    ficava sozinha sobre o vão até a seção seguinte;
+ *  - no celular, tira a faixa de abas de cena quando o fim da ficha (o "Próximo") aparece: presa até o fim
+ *    do painel, ela cobria o botão e ficava sozinha sobre o vão até a seção seguinte;
  *  - LÊ a ficha nova: uma linha de varredura desce pelo trecho que está na tela e revela a ficha atrás dela,
  *    o nome do projeto e os números se decifram e o "Lido" da barra da ficha acende.
  * Movimento reduzido: sem varredura e sem rolagem suave; o nome e os números ainda se decifram (trocar letras
@@ -156,16 +155,6 @@ export function ControlePainel() {
       selecionar(ids[(destino + ids.length) % ids.length], { foco: true, rolar: false });
     };
     const aoProximo = (e: MouseEvent) => {
-      const lerMais = (e.target as Element).closest<HTMLElement>('[data-ler-mais]');
-      if (lerMais) {
-        const ficha = lerMais.closest<HTMLElement>('.ficha')!;
-        const aberta = ficha.classList.toggle('completa');
-        lerMais.setAttribute('aria-expanded', String(aberta));
-        lerMais.firstElementChild!.textContent = (aberta ? lerMais.dataset.fechar : lerMais.dataset.abrir) ?? '';
-        // fechando, o botão volta para perto de onde estava (o texto que some fica acima dele)
-        if (!aberta) lerMais.scrollIntoView({ block: 'center', behavior: 'auto' });
-        return;
-      }
       const botao = (e.target as Element).closest<HTMLElement>('[data-proximo]');
       if (!botao) return;
       selecionar(botao.dataset.proximo!);

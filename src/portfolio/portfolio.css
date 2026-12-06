@@ -206,67 +206,6 @@ html:has(.inicio) {
   .cadeado { position: relative; display: inline-block; flex: none; width: 8px; height: 6px; margin-top: 4px; border-radius: 1px; background: currentColor; }
   .cadeado::before { content: ''; position: absolute; left: 1.5px; bottom: 5px; width: 5px; height: 5px; box-sizing: border-box; border: 1.5px solid currentColor; border-bottom: 0; border-radius: 3px 3px 0 0; }
 
-  /* ── Carrossel das telas, na foto da ficha (rolagem nativa com scroll-snap) ── */
-  .carrossel { position: absolute; inset: 0; }
-  .carrossel .trilho { display: flex; height: 100%; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
-  .carrossel .trilho::-webkit-scrollbar { display: none; }
-  .carrossel .trilho:focus-visible { outline: 2px solid var(--verde); outline-offset: -2px; }
-  .carrossel .slide { position: relative; flex: 0 0 100%; margin: 0; overflow: hidden; scroll-snap-align: start; scroll-snap-stop: always; }
-  .carrossel .seta { --c: 8px; position: absolute; top: 50%; display: grid; place-items: center; width: 44px; height: 44px; background: var(--tinta); color: #fff; font-size: 16px; opacity: 0; transform: translateY(-50%); transition: opacity 0.2s, background 0.2s; }
-  .carrossel .anterior { left: 12px; }
-  .carrossel .proxima { right: 12px; }
-  .foto:hover .carrossel .seta, .carrossel .seta:focus-visible { opacity: 1; }
-  .carrossel .seta:hover { background: var(--verde-texto); }
-  .rodape-carrossel { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 14px; padding: 28px 14px 10px; background: linear-gradient(transparent, rgba(12, 12, 14, 0.8)); color: #fff; font-size: 12px; pointer-events: none; }
-  .rodape-carrossel .legenda { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: 0.16em; text-transform: uppercase; }
-  .rodape-carrossel .pontos { display: flex; gap: 6px; pointer-events: auto; }
-  .rodape-carrossel .pontos button { width: 14px; height: 13px; padding: 5px 0; background: rgba(255, 255, 255, 0.45); background-clip: content-box; transition: width 0.25s var(--curva), background-color 0.25s; }
-  .rodape-carrossel .pontos button[aria-current='true'] { width: 26px; background-color: var(--verde); }
-  .rodape-carrossel .contador { white-space: nowrap; color: rgba(255, 255, 255, 0.7); }
-  /* no toque, os pontos só mostram onde se está (pequenos demais para o dedo): passa-se arrastando ou pelas setas */
-  @media (pointer: coarse) { .rodape-carrossel .pontos { pointer-events: none; } }
-
-  /* ── Ver no celular: o botão na foto da ficha e a janela com o aparelho (VerNoCelular) ── */
-  .ver-celular { --c: 8px; position: absolute; right: 14px; top: 14px; z-index: 2; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 7px 14px 7px 12px; background: var(--tinta); color: #fff; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; transition: background 0.2s, color 0.2s; }
-  .ver-celular:hover, .ver-celular:focus-visible { background: var(--verde); color: var(--tinta); }
-  .icone-celular { position: relative; flex: none; width: 9px; height: 14px; border: 1.5px solid currentColor; border-radius: 2.5px; }
-  .icone-celular::after { content: ''; position: absolute; left: 50%; bottom: 1.5px; width: 3px; height: 1.5px; background: currentColor; transform: translateX(-50%); }
-
-  /* a janela cobre a tela toda e é transparente: clicar fora do aparelho é clicar nela, e ela fecha */
-  .janela-celular { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; color: #fff; overflow: hidden; }
-  .janela-celular[open] { display: grid; place-items: center; }
-  .janela-celular::backdrop { background: rgba(12, 12, 14, 0.82); backdrop-filter: blur(6px); }
-  .janela-celular-conteudo { --altura: min(calc(100dvh - 190px), 720px); display: flex; flex-direction: column; align-items: center; gap: 18px; }
-  .janela-celular[open] .janela-celular-conteudo { animation: aparelho-entra 0.45s var(--curva); }
-  .janela-celular-barra { display: flex; align-items: center; justify-content: space-between; gap: 18px; width: calc(var(--altura) * 390 / 844 + 22px); min-width: 280px; }
-  .janela-celular-barra p { display: flex; align-items: center; gap: 10px; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(255, 255, 255, 0.82); }
-  .janela-celular-barra p .icone-celular { color: var(--verde); }
-  .janela-celular .fechar { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid rgba(255, 255, 255, 0.28); color: #fff; font-size: 14px; transition: background 0.2s, border-color 0.2s, color 0.2s; }
-  .janela-celular .fechar:hover, .janela-celular .fechar:focus-visible { background: var(--verde); border-color: var(--verde); color: var(--tinta); }
-
-  /* o aparelho: moldura escura com brilho de borda, botões laterais e a tela em 390×844 */
-  .aparelho { position: relative; padding: 11px; border-radius: 52px; background: linear-gradient(145deg, #2c2c32, #0c0c0e 38%, #18181c); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.6), 0 40px 90px rgba(0, 0, 0, 0.55); }
-  .aparelho .tela { position: relative; height: var(--altura); aspect-ratio: 390 / 844; border-radius: 41px; background: #0c0c0e; }
-  .botao-lateral { position: absolute; width: 4px; border-radius: 2px; background: linear-gradient(90deg, #1c1c20, #3a3a42); }
-  .botao-lateral.volume { left: -3px; top: 20%; height: 12%; }
-  .botao-lateral.energia { right: -3px; top: 26%; height: 9%; }
-  .janela-celular .carrossel .trilho { border-radius: 41px; }
-  .janela-celular .carrossel .slide img { object-fit: cover; object-position: top; }
-  /* setas fora do aparelho, sempre à vista; legenda, pontos e contador logo abaixo dele */
-  .janela-celular .carrossel .seta { opacity: 1; background: rgba(255, 255, 255, 0.1); }
-  .janela-celular .carrossel .seta:hover, .janela-celular .carrossel .seta:focus-visible { background: var(--verde); color: var(--tinta); }
-  .janela-celular .carrossel .anterior { left: -82px; }
-  .janela-celular .carrossel .proxima { right: -82px; }
-  .janela-celular .rodape-carrossel { top: calc(100% + 26px); bottom: auto; padding: 0; background: none; }
-  /* o app ao vivo: iframe de 390 px encolhido para a tela do aparelho (VerNoCelular › AoVivo) */
-  .ao-vivo { position: absolute; inset: 0; overflow: hidden; border-radius: 41px; background: #f5f5f2; }
-  .ao-vivo iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; transition: opacity 0.35s; }
-  .ao-vivo .abrindo { position: absolute; inset: 0; display: grid; place-items: center; color: var(--suave); font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; }
-  .janela-celular-barra .led { margin-left: 2px; }
-  .nota-ao-vivo { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255, 255, 255, 0.6); }
-  .nota-ao-vivo a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
-  .nota-ao-vivo a:hover { color: var(--verde); }
-
   /* ── Experiência ── */
   .exp ol { position: relative; padding-left: 34px; list-style: none; }
   .exp ol::before { content: ''; position: absolute; left: 4px; top: 0; bottom: 0; width: 1px; background: var(--fio-forte); }
@@ -368,7 +307,7 @@ html:has(.inicio) {
   .previa-folha { width: 100%; height: auto; box-shadow: 0 10px 30px rgba(12, 12, 14, 0.12); }
   .previa-curriculo[open] .previa-folhas { animation: previa-entra 0.35s var(--curva); }
 }
-html:has(.inicio .previa-curriculo[open]), html:has(.inicio .janela-celular[open]) {
+html:has(.inicio .previa-curriculo[open]) {
   overflow: hidden; /* a página atrás não rola enquanto a prévia está aberta */
 }
 html.rolou .inicio .cabecalho { border-bottom-color: var(--fio); background: rgba(255, 255, 255, 0.9); }
@@ -385,14 +324,12 @@ html.rolou .inicio .cabecalho { border-bottom-color: var(--fio); background: rgb
 @media (prefers-reduced-motion: reduce) {
   .inicio .sombra { animation-duration: 12s; }
   .inicio .led { animation-duration: 3.2s; }
-  .inicio .janela-celular[open] .janela-celular-conteudo { animation: none; }
 }
 
 @keyframes subir { from { opacity: 0; transform: translateY(16px); } }
 @keyframes balanco { 0%, 100% { transform: rotate(-0.6deg); } 50% { transform: rotate(0.6deg); } }
 @keyframes piscar { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 @keyframes previa-entra { from { opacity: 0; transform: translateY(12px); } }
-@keyframes aparelho-entra { from { opacity: 0; transform: translateY(24px) scale(0.97); } }
 
 /* ── Telas largas e baixas (TV, notebook com a barra do navegador): a etiqueta encolhe com a altura ── */
 @media (min-width: 981px) and (max-height: 820px) {
@@ -425,15 +362,6 @@ html.rolou .inicio .cabecalho { border-bottom-color: var(--fio); background: rgb
     .pendurada { min-height: 300px; }
     .cordao { display: none; }
     .duas { grid-template-columns: minmax(0, 1fr); }
-    /* no aparelho desenhado, as setas descem para a linha de baixo, uma de cada lado da legenda, e não cobrem o app */
-    .janela-celular-conteudo { --altura: min(calc(100dvh - 250px), 720px); }
-    .janela-celular .rodape-carrossel .pontos { display: none; }
-    .janela-celular .carrossel .seta { top: calc(100% + 18px); transform: none; }
-    .janela-celular .carrossel .anterior { left: -11px; }
-    .janela-celular .carrossel .proxima { right: -11px; }
-    .janela-celular .rodape-carrossel { top: calc(100% + 18px); left: 44px; right: 44px; flex-wrap: wrap; justify-content: center; row-gap: 8px; }
-    .janela-celular .rodape-carrossel .legenda { flex: 1 0 100%; text-align: center; white-space: normal; }
-    .carrossel .seta { opacity: 0.85; }
     .exp .linha { grid-template-columns: 1fr; gap: 6px; }
     .contato-etiqueta .corpo { grid-template-columns: 1fr; }
     .contato .links { align-items: flex-start; }
