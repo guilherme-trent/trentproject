@@ -215,6 +215,8 @@ interface Bloco {
   ey: Float32Array;
   /** Um número sorteado por partícula: o monitor de desempenho deixa ativas só as de sorte abaixo da fração. */
   sorte: Float32Array;
+  /** Passeio: 0 passeando, 1 saindo do quadro (o monitor a tirou), 2 fora (inativa), 3 voltando para dentro. */
+  rumo: Uint8Array;
   /** Quanto o bloco andou na tela desde o quadro anterior (a rolagem): o passeio fica preso à TELA, não à página. */
   dTelaX: number;
   dTelaY: number;
@@ -754,6 +756,7 @@ function espalharTela(b: Bloco, t0 = 0, v: { x: number; y: number; w: number; h:
   b.dur = new Float32Array(n); b.parte = new Float32Array(n);
   b.onda = new Uint8Array(n); b.ao = new Float32Array(n); b.lado = new Float32Array(n);
   b.nasce = new Float32Array(n); b.ex = new Float32Array(n); b.ey = new Float32Array(n);
+  b.rumo = new Uint8Array(n);
   // A ENTRADA JÁ NO RITMO: cada fita nasce desenhada sobre uma linha da própria corrente. De um ponto dentro do
   // quadro, a linha é percorrida para trás até sair dele e seguir mais um trecho lá fora; as partículas ficam
   // nesse trecho de fora e, andando para a frente com a corrente, entram como faixa (não como nuvem solta)
@@ -1340,8 +1343,11 @@ export function particulas(calmo: boolean) {
   const NIVEIS = [1, 0.82, 0.66, 0.52, 0.4, 0.3, 0.22];
   let fracao = 1;
   let cadencia = 2;
+  /** Quantas estão saindo do quadro neste quadro (o monitor espera a saída terminar para avaliar). */
+  let saindoAgora = 0;
+  let saindoAntes = 0;
   let limiteDpr = 2;
-  const monitor = { nivel: 0, base: 1000 / 60, janela: 0, qJanela: 0, longos: 0, ultimoQuadro: 0, ajuste: 0, subiuEm: -1e9, antes: 0, testando: false, espera: 5000 };
+  const monitor = { nivel: 0, base: 1000 / 60, janela: 0, qJanela: 0, longos: 0, ultimoQuadro: 0, ajuste: 0, subiuEm: -1e9, antes: 0, testando: false, espera: 5000, boas: 0, piso: 0, pisoAte: 0 };
   const aplicarNivel = () => {
     fracao = NIVEIS[monitor.nivel];
     cadencia = monitor.nivel >= 3 ? 3 : 2;
@@ -1363,6 +1369,8 @@ export function particulas(calmo: boolean) {
     monitor.qJanela = 0;
     monitor.longos = 0;
     if (m > 5 && m < monitor.base * 0.9) monitor.base = m; // a tela é mais rápida do que se supunha
+    // ainda saindo (a redução não fez efeito todo): espera, a não ser que esteja muito ruim
+    if (saindoAntes > 0 && agora - monitor.ajuste < 6000 && m < monitor.base * 1.6 && !engasgou) return;
     if (monitor.testando) {
       monitor.testando = false;
       // desceu e não melhorou: o aparelho está preso nesse ritmo; desfaz e aceita
@@ -1374,14 +1382,23 @@ export function particulas(calmo: boolean) {
         return;
       }
     }
+    const folga = m < monitor.base * 1.05 && !engasgou;
+    monitor.boas = folga ? monitor.boas + 1 : 0;
     if ((m > monitor.base * 1.25 || engasgou) && monitor.nivel < NIVEIS.length - 1 && agora - monitor.ajuste > 900) {
-      if (agora - monitor.subiuEm < 3000) monitor.espera = Math.min(60000, monitor.espera * 2); // subir custou caro
+      if (agora - monitor.subiuEm < 4000) {
+        // devolver custou caro: aquele degrau é o limite; fica um abaixo (a margem) por um bom tempo
+        monitor.espera = Math.min(120000, monitor.espera * 2);
+        monitor.piso = monitor.nivel + 1;
+        monitor.pisoAte = agora + Math.max(60000, monitor.espera);
+      }
       monitor.nivel++;
       monitor.antes = m;
       monitor.testando = true;
       monitor.ajuste = agora;
       aplicarNivel();
-    } else if (m < monitor.base * 1.08 && !engasgou && monitor.nivel > 0 && agora - monitor.ajuste > monitor.espera) {
+    } else if (monitor.boas >= 2 && monitor.nivel > (agora < monitor.pisoAte ? monitor.piso : 0) && agora - monitor.ajuste > monitor.espera) {
+      // sobra desempenho (dois segundos seguidos com folga): devolve um degrau, para ir testando
+      monitor.boas = 0;
       monitor.nivel--;
       monitor.ajuste = agora;
       monitor.subiuEm = agora;
@@ -1527,6 +1544,8 @@ export function particulas(calmo: boolean) {
   const passo = (agora: number) => {
     quadro = 0;
     monitorar(agora);
+    saindoAntes = saindoAgora;
+    saindoAgora = 0;
     // a posição na tela vem de onde o bloco está na página menos a rolagem (ler a rolagem não força o layout);
     // a página é medida de verdade no começo e a cada meio segundo, caso algo acima mude de tamanho
     // na região, a origem do desenho é o canto do quadro do topo (na página); fora dela, a janela
@@ -1661,7 +1680,16 @@ export function particulas(calmo: boolean) {
       let ax: number;
       let ay: number;
       const tarde = b.passeio ? (b.relogio > 0 ? b.relogio - b.vez[i] : -1) : t - b.disparo - b.vez[i]; // passeio: ninguém sai antes do primeiro toque
-      if (b.sorte[i] >= fracao) {
+      const semVaga = b.sorte[i] >= fracao;
+      if (b.passeio && b.rumo) {
+        // o monitor tirou ou devolveu esta: ninguém some nem aparece do nada
+        const e = b.rumo[i];
+        if (semVaga) {
+          if (e === 2) { if (tarde >= 0) pousar(b, i, t); continue; } // já saiu: na vez de construir, pousa direto
+          if (!(tarde >= 0)) b.rumo[i] = 1; // passeando: vai saindo do quadro, com a corrente
+        } else if (e === 1) b.rumo[i] = 0; // ganhou a vaga de volta antes de sair: só continua
+        else if (e === 2) b.rumo[i] = 3; // volta, entrando por onde saiu
+      } else if (semVaga) {
         // fora do orçamento do monitor: não anda nem aparece; na sua vez de construir, pousa direto
         if (tarde >= 0 && (carimba(b) || ePlanta(b))) pousar(b, i, t);
         continue;
@@ -1681,10 +1709,33 @@ export function particulas(calmo: boolean) {
         const W = regiao.w;
         const H = regiao.h;
         // contenção suave (saiu do quadro, volta); quem ainda está entrando segue a sua linha
-        if (!b.ex[i] && X > 0 && X < W && Y > 0 && Y < H) b.ex[i] = 1;
-        const contem = b.ex[i] ? 1.6 : 0;
+        const dentro = X > 0 && X < W && Y > 0 && Y < H;
+        const est = b.rumo[i];
+        if (!b.ex[i] && dentro) b.ex[i] = 1;
+        if (est === 3 && dentro) b.rumo[i] = 0;
+        if (est === 1) {
+          saindoAgora++;
+          // saiu de vez: fora do jogo até ganhar a vaga de volta
+          if (X < -16 || X > W + 16 || Y < -16 || Y > H + 16) { b.rumo[i] = 2; b.ex[i] = 0; b.x[i] = x; b.y[i] = y; continue; }
+        }
+        const contem = b.ex[i] && est !== 1 ? 1.6 : 0;
         let alvoX = b.fx[i] - (X < 0 ? X : X > W ? X - W : 0) * contem;
         let alvoY = b.fy[i] - (Y < 0 ? Y : Y > H ? Y - H : 0) * contem;
+        if (est === 1) {
+          // saindo: a corrente segue mandando, com um desvio manso para a borda mais perto
+          const m = Math.min(X, W - X, Y, H - Y);
+          const ox = m === X ? -1 : m === W - X ? 1 : 0;
+          const oy = ox ? 0 : m === Y ? -1 : 1;
+          alvoX += ox * 150;
+          alvoY += oy * 150;
+        } else if (est === 3) {
+          // voltando: um empurrão manso para dentro, até cruzar a borda
+          const cx = W / 2 - X;
+          const cy = H / 2 - Y;
+          const cl = Math.hypot(cx, cy) || 1;
+          alvoX += (cx / cl) * 110;
+          alvoY += (cy / cl) * 110;
+        }
         const ativo = ponteiro.segura ? 1 : ponteiro.mouse ? 0.35 : 0;
         let captura = 0;
         if (ativo > 0) {
@@ -1873,7 +1924,7 @@ export function particulas(calmo: boolean) {
       // acende (a faísca) e vai se apagando até o brilho de viagem
       const tarde = b.passeio ? (b.relogio > 0 ? b.relogio - b.vez[i] : -1) : t - b.disparo - b.vez[i]; // passeio: ninguém sai antes do primeiro toque
       if (!(tarde >= 0) && b.chegada) continue;
-      if (b.sorte[i] >= fracao) continue;
+      if (b.passeio && b.rumo ? b.rumo[i] === 2 : b.sorte[i] >= fracao) continue;
       const faisca = tarde >= 0 && tarde < FAISCA ? 1 + 2.2 * (1 - tarde / FAISCA) : 1;
       let a = entrada * faisca;
       if (b.passeio && !(tarde >= 0)) {
