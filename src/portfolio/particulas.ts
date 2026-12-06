@@ -59,7 +59,8 @@ const PENDURA = 1.1; // quanto o balanço leva para assentar (s)
  * CHEGADA DE FORA (data-chegada="fora"): sem redemoinho e sem toque; as partículas entram de fora da tela,
  * cada uma na sua vez, e vão direto para o seu ponto.
  */
-const CHEGA_TARDE = 2.4; // de fora da tela o caminho é longo: o pouso forçado espera mais
+/** A viagem de fora até o card: um tempo-base mais o que a distância pede (s por px), e o quanto o caminho curva. */
+const VIAGEM = { base: 0.55, porPx: 1 / 900, curva: 0.35 };
 const pendura = (b: Bloco, tau: number) => {
   if (b.pendurada) return { fundo: 1, giro: 0, dy: 0 };
   if (tau < 0) return { fundo: 0, giro: 0, dy: 0 };
@@ -106,6 +107,12 @@ interface Bloco {
   pendurada: boolean;
   /** As partículas entram de fora da tela (sem redemoinho, sem toque). */
   chegada: boolean;
+  /** Chegada: de onde cada uma sai, o ponto que curva o caminho e quanto a viagem dura (s). */
+  sx: Float32Array;
+  sy: Float32Array;
+  kx: Float32Array;
+  ky: Float32Array;
+  dur: Float32Array;
   /** Escrita: a cor do fundo da peça (0 a 1). */
   corFundo: number[];
   /** O desenho do bloco quando foi pintado (ver assinatura()). */
@@ -597,27 +604,35 @@ function amostrar(b: Bloco, pincel: Pincel) {
   b.amostrado = true;
 }
 
-/** Chegada de fora: cada partícula espera fora da tela, numa das quatro bordas (mais nas bordas maiores). */
+/**
+ * Chegada de fora: cada partícula espera fora da tela, numa das LATERAIS (a metade esquerda do card vem da
+ * esquerda, a direita da direita, com algumas trocadas), mais ou menos na altura do seu ponto. Quando chega a
+ * sua vez, atravessa a tela numa curva e freia ao chegar: dá para ver o fluxo vindo dos lados até o card.
+ */
 function espalharFora(b: Bloco) {
   const r = b.el.getBoundingClientRect();
   const sx = r.left + b.ox;
   const sy = r.top + b.oy;
   const W = innerWidth;
   const H = innerHeight;
-  for (let i = 0; i < b.n; i++) {
-    const m = 30 + Math.random() * 260;
-    const lado = Math.random() * (W + H);
-    const outro = Math.random() < 0.5;
-    let X: number;
-    let Y: number;
-    if (lado < H) { X = outro ? -m : W + m; Y = Math.random() * H; } else { Y = outro ? -m : H + m; X = Math.random() * W; }
-    b.x[i] = X - sx;
-    b.y[i] = Y - sy;
-    // já entram andando, de leve para o lado (o fluxo curva o resto do caminho)
-    const a = Math.atan2(b.ty[i] - b.y[i], b.tx[i] - b.x[i]) + (Math.random() - 0.5) * 1.4;
-    const v = 120 + Math.random() * 220;
-    b.vx[i] = Math.cos(a) * v;
-    b.vy[i] = Math.sin(a) * v;
+  const n = b.n;
+  b.sx = new Float32Array(n); b.sy = new Float32Array(n); b.kx = new Float32Array(n); b.ky = new Float32Array(n); b.dur = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const esquerda = (b.tx[i] < b.L / 2) !== (Math.random() < 0.12);
+    const X = esquerda ? -(20 + Math.random() * 90) : W + 20 + Math.random() * 90;
+    const alvoY = sy + b.ty[i];
+    const Y = Math.max(-40, Math.min(H + 40, alvoY + (Math.random() - 0.5) * H * 0.55));
+    const x0 = X - sx;
+    const y0 = Y - sy;
+    const dx = b.tx[i] - x0;
+    const dy = b.ty[i] - y0;
+    const d = Math.hypot(dx, dy);
+    const desvio = (Math.random() - 0.5) * 2 * VIAGEM.curva * d;
+    b.sx[i] = x0; b.sy[i] = y0;
+    b.kx[i] = (x0 + b.tx[i]) / 2 - (dy / (d || 1)) * desvio;
+    b.ky[i] = (y0 + b.ty[i]) / 2 + (dx / (d || 1)) * desvio;
+    b.dur[i] = VIAGEM.base + d * VIAGEM.porPx + Math.random() * 0.25;
+    b.x[i] = x0; b.y[i] = y0; b.vx[i] = 0; b.vy[i] = 0;
   }
 }
 
@@ -1215,6 +1230,27 @@ export function particulas(calmo: boolean) {
       let ay: number;
       const tarde = t - b.disparo - b.vez[i];
       if (!(tarde >= 0) && b.chegada) continue; // espera fora da tela
+      if (b.chegada) {
+        // VIAGEM: a curva de fora até o ponto, rápida na saída e freando na chegada
+        const u = Math.min(1, tarde / b.dur[i]);
+        const e = 1 - (1 - u) * (1 - u);
+        const a0 = (1 - e) * (1 - e), a1 = 2 * (1 - e) * e, a2 = e * e;
+        const nx = a0 * b.sx[i] + a1 * b.kx[i] + a2 * b.tx[i];
+        const ny = a0 * b.sy[i] + a1 * b.ky[i] + a2 * b.ty[i];
+        if (dt > 0) { b.vx[i] = (nx - b.x[i]) / dt; b.vy[i] = (ny - b.y[i]) / dt; }
+        b.x[i] = nx;
+        b.y[i] = ny;
+        if (u >= 1) {
+          b.pousou[i] = t;
+          b.novos.push(i);
+          b.voando--;
+          b.faixaPousou[Math.floor(b.ty[i] / FAIXA)]++;
+          if (b.fim < 0 && b.voando <= b.n * 0.02) b.fim = t;
+          b.vx[i] = 0;
+          b.vy[i] = 0;
+        }
+        continue;
+      }
       if (!(tarde >= 0)) {
         // REDEMOINHO: gira em volta do meio do bloco, cada uma na sua órbita, ondulando com o fluxo; espera o
         // toque (e, depois dele, a sua vez de descer)
@@ -1287,7 +1323,7 @@ export function particulas(calmo: boolean) {
       if (tarde > 0 && (carimba(b) || ePlanta(b))) {
         const dx = b.tx[i] - x;
         const dy = b.ty[i] - y;
-        if ((dx * dx + dy * dy < 6 && vx * vx + vy * vy < 2500) || tarde > (b.chegada ? CHEGA_TARDE : 1.6)) {
+        if ((dx * dx + dy * dy < 6 && vx * vx + vy * vy < 2500) || tarde > 1.6) {
           b.pousou[i] = t;
           b.novos.push(i);
           b.voando--;
@@ -1348,6 +1384,13 @@ export function particulas(calmo: boolean) {
         if (solta > 0) a *= 1 - solta / APAGA;
         else if (tarde > 0.25) a *= 1.4;
         if (a <= 0.01) continue;
+      }
+      if (b.chegada) {
+        // na viagem: rastro de no máximo ~70 px (rápida demais, a luz se espalha e some no branco) e mais acesa
+        const v = Math.hypot(b.vx[i], b.vy[i]);
+        const k = v > 600 ? 600 / v : 1;
+        pincel.particula(x, y, b.vx[i] * k, b.vy[i] * k, a * 1.6, 0.8, 0, b.tom[i]);
+        continue;
       }
       pincel.particula(x, y, b.vx[i], b.vy[i], a, 0.65, 0, b.tom[i]);
     }
