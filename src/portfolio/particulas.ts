@@ -209,6 +209,13 @@ interface Bloco {
   onda: Uint8Array;
   ao: Float32Array;
   lado: Float32Array;
+  /** Passeio: quando cada uma entra na tela (s) e por onde (a direção, para dentro). */
+  nasce: Float32Array;
+  ex: Float32Array;
+  ey: Float32Array;
+  /** Quanto o bloco andou na tela desde o quadro anterior (a rolagem): o passeio fica preso à TELA, não à página. */
+  dTelaX: number;
+  dTelaY: number;
   /** Escrita: a cor do fundo da peça (0 a 1). */
   corFundo: number[];
   /** O desenho do bloco quando foi pintado (ver assinatura()). */
@@ -734,7 +741,7 @@ function espalharFora(b: Bloco) {
 }
 
 /** Passeio: começam espalhadas pela tela inteira, já andando. */
-function espalharTela(b: Bloco) {
+function espalharTela(b: Bloco, t0 = 0) {
   // a montagem começa no primeiro toque (o alto do bloco pode ser só folga, sem nada para construir)
   let menor = Infinity;
   for (let i = 0; i < b.n; i++) menor = Math.min(menor, b.vez[i]);
@@ -743,22 +750,41 @@ function espalharTela(b: Bloco) {
   b.sx = new Float32Array(n); b.sy = new Float32Array(n); b.kx = new Float32Array(n); b.ky = new Float32Array(n);
   b.dur = new Float32Array(n); b.parte = new Float32Array(n);
   b.onda = new Uint8Array(n); b.ao = new Float32Array(n); b.lado = new Float32Array(n);
-  // nuvens pequenas espalhadas pela tela; a corrente as estica em fitas
+  b.nasce = new Float32Array(n); b.ex = new Float32Array(n); b.ey = new Float32Array(n);
+  // A ENTRADA: nuvens pequenas esperam fora da tela, nas laterais; cada uma entra na sua vez, embalada para
+  // dentro, e a corrente as estica em fitas
   const r = b.el.getBoundingClientRect();
   const sx = r.left + b.ox;
   const sy = r.top + b.oy;
-  const nuvens = Array.from({ length: Math.max(8, Math.round(n / 380)) }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: 30 + Math.random() * 70 }));
+  const W = innerWidth;
+  const H = innerHeight;
+  const nuvens = Array.from({ length: Math.max(8, Math.round(n / 380)) }, (_, k) => {
+    const esquerda = k % 2 === 0;
+    const raio = 30 + Math.random() * 60;
+    const ang = (Math.random() - 0.5) * 0.9; // para dentro, um pouco torto
+    return {
+      x: esquerda ? -raio - 20 : W + raio + 20, y: H * (0.06 + Math.random() * 0.88), r: raio,
+      quando: t0 + 0.15 + Math.random() * 1.5,
+      ex: (esquerda ? 1 : -1) * Math.cos(ang), ey: Math.sin(ang),
+    };
+  });
   for (let i = 0; i < n; i++) {
     const nv = nuvens[i % nuvens.length];
     const a = Math.random() * Math.PI * 2;
     const d = nv.r * Math.sqrt(-2 * Math.log(Math.random() + 1e-6)) * 0.5;
     b.x[i] = nv.x + Math.cos(a) * d - sx;
     b.y[i] = nv.y + Math.sin(a) * d - sy;
-    b.vx[i] = 0;
-    b.vy[i] = 0;
+    b.nasce[i] = nv.quando + Math.random() * 0.25;
+    b.ex[i] = nv.ex;
+    b.ey[i] = nv.ey;
+    const v = 360 + Math.random() * 220;
+    b.vx[i] = nv.ex * v;
+    b.vy[i] = nv.ey * v;
     b.ao[i] = Math.random(); // o "h" da forja: o raio da órbita e o eixo de cada uma
   }
 }
+/** A entrada: quanto tempo o embalo para dentro dura (s) e com que força. */
+const ENTRADA = { dura: 1.1, forca: 460 };
 
 /** O campo de redemoinhos: o rotacional de ψ(x, y, t), uma soma de senos (barata e com derivada exata). */
 const K1 = 0.011;
@@ -1338,7 +1364,7 @@ export function particulas(calmo: boolean) {
       // escondido pela trava (depois do topo): espera aparecer
       if (!r.width && !r.height) { vista.observe(b.el); perto.observe(b.el); }
       else if (r.bottom <= 0) terminar(b);
-      else if (r.top < innerHeight * 0.5) comecar(b);
+      else if (r.top < innerHeight * 0.5 || (travada && travados.includes(b))) comecar(b);
       else { vista.observe(b.el); perto.observe(b.el); }
     }
   });
@@ -1370,7 +1396,8 @@ export function particulas(calmo: boolean) {
       const r = rets[k]!;
       // fora da tela: o redemoinho que espera fica parado (volta a girar quando o bloco voltar); a montagem
       // que já começou termina de uma vez (ninguém está vendo)
-      if (r.bottom < -100 || r.top > innerHeight + 100) {
+      // (o passeio não: ele vive na tela, e o card pode estar abaixo da dobra no celular)
+      if (!b.passeio && (r.bottom < -100 || r.top > innerHeight + 100)) {
         if (Number.isFinite(b.disparo)) terminar(b);
         else b.antes = 0;
         continue;
@@ -1387,6 +1414,8 @@ export function particulas(calmo: boolean) {
       b.antes = agora;
       b.agora = (agora - b.inicio) / 1000;
       if (b.quadros % 30 === 0) posicionarBotao(b);
+      b.dTelaX = b.quadros ? r.left - b.telaX : 0;
+      b.dTelaY = b.quadros ? r.top - b.telaY : 0;
       b.telaX = r.left;
       b.telaY = r.top;
       if (b.passeio && ponteiro.segura && Number.isFinite(b.disparo)) b.relogio += dt * PASSEIO.vel;
@@ -1461,7 +1490,7 @@ export function particulas(calmo: boolean) {
   const mover = (b: Bloco, t: number, dt: number) => {
     if (!b.voando) return;
     // passeio: as nuvens nascem na tela que a pessoa está vendo AGORA (a pintura pode ter sido feita antes, rolada)
-    if (b.passeio && b.quadros === 0) espalharTela(b);
+    if (b.passeio && b.quadros === 0) espalharTela(b, t);
     const par = b.quadros++ & 1;
     for (let i = 0; i < b.n; i++) {
       if (b.pousou[i] >= 0) continue;
@@ -1474,7 +1503,11 @@ export function particulas(calmo: boolean) {
       const tarde = b.passeio ? (b.relogio > 0 ? b.relogio - b.vez[i] : -1) : t - b.disparo - b.vez[i]; // passeio: ninguém sai antes do primeiro toque
       if (!(tarde >= 0) && b.chegada) continue; // espera fora da tela
       if (!(tarde >= 0) && b.passeio) {
-        // PASSEIO: a corrente da forja + o atrator (o ponteiro)
+        // PASSEIO: a corrente da forja + o atrator (o ponteiro). Preso à TELA: a rolagem não a leva junto
+        x -= b.dTelaX;
+        y -= b.dTelaY;
+        const idade = t - b.nasce[i];
+        if (idade < 0) { b.x[i] = x; b.y[i] = y; continue; } // ainda fora, esperando a vez de entrar
         const X = b.telaX + x;
         const Y = b.telaY + y;
         if ((i & 1) === par || b.quadros === 1) { corrente(X, Y, t, vel); b.fx[i] = vel.x; b.fy[i] = vel.y; }
@@ -1482,8 +1515,9 @@ export function particulas(calmo: boolean) {
         const W = innerWidth;
         const H = innerHeight;
         // contenção suave (fora da tela, volta)
-        let alvoX = b.fx[i] - (X < 0 ? X : X > W ? X - W : 0) * 1.6;
-        let alvoY = b.fy[i] - (Y < 0 ? Y : Y > H ? Y - H : 0) * 1.6;
+        const entra = idade < ENTRADA.dura ? (1 - idade / ENTRADA.dura) * ENTRADA.forca : 0;
+        let alvoX = b.fx[i] - (X < 0 && !entra ? X : X > W && !entra ? X - W : 0) * 1.6 + b.ex[i] * entra;
+        let alvoY = b.fy[i] - (Y < 0 ? Y : Y > H ? Y - H : 0) * 1.6 + b.ey[i] * entra;
         const ativo = ponteiro.segura ? 1 : ponteiro.mouse ? 0.35 : 0;
         let captura = 0;
         if (ativo > 0) {
@@ -1674,6 +1708,12 @@ export function particulas(calmo: boolean) {
       if (!(tarde >= 0) && b.chegada) continue;
       const faisca = tarde >= 0 && tarde < FAISCA ? 1 + 2.2 * (1 - tarde / FAISCA) : 1;
       let a = entrada * faisca;
+      if (b.passeio && !(tarde >= 0)) {
+        // a entrada: ainda fora, não existe; ao entrar, acende forte e se acalma na corrente
+        const idade = t - b.nasce[i];
+        if (idade < 0) continue;
+        a *= Math.min(1, idade / 0.25) * (1 + 1.2 * Math.max(0, 1 - idade / 0.9));
+      }
       if (b.modo === 'leitura' || b.modo === 'tear') {
         // terminado o seu trecho, ela se solta e se apaga; enquanto trabalha, brilha mais (é a cabeça da luz)
         const fim = REUNIR + (b.modo === 'leitura' ? LEITURA : Math.floor(b.ty[i] / FIO_H) * FIO_ATRASO + FIO_DUR);
