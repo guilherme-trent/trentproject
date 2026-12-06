@@ -710,7 +710,7 @@ function criarPincel(tela: HTMLCanvasElement) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, b.gpu.quadro);
       gl.viewport(0, 0, Math.ceil(b.L * escalaTela), Math.ceil(b.A * escalaTela));
       gl.useProgram(mascara);
-      gl.uniform2f(U.tamCartao, b.L, b.A);
+      gl.uniform2f(U.tam, b.L, b.A);
       gl.uniform1f(U.esc, escalaTela);
       gl.blendFunc(gl.ONE, gl.ONE);
       gl.bindBuffer(gl.ARRAY_BUFFER, bufSoltos);
