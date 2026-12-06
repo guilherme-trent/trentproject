@@ -507,3 +507,6 @@
 @keyframes bt-chega { 0% { border-color: #FFC43D; } 100% { border-color: #3A3A42; } }
 @keyframes bt-vai { 0% { left: 0; opacity: 1; } 99% { opacity: 1; } 100% { left: calc(100% - 8px); opacity: 0; } }
 @keyframes bt-volta { 0% { left: calc(100% - 8px); opacity: 1; } 99% { opacity: 1; } 100% { left: 0; opacity: 0; } }
+
+/* fora de vista ou com a aba em segundo plano, o palco pausa: o que se mexe em CSS para junto com o roteiro */
+.inicio .b-palco.pausado * { animation-play-state: paused !important; }

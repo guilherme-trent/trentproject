@@ -18,8 +18,6 @@ import './movimento.css';
  * Regras: só transform/opacity/clip-path; nada trava clique nem leitura; com movimento reduzido nada varre
  * nem balança (os números ainda se decifram: trocar letras no lugar não desloca nada).
  */
-/** Antes da primeira pintura: as classes que o CSS do movimento usa (o que entra em cena começa escondido). */
-export const SCRIPT_MOVIMENTO = "document.documentElement.classList.add('mv-leitura','mv-numeros','mv-particulas','mv-regua')";
 
 interface Modulo { parar: () => void }
 

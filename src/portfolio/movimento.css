@@ -1,6 +1,6 @@
 /*
  * O MOVIMENTO DO SITE: as peças de cada animação do Movimento.tsx.
- * Tudo dentro de .inicio, como o resto do portfólio; as classes mv-<id> no <html> (SCRIPT_MOVIMENTO) ligam cada uma.
+ * Tudo dentro de .inicio, como o resto do portfólio; as classes mv-<id> no <html> (antes-da-pintura.ts) ligam cada uma.
  */
 
 /* ── A. Títulos lidos ── */
@@ -63,7 +63,7 @@
 
 /* ── Partículas: o bloco de verdade só existe acima da linha de leitura ── */
 @media (prefers-reduced-motion: no-preference) {
-  html.mv-particulas.com-js .inicio [data-particulas]:not(.mv-feito) {
+  html.mv-particulas.com-js:not(.mv-topo-feito) .inicio [data-particulas]:not(.mv-feito) {
     /* a altura da máscara é a linha de leitura (o JS muda só o mask-size, que não é herdado: o quadro não
        recalcula o estilo de tudo que está dentro do bloco) */
     -webkit-mask: linear-gradient(#000, #000) top left / 100% 0px no-repeat;
@@ -71,25 +71,25 @@
   }
   /* quem as partículas constroem não entra também deslizando: seria a mesma ideia duas vezes (e a amostra
      pegaria o bloco fora do lugar) */
-  html.mv-particulas.com-js .inicio [data-particulas][data-revelar] { opacity: 1; transform: none; transition: none; }
+  html.mv-particulas.com-js:not(.mv-topo-feito) .inicio [data-particulas][data-revelar] { opacity: 1; transform: none; transition: none; }
   /* o que balança espera parado enquanto é construído: a pintura das partículas e o card de verdade coincidem
      na troca (senão, um fantasma do texto) */
-  html.mv-particulas.com-js .inicio [data-particulas]:not(.mv-feito) * { animation-play-state: paused; }
+  html.mv-particulas.com-js:not(.mv-topo-feito) .inicio [data-particulas]:not(.mv-feito) * { animation-play-state: paused; }
   /* a peça pendurada desde o começo: o fundo já está lá; o conteúdo espera ser escrito pelas partículas */
-  html.mv-particulas.com-js .inicio [data-pendurada]:not(.mv-feito) { -webkit-mask: none; mask: none; }
+  html.mv-particulas.com-js:not(.mv-topo-feito) .inicio [data-pendurada]:not(.mv-feito) { -webkit-mask: none; mask: none; }
   /* o bloco que a contém ainda não existe, mas ela (e o cordão) já: em vez da máscara, o bloco some e só elas ficam */
-  html.mv-particulas.com-js .inicio [data-particulas]:not(.mv-feito):has([data-pendurada]) { -webkit-mask: none; mask: none; }
-  html.mv-particulas.com-js .inicio [data-particulas]:not(.mv-feito):not(.mv-pintando):has([data-pendurada]) { visibility: hidden; }
-  html.mv-particulas.com-js .inicio [data-particulas]:not(.mv-feito):has([data-pendurada]) :is(.mini-cordao, [data-pendurada]) { visibility: visible; }
-  html.mv-particulas.com-js .inicio [data-pendurada]:not(.mv-feito):not(.mv-pintando) .chanfro > * { visibility: hidden; }
+  html.mv-particulas.com-js:not(.mv-topo-feito) .inicio [data-particulas]:not(.mv-feito):has([data-pendurada]) { -webkit-mask: none; mask: none; }
+  html.mv-particulas.com-js:not(.mv-topo-feito) .inicio [data-particulas]:not(.mv-feito):not(.mv-pintando):has([data-pendurada]) { visibility: hidden; }
+  html.mv-particulas.com-js:not(.mv-topo-feito) .inicio [data-particulas]:not(.mv-feito):has([data-pendurada]) :is(.mini-cordao, [data-pendurada]) { visibility: visible; }
+  html.mv-particulas.com-js:not(.mv-topo-feito) .inicio [data-pendurada]:not(.mv-feito):not(.mv-pintando) .chanfro > * { visibility: hidden; }
   /* a peça escrita (a etiqueta) também espera parada: ela mesma é o que balança */
-  html.mv-particulas.com-js .inicio [data-particulas="escrita"]:not(.mv-feito) { animation-play-state: paused; }
+  html.mv-particulas.com-js:not(.mv-topo-feito) .inicio [data-particulas="escrita"]:not(.mv-feito) { animation-play-state: paused; }
   /* as sombras não são feitas de partículas: enquanto o card é construído elas não existem, e chegam devagar
      depois que ele fica pronto (antes, apareciam de uma vez na troca) */
-  html.mv-particulas.com-js .inicio [data-particulas]:not(.mv-feito) .folha { box-shadow: inset 0 0 0 1px var(--fio-forte), 0 18px 30px rgba(12, 12, 14, 0); }
-  html.mv-particulas.com-js .inicio [data-particulas]:not(.mv-feito) .mini-sombra { filter: drop-shadow(0 14px 22px rgba(12, 12, 14, 0)); }
-  html.mv-particulas.com-js .inicio [data-particulas] .folha { transition: box-shadow 0.9s ease-out 0.15s; }
-  html.mv-particulas.com-js .inicio [data-particulas] .mini-sombra { transition: filter 0.9s ease-out 0.15s; }
+  html.mv-particulas.com-js:not(.mv-topo-feito) .inicio [data-particulas]:not(.mv-feito) .folha { box-shadow: inset 0 0 0 1px var(--fio-forte), 0 18px 30px rgba(12, 12, 14, 0); }
+  html.mv-particulas.com-js:not(.mv-topo-feito) .inicio [data-particulas]:not(.mv-feito) .mini-sombra { filter: drop-shadow(0 14px 22px rgba(12, 12, 14, 0)); }
+  html.mv-particulas.com-js:not(.mv-topo-feito) .inicio [data-particulas] .folha { transition: box-shadow 0.9s ease-out 0.15s; }
+  html.mv-particulas.com-js:not(.mv-topo-feito) .inicio [data-particulas] .mini-sombra { transition: filter 0.9s ease-out 0.15s; }
 }
 .inicio .mv-particulas-tela { position: fixed; inset: 0; z-index: 12; width: 100vw; height: 100vh; pointer-events: none; display: none; }
 .inicio .mv-particulas-tela.ativa { display: block; }

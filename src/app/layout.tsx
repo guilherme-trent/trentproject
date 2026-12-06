@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { SCRIPT_ANTES_DA_PINTURA } from "@/portfolio/antes-da-pintura";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -55,6 +56,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       // piscarem) e depois ao rolar ("rolou"). A diferença com o HTML do servidor é intencional.
       suppressHydrationWarning
     >
+      <head>
+        {/* Aqui, e não na página: o React não executa script de componente na navegação dentro do site */}
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_ANTES_DA_PINTURA }} />
+      </head>
       {/* A rolagem é liberada aqui; a experiência 3D trava a dela no próprio layout (app/experiencia/layout.tsx). */}
       <body className="min-h-full bg-black text-white">{children}</body>
     </html>

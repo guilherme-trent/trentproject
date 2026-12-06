@@ -203,7 +203,6 @@ interface Bloco {
   assinatura: string;
   el: HTMLElement;
   estado: 'espera' | 'montando' | 'feito';
-  inicio: number;
   antes: number;
   amostrado: boolean;
   n: number;
@@ -975,14 +974,16 @@ export function particulas(calmo: boolean) {
   const blocos: Bloco[] = [...document.querySelectorAll<HTMLElement>('.inicio [data-particulas][data-chegada="segurar"]')]
     .filter((el) => el.offsetParent)
     .map((el) => { el.classList.remove('mv-feito'); return el; }) // começa do zero (o React monta duas vezes em desenvolvimento)
-    .map((el) => ({ el, pai: null, pendurada: el.hasAttribute('data-pendurada'), relogio: 0, telaX: 0, telaY: 0, pvx: 0, pvy: 0, pend: { fundo: 0, giro: 0, dy: 0 }, modo: (el.dataset.particulas === 'escrita' ? 'escrita' : 'pouso') as Modo, ox: 0, oy: 0, estado: 'espera', inicio: 0, antes: 0, amostrado: false, n: 0, L: 0, A: 0, novos: [], voando: 0, fim: -1, gpu: null, disparo: Infinity, botao: null, agora: 0 }) as unknown as Bloco);
+    .map((el) => ({ el, pai: null, pendurada: el.hasAttribute('data-pendurada'), relogio: 0, telaX: 0, telaY: 0, pvx: 0, pvy: 0, pend: { fundo: 0, giro: 0, dy: 0 }, modo: (el.dataset.particulas === 'escrita' ? 'escrita' : 'pouso') as Modo, ox: 0, oy: 0, estado: 'espera', antes: 0, amostrado: false, n: 0, L: 0, A: 0, novos: [], voando: 0, fim: -1, gpu: null, disparo: Infinity, botao: null, agora: 0 }) as unknown as Bloco);
   for (const b of blocos) b.pai = blocos.find((x) => x !== b && x.el.contains(b.el)) ?? null;
   const mostrar = (b: Bloco) => b.el.classList.add('mv-feito');
   const desistir = () => {
     blocos.forEach((b) => { b.estado = 'feito'; mostrar(b); });
     return { parar: () => {} };
   };
-  if (calmo || !blocos.length) return desistir();
+  // o card já foi construído nesta visita (a pessoa abriu um projeto e voltou, ou trocou de idioma): ele fica
+  // pronto. A marca fica no <html>, que sobrevive à navegação dentro do site; recarregar a página zera
+  if (calmo || !blocos.length || document.documentElement.classList.contains('mv-topo-feito')) return desistir();
 
   const tela = document.createElement('canvas');
   tela.className = 'mv-particulas-tela';
@@ -1025,7 +1026,10 @@ export function particulas(calmo: boolean) {
     if (b.pai?.botao && !blocos.some((f) => f.pai === b.pai && f.estado !== 'feito')) tirarBotao(b.pai);
     // os blocos de dentro (a etiqueta da prancheta) começam agora, sem pedir outro toque
     for (const f of blocos) if (f.pai === b) { if (f.estado === 'espera') comecar(f); disparar(f); }
-    if (regiao.modo && !blocos.some((f) => f.estado !== 'feito')) sairRegiao();
+    if (!blocos.some((f) => f.estado !== 'feito')) {
+      raizHtml.classList.add('mv-topo-feito');
+      if (regiao.modo) sairRegiao();
+    }
   };
   /** O redemoinho recebe o toque: a montagem começa agora, de cima para baixo. */
   const disparar = (b: Bloco) => {
@@ -1329,12 +1333,12 @@ export function particulas(calmo: boolean) {
         if (entrando(b.el)) { esperando = true; continue; }
         amostrar(b, pincel);
       }
-      // o relógio da montagem começa no primeiro quadro de verdade (se a página demorou, nada pula)
-      if (!b.inicio) b.inicio = agora;
+      // o relógio do bloco só anda enquanto ele roda: pausado (a pessoa desceu a página, trocou de aba), ele para
+      // onde estava e, na volta, a corrente e a montagem continuam dali (com o relógio de parede, a corrente pulava)
       if (!b.antes) b.antes = agora;
       const dt = Math.min(1 / 30, (agora - b.antes) / 1000);
       b.antes = agora;
-      b.agora = (agora - b.inicio) / 1000;
+      b.agora += dt;
       if (b.quadros % 30 === 0) { posicionarBotao(b); if (!b.pai) posicionarRegiao(); }
       b.dTelaX = b.quadros ? r.left - b.telaX : 0;
       b.dTelaY = b.quadros ? r.top - b.telaY : 0;
@@ -1351,7 +1355,7 @@ export function particulas(calmo: boolean) {
     let vivos = 0;
     for (const [k, b] of blocos.entries()) {
       if (b.estado !== 'montando' || !b.amostrado || !b.antes) continue;
-      const t = (agora - b.inicio) / 1000;
+      const t = b.agora;
       if (b.modo === 'escrita') b.pend = pendura();
       pincel.carimbar(b);
       const depois = b.fim < 0 ? -1 : t - b.fim;
@@ -1380,7 +1384,7 @@ export function particulas(calmo: boolean) {
     pincel.tracos(total);
     if (naVista) {
       for (const [k, b] of blocos.entries()) {
-        if (b.estado === 'montando' && b.amostrado && b.antes) desenharParticulas(b, rets[k]!, (agora - b.inicio) / 1000);
+        if (b.estado === 'montando' && b.amostrado && b.antes) desenharParticulas(b, rets[k]!, b.agora);
       }
     }
     pincel.desenharTracos();

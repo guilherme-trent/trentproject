@@ -174,7 +174,11 @@ function particulas(raiz) {
     out[0] = fonte[i * 2]; out[1] = fonte[i * 2 + 1];
   }
 
-  let atual = 0, anterior = 0, trocouEm = 0, segura = 3600, proximaEm = 0, t0 = performance.now(), ultimo = t0;
+  // o RELÓGIO da demo só anda com ela em vista (ms): fora da tela ou em outra aba, ela para onde estava e,
+  // ao voltar, continua dali (com o relógio de verdade, a forma trocava de repente na volta)
+  const sinal = SINAL;
+  let relogio = 0;
+  let atual = 0, anterior = 0, trocouEm = 0, segura = 3600, proximaEm = 0, t0 = 0, ultimo = 0;
   const MONTA = 1500;
   function ir(f, agora) {
     anterior = atual; atual = f; trocouEm = agora; proximaEm = agora + MONTA + (f === 'desenho' ? 5200 : segura);
@@ -204,7 +208,7 @@ function particulas(raiz) {
     const andou = Math.hypot(pr.x - pr.x0, pr.y - pr.y0), rapido = performance.now() - (pr.desde || 0) < 350;
     if (desenhando) {
       desenhando = false;
-      if (andou < 8 * dpr && rapido) onda(pr.x0, pr.y0); else if (traco.length > 2) { tracos.push(traco); construirEm = performance.now() + 650; }
+      if (andou < 8 * dpr && rapido) onda(pr.x0, pr.y0); else if (traco.length > 2) { tracos.push(traco); construirEm = relogio + 650; }
       traco = [];
     } else if (andou < 8 * dpr && rapido) onda(pr.x0, pr.y0);
     if (e.pointerType !== 'mouse') pr = null; else pr.desde = 0;
@@ -212,7 +216,7 @@ function particulas(raiz) {
   };
   tela.addEventListener('pointerup', solta); tela.addEventListener('pointercancel', () => { desenhando = false; traco = []; pr = null; });
   btDes.addEventListener('click', () => { modo = !modo; btDes.setAttribute('aria-pressed', String(modo)); btDes.textContent = modo ? (EN ? 'Done' : 'Pronto') : (EN ? 'Draw' : 'Desenhar'); palco.classList.toggle('desenhando', modo); });
-  bts.forEach((b, k) => b.addEventListener('click', () => { tracos = []; ir(k, performance.now()); }));
+  bts.forEach((b, k) => b.addEventListener('click', () => { tracos = []; ir(k, relogio); }));
   function onda(x, y) {
     const R = 300 * dpr;
     for (let i = 0; i < N; i++) { const dx = px[i] - x, dy = py[i] - y, d = Math.hypot(dx, dy) || 1; if (d < R) { const f = (1 - d / R) * (18 + 16 * sorte[i]) * dpr; vx[i] += (dx / d) * f; vy[i] += (dy / d) * f; faisca[i] = Math.max(faisca[i], 1.4 * (1 - d / R)); } }
@@ -234,7 +238,7 @@ function particulas(raiz) {
 
   // o brilho que varre a forma pousada (da esquerda para a direita, a cada 3,2 s)
   const varredura = (agora) => { const k = ((agora - trocouEm - MONTA) % 3200) / 3200; return agora - trocouEm < MONTA + 400 ? -1e9 : (k * 1.6 - 0.3) * W; };
-  function desenharQuadro(agora = performance.now()) {
+  function desenharQuadro(agora = relogio) {
     if (luz) {
       const vX = varredura(agora), larg = 70 * dpr, t = agora / 1000;
       for (let i = 0, o = 0; i < N; i++, o += 6) {
@@ -264,14 +268,17 @@ function particulas(raiz) {
   let vis = false;
   new IntersectionObserver(([e]) => (vis = e.isIntersecting)).observe(palco);
   new ResizeObserver(() => { montar(); if (calmo) quadroParado(); }).observe(palco);
-  montar(); ir(0, performance.now());
-  if (calmo) { ir(1, performance.now()); tela.addEventListener('pointerup', () => { if (tracos.length) setTimeout(() => construirDesenho(performance.now()), 700); }); return; }
+  montar(); ir(0, relogio);
+  if (calmo) { ir(1, relogio); tela.addEventListener('pointerup', () => { if (tracos.length) setTimeout(() => construirDesenho(relogio), 700); }); return; }
 
   const tmp = [0, 0];
-  function passo(agora) {
+  function passo(real) {
+    if (sinal.parado) return;
     requestAnimationFrame(passo);
-    if (!vis || !W) { ultimo = agora; return; }
-    const dt = Math.min(2.5, (agora - ultimo) / 16.7); ultimo = agora;
+    if (!vis || !W) { ultimo = real; return; }
+    const ms = Math.min(41.75, Math.max(0, real - ultimo)); ultimo = real;
+    relogio += ms;
+    const agora = relogio, dt = ms / 16.7;
     if (construirEm && agora > construirEm && !desenhando) { construirEm = 0; construirDesenho(agora); }
     if (agora > proximaEm && !desenhando && !tracos.length) ir(atual === 'desenho' ? 0 : (atual + 1) % FORMAS.length, agora);
     const t = (agora - t0) / 1000, dec = agora - trocouEm;
@@ -376,7 +383,9 @@ function motion(raiz) {
   if (calmo) { q = 100; quadro(q); return; }
   let vis = false, ult = 0;
   new IntersectionObserver(([e]) => (vis = e.isIntersecting)).observe(palco);
+  const sinal = SINAL;
   const passo = (t) => {
+    if (sinal.parado) return;
     requestAnimationFrame(passo);
     const dt = Math.min(100, t - ult); ult = t;
     if (!vis || !tocando) return;
@@ -492,26 +501,36 @@ function mapa(raiz) {
   escolherPeca(0);
   for (let k = 0; k < 200; k++) passo();
   if (calmo) return;
-  let vis = false, proxima = performance.now() + 4500;
+  // o relógio da troca de peça só anda com o mapa em vista (ms): na volta, continua de onde parou
+  const sinal = SINAL;
+  let vis = false, relogio = 0, ult = 0, proxima = 4500;
   new IntersectionObserver(([e]) => (vis = e.isIntersecting)).observe(palco);
   const laco = (t) => {
+    if (sinal.parado) return;
     requestAnimationFrame(laco);
-    if (!vis) return;
-    if (!manual && t > proxima) { proxima = t + 4500; escolherPeca(((peca ?? -1) + 1) % PECAS.length); }
+    if (!vis) { ult = t; return; }
+    relogio += Math.min(50, Math.max(0, t - ult)); ult = t;
+    if (!manual && relogio > proxima) { proxima = relogio + 4500; escolherPeca(((peca ?? -1) + 1) % PECAS.length); }
     passo();
   };
   requestAnimationFrame(laco);
 }
 
-/** Liga as três ferramentas dentro de `raiz`, depois das fontes (o nome e o card são medidos com elas). */
+/** O desligamento da leva atual: os laços checam a cada quadro (ao sair da página, nada fica rodando escondido). */
+let SINAL = { parado: false };
+/** Liga as três ferramentas dentro de `raiz`, depois das fontes (o nome e o card são medidos com elas). Devolve o desligar. */
 export function ligarFerramentas(raiz, idioma) {
+  const sinal = { parado: false };
   EN = idioma === 'en';
   const cs = getComputedStyle(raiz);
   FJ = cs.getPropertyValue('--f-jakarta').trim() || FJ; FA = cs.getPropertyValue('--font-archivo').trim() || FA;
   // as fontes dos produtos não vêm de antemão: pede as que o canvas mede antes de montar as formas
   Promise.all([document.fonts.load(`800 20px ${FJ}`, 'R$ 16,4 mil'), document.fonts.load(`850 20px ${FA}`, 'GUILHERME')]).catch(() => {}).then(() => document.fonts.ready).then(() => {
+    if (sinal.parado) return;
+    SINAL = sinal;
     particulas(raiz.querySelector('[data-ars="particulas"]'));
     motion(raiz.querySelector('[data-ars="motion"]'));
     mapa(raiz.querySelector('[data-ars="mapa"]'));
   });
+  return () => { sinal.parado = true; };
 }

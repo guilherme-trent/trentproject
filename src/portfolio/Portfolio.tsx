@@ -2,7 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { Animacoes } from './Animacoes';
-import { Movimento, SCRIPT_MOVIMENTO } from './Movimento';
+import { Movimento } from './Movimento';
 import { ControlePainel } from './ControlePainel';
 import { PalcoCamadas } from './camadas/PalcoCamadas';
 import { FerramentasCriadas } from './camadas/FerramentasCriadas';
@@ -47,10 +47,6 @@ export function Portfolio({ idioma }: { idioma: Idioma }) {
 export function Moldura({ c, outroIdioma, ancora, children }: { c: Conteudo; outroIdioma: string; ancora: string; children: ReactNode }) {
   return (
     <div className={`inicio ${archivo.variable} ${fontesProdutos}`} lang={c.lang}>
-      {/* Antes da primeira pintura: avisa o CSS que há JavaScript, para esconder o que ainda vai entrar em cena */}
-      <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('com-js')" }} />
-      {/* liga as animações do site antes da primeira pintura (o que entra em cena começa escondido) */}
-      <script dangerouslySetInnerHTML={{ __html: SCRIPT_MOVIMENTO }} />
       <div className="aba mono" aria-hidden="true"><span>{c.aba}</span></div>
       <div className="miolo">
         <Cabecalho c={c} outroIdioma={outroIdioma} ancora={ancora} />

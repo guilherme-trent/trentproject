@@ -90,13 +90,16 @@ export function FerramentasCriadas({ idioma, cabecalho }: { idioma: Idioma; cabe
   useEffect(() => {
     const raiz = ref.current!;
     let ligado = false;
+    let desligar: (() => void) | null = null;
+    let saiu = false;
     const io = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting || ligado) return;
       ligado = true; io.disconnect();
-      import('./ferramentas-criadas.js').then((m) => m.ligarFerramentas(raiz, idioma));
+      import('./ferramentas-criadas.js').then((m) => { if (!saiu) desligar = m.ligarFerramentas(raiz, idioma); });
     }, { rootMargin: '400px 0px' });
     io.observe(raiz);
-    return () => io.disconnect();
+    // ao sair da página (um projeto, outro idioma), os laços param: na volta, liga de novo uma vez só
+    return () => { saiu = true; io.disconnect(); desligar?.(); };
   }, [idioma]);
 
   return (

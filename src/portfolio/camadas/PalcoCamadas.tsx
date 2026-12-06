@@ -13,7 +13,9 @@ import './camadas.css';
  *
  * Nitidez: a placa em foco fica plana, em escala 1 e no pixel inteiro da tela (escala quebrada ou profundidade
  * fazem o navegador reamostrar o texto, e ele borra). O palco começa em meio pixel, então --ajx/--ajy corrigem.
- * Só roda o que está na tela: a ficha escondida (outra aba) ou fora de vista para tudo.
+ * Só roda o que está na tela: a ficha escondida (outra aba do painel), fora de vista ou com a aba do navegador
+ * em segundo plano PAUSA (o roteiro e a cena guardam quanto faltava de cada espera) e, ao voltar, continua de
+ * onde parou, sem recomeçar a apresentação.
  */
 export function PalcoCamadas({ idioma, nome, dados }: { idioma: Idioma; nome: string; dados: DadosCamadas }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -30,10 +32,30 @@ export function PalcoCamadas({ idioma, nome, dados }: { idioma: Idioma; nome: st
       func: [t.funcao, dados.funcao], vis: [t.visual, v.principio], ferr: [t.ferramentas, dados.ferramentasTxt], nada: [t.nada[0], t.nada[1]],
     };
     const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    type Ctl = { parar: () => void };
+    type Ctl = { parar: () => void; pausar: () => void; retomar: () => void };
     let CENAS: Record<string, (el: HTMLElement, o: { aoFim?: () => void }) => Ctl> | null = null;
-    let ctl: Ctl | null = null, timers: number[] = [], geracao = 0, auto = true, qualCena = 0, rodando = false, desmontado = false;
-    const espera = (ms: number) => new Promise<void>((ok) => timers.push(window.setTimeout(ok, ms)));
+    let ctl: Ctl | null = null, geracao = 0, auto = true, qualCena = 0, rodando = false, desmontado = false, pausado = false, naVista = false;
+    // as esperas do roteiro pausam junto com a cena: guardam quanto faltava
+    type Timer = { resta: number; desde: number; id: number; ok: () => void };
+    let timers: Timer[] = [];
+    const armar = (t: Timer) => { t.desde = performance.now(); t.id = window.setTimeout(() => { timers = timers.filter((x) => x !== t); t.ok(); }, t.resta); };
+    const espera = (ms: number) => new Promise<void>((ok) => { const t = { resta: ms, desde: 0, id: 0, ok }; timers.push(t); if (!pausado) armar(t); });
+    const limparTimers = () => { timers.forEach((t) => clearTimeout(t.id)); timers = []; };
+    function pausar() {
+      if (pausado || !rodando) return;
+      pausado = true;
+      const agora = performance.now();
+      timers.forEach((t) => { clearTimeout(t.id); t.resta = Math.max(0, t.resta - (agora - t.desde)); });
+      ctl?.pausar();
+      palco.classList.add('pausado');
+    }
+    function retomar() {
+      if (!pausado) return;
+      pausado = false;
+      timers.forEach(armar);
+      ctl?.retomar();
+      palco.classList.remove('pausado');
+    }
 
     function alinhar() {
       const r = palco.getBoundingClientRect(), cs = getComputedStyle(pilha), d = devicePixelRatio || 1;
@@ -51,10 +73,6 @@ export function PalcoCamadas({ idioma, nome, dados }: { idioma: Idioma; nome: st
     function rodarCena(qual: string, aoFim?: () => void) {
       ctl?.parar(); placa.className = 'placa'; placa.replaceChildren();
       ctl = CENAS![qual](placa, { aoFim });
-    }
-    function parar() {
-      geracao++; timers.forEach(clearTimeout); timers = []; ctl?.parar(); ctl = null; rodando = false;
-      pilha.dataset.estado = 'junta'; focar(null);
     }
     async function roteiro() {
       const g = ++geracao, vivo = () => auto && g === geracao;
@@ -79,24 +97,34 @@ export function PalcoCamadas({ idioma, nome, dados }: { idioma: Idioma; nome: st
         const m = await import('./cenas.js');
         if (desmontado) return;
         m.definirIdioma(idioma); CENAS = m.CENAS as unknown as typeof CENAS;
+        if (!naVista) return; // saiu de vista enquanto as cenas carregavam: começa quando voltar
       }
       auto = true; roteiro();
     }
     const aoClicar = (b: HTMLButtonElement) => async () => {
       if (!CENAS) await comecar();
-      auto = false; geracao++; timers.forEach(clearTimeout); timers = []; rodando = true;
+      retomar();
+      auto = false; geracao++; limparTimers(); rodando = true;
       const f = pilha.dataset.foco === b.dataset.foco ? null : b.dataset.foco!;
       focar(f); pilha.dataset.estado = 'separa';
       if (f === 'func') { rodarCena(dados.cenas[qualCena % dados.cenas.length]); qualCena++; }
     };
     const ouvintes = chips.map((b) => { const h = aoClicar(b); b.addEventListener('click', h); return [b, h] as const; });
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) comecar(); else if (rodando) parar(); }, { threshold: 0.35 });
+    const io = new IntersectionObserver(([e]) => {
+      naVista = e.isIntersecting;
+      if (!naVista) pausar();
+      else if (pausado) { if (!document.hidden) retomar(); }
+      else comecar();
+    }, { threshold: 0.35 });
     io.observe(palco);
+    const aoTrocarAba = () => { if (document.hidden) pausar(); else if (naVista) retomar(); };
+    document.addEventListener('visibilitychange', aoTrocarAba);
     addEventListener('resize', alinhar);
     return () => {
       desmontado = true; io.disconnect(); removeEventListener('resize', alinhar);
+      document.removeEventListener('visibilitychange', aoTrocarAba);
       ouvintes.forEach(([b, h]) => b.removeEventListener('click', h));
-      geracao++; timers.forEach(clearTimeout); ctl?.parar();
+      geracao++; limparTimers(); ctl?.parar();
     };
     // os dados vêm do servidor e não mudam enquanto a página está aberta
     // eslint-disable-next-line react-hooks/exhaustive-deps

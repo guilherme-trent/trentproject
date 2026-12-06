@@ -2,7 +2,7 @@
  * As funções vivas dos projetos em destaque, desenhadas no código com a identidade de cada produto (nada de
  * print). Vieram do ensaio de 05–06/12/2026 (trent-engine/prototipos/portfolio-visual: demos.js e sunvoid.js).
  * A interface de cada produto fica em português, como no app de verdade; só o rótulo "dados fictícios" segue o
- * idioma da página. Cada cena devolve { parar } e aceita { aoFim } (sem ele, repete sozinha).
+ * idioma da página. Cada cena devolve { parar, pausar, retomar } e aceita { aoFim } (sem ele, repete sozinha).
  *
  * MEI Place: textos de cottonproject/src/features/inicio/mensagens.ts e src/features/rumo/rumo.ts; valores
  * fictícios e coerentes entre si (em agosto o ano soma R$ 58,3 mil; em setembro passa de 82% do limite de
@@ -27,10 +27,33 @@ export function definirIdioma(i) { idioma = i; }
 const FICTICIO = () => `<span class="ficticio">${idioma === 'en' ? 'sample data' : 'dados fictícios'}</span>`;
 const real = (v) => 'R$ ' + Math.round(v).toLocaleString('pt-BR');
 
+/**
+ * O relógio de cada cena: esperas que podem PAUSAR (a cena saiu da tela ou a aba ficou em segundo plano) e
+ * continuar de onde pararam, guardando quanto faltava de cada uma.
+ */
 function controle() {
-  const c = { vivo: true, timers: [] };
-  c.espera = (ms) => new Promise((ok, nao) => { const id = setTimeout(() => (c.vivo ? ok() : nao('parado')), ms); c.timers.push(id); });
-  c.parar = () => { c.vivo = false; c.timers.forEach(clearTimeout); };
+  const c = { vivo: true, pausada: false, timers: new Set() };
+  const armar = (t) => {
+    t.desde = performance.now();
+    t.id = setTimeout(() => { c.timers.delete(t); if (c.vivo) t.ok(); else t.nao('parado'); }, t.resta);
+  };
+  c.espera = (ms) => new Promise((ok, nao) => {
+    const t = { ok, nao, resta: ms, desde: 0, id: 0 };
+    c.timers.add(t);
+    if (!c.pausada) armar(t);
+  });
+  c.pausar = () => {
+    if (c.pausada) return;
+    c.pausada = true;
+    const agora = performance.now();
+    for (const t of c.timers) { clearTimeout(t.id); t.resta = Math.max(0, t.resta - (agora - t.desde)); }
+  };
+  c.retomar = () => {
+    if (!c.pausada) return;
+    c.pausada = false;
+    for (const t of c.timers) armar(t);
+  };
+  c.parar = () => { c.vivo = false; for (const t of c.timers) clearTimeout(t.id); c.timers.clear(); };
   return c;
 }
 
