@@ -179,7 +179,19 @@ html.mv-impressao .inicio .cordao { transform-origin: top center; }
 .inicio .mv-montar.saindo { opacity: 0; pointer-events: none; }
 /* segurar (passeio): o dedo parado constrói; arrastar na vertical ainda rola a página; nada de menu nem seleção */
 .inicio .mv-montar[data-segurar] { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.inicio .mv-montar.segurando .mv-montar-etiqueta { background: var(--verde); color: var(--tinta); }
-.inicio .mv-montar.segurando .led { background: var(--tinta); box-shadow: none; }
-.inicio .mv-montar-texto { font-variant-numeric: tabular-nums; }
+.inicio .mv-segure { display: inline-flex; flex-direction: column; align-items: center; gap: 12px; }
+.inicio .mv-anel { --p: 0; position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+/* o anel: o fio cinza que o verde vai enchendo (conic-gradient recortado num aro de 1,5 px) */
+.inicio .mv-anel::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(var(--verde) calc(var(--p) * 1turn), var(--suave) 0); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1px)); mask: radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1px)); }
+/* o convite: um aro verde que se abre e some, devagar */
+.inicio .mv-anel::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 1px solid var(--verde); opacity: 0; animation: mv-anel-chama 2.6s var(--curva) 0.6s infinite; }
+.inicio .mv-anel .led { width: 8px; height: 8px; }
+.inicio .mv-segure .mv-montar-texto { color: var(--suave); font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; white-space: nowrap; transition: color 0.2s; }
+.inicio .mv-montar:hover .mv-montar-texto, .inicio .mv-montar.segurando .mv-montar-texto { color: var(--verde-texto); }
+.inicio .mv-montar[data-segurar]:hover .led, .inicio .mv-montar[data-segurar]:focus-visible .led { background: var(--verde); box-shadow: 0 0 8px var(--verde); }
+.inicio .mv-montar.segurando .mv-anel::after { animation: none; }
+.inicio .mv-montar.so-anel .mv-montar-texto { opacity: 0; transition: opacity 0.3s; }
+.inicio .mv-montar.segurando .mv-anel .led { animation: none; box-shadow: 0 0 12px var(--verde); }
+.inicio .mv-montar[data-segurar]:focus-visible .mv-anel { outline: 2px solid var(--tinta); outline-offset: 4px; }
+@keyframes mv-anel-chama { 0% { transform: scale(1); opacity: 0.7; } 100% { transform: scale(2); opacity: 0; } }
 @keyframes mv-montar-entra { from { opacity: 0; transform: translateY(6px); } }

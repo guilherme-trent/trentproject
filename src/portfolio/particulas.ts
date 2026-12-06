@@ -65,7 +65,28 @@ const PENDURA = 1.1; // quanto o balanço leva para assentar (s)
  * entram no card na ordem (a folha, depois a etiqueta), e a montagem anda só enquanto a pessoa segura. Soltou,
  * para: quem já foi chamada termina de pousar, o resto volta a passear.
  */
-const PASSEIO = { vel: 0.8, puxaMouse: 140, puxaDedo: 300 };
+const PASSEIO = { vel: 0.8, puxaMouse: 140, puxaDedo: 420 };
+/**
+ * As ondas do passeio: cada uma é uma fita de partículas que atravessa a tela, independente das outras (altura,
+ * direção, velocidade, comprimento e balanço próprios). A partícula segue o seu ponto da onda com uma mola
+ * macia: o mouse entorta a onda; segurando, as ondas se curvam para o dedo; chamada, ela sai da onda para o card.
+ */
+interface Onda { y: number; dir: number; vel: number; amp: number; k: number; w: number; fase: number; esp: number; deriva: number }
+function criarOndas(): Onda[] {
+  const q = innerWidth < 700 ? 5 : 7;
+  return Array.from({ length: q }, (_, j) => ({
+    y: (j + 0.5) / q + (Math.random() - 0.5) * 0.06,
+    dir: j % 2 ? -1 : 1,
+    vel: 45 + Math.random() * 70,
+    amp: 16 + Math.random() * 44,
+    k: (Math.PI * 2) / (260 + Math.random() * 380),
+    w: 0.6 + Math.random() * 0.9,
+    fase: Math.random() * Math.PI * 2,
+    esp: 5 + Math.random() * 14,
+    deriva: Math.random() * Math.PI * 2,
+  }));
+}
+const MARGEM_ONDA = 60;
 /** A viagem de fora até o card: um tempo-base mais o que a distância pede (s por px), e o quanto o caminho curva. */
 const VIAGEM = { base: 0.55, porPx: 1 / 900, curva: 0.35 };
 const pendura = (b: Bloco, tau: number) => {
@@ -128,6 +149,10 @@ interface Bloco {
   dur: Float32Array;
   /** Passeio: quando cada uma foi chamada (s do relógio do bloco). */
   parte: Float32Array;
+  /** Passeio: a onda de cada uma, onde está ao longo dela (0 a 1) e de que lado da linha (−1 a 1). */
+  onda: Uint8Array;
+  ao: Float32Array;
+  lado: Float32Array;
   /** Escrita: a cor do fundo da peça (0 a 1). */
   corFundo: number[];
   /** O desenho do bloco quando foi pintado (ver assinatura()). */
@@ -661,15 +686,15 @@ function espalharTela(b: Bloco) {
   const n = b.n;
   b.sx = new Float32Array(n); b.sy = new Float32Array(n); b.kx = new Float32Array(n); b.ky = new Float32Array(n);
   b.dur = new Float32Array(n); b.parte = new Float32Array(n);
-  const r = b.el.getBoundingClientRect();
-  const sx = r.left + b.ox;
-  const sy = r.top + b.oy;
-  for (let i = 0; i < b.n; i++) {
-    b.x[i] = Math.random() * innerWidth - sx;
-    b.y[i] = Math.random() * innerHeight - sy;
-    const a = Math.random() * Math.PI * 2;
-    b.vx[i] = Math.cos(a) * 60;
-    b.vy[i] = Math.sin(a) * 60;
+  b.onda = new Uint8Array(n); b.ao = new Float32Array(n); b.lado = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    b.onda[i] = Math.floor(Math.random() * 255);
+    b.ao[i] = Math.random();
+    b.lado[i] = (Math.random() + Math.random() - 1); // mais perto da linha do meio, menos nas bordas da fita
+    b.x[i] = 1e7; // longe: no primeiro quadro cada uma vai direto para o seu ponto da onda
+    b.y[i] = 1e7;
+    b.vx[i] = 0;
+    b.vy[i] = 0;
   }
 }
 
@@ -1049,6 +1074,7 @@ export function particulas(calmo: boolean) {
     bt.classList.add('saindo');
     setTimeout(() => bt.remove(), 400);
   };
+  const ondas = criarOndas();
   // PASSEIO: onde está o ponteiro (o mouse puxa de leve) e se a pessoa está segurando o card
   const ponteiro = { x: -1e5, y: -1e5, segura: false, mouse: false };
   const aoMover = (e: PointerEvent) => {
@@ -1071,6 +1097,7 @@ export function particulas(calmo: boolean) {
     pincel.soltar(b);
     // no passeio o mesmo gesto segue para a etiqueta: o botão fica até o último bloco de dentro terminar
     if (!(b.passeio && blocos.some((f) => f.pai === b && f.estado !== 'feito'))) tirarBotao(b);
+    else b.botao?.classList.add('so-anel'); // a folha já está lá: a legenda sai de cima do texto, fica só o anel
     if (b.pai?.botao && !blocos.some((f) => f.pai === b.pai && f.estado !== 'feito')) tirarBotao(b.pai);
     // os blocos de dentro (a etiqueta da prancheta) começam agora, sem pedir outro toque
     for (const f of blocos) if (f.pai === b) { if (f.estado === 'espera') comecar(f); disparar(f); }
@@ -1102,8 +1129,11 @@ export function particulas(calmo: boolean) {
     const bt = document.createElement('button');
     bt.type = 'button';
     bt.className = 'mv-montar';
-    bt.innerHTML = `<span class="mv-montar-etiqueta mono chanfro"><span class="led"></span><span class="mv-montar-texto">${texto}</span></span>`;
     if (b.passeio) {
+      // um indicador, não um botão: um anel fino com um ponto de luz (pulsa devagar) e uma legenda pequena;
+      // segurando, o anel se enche de verde com a construção
+      bt.innerHTML = `<span class="mv-segure"><span class="mv-anel"><span class="led"></span></span><span class="mv-montar-texto mono">${texto}</span></span>`;
+      bt.setAttribute('aria-label', texto);
       bt.dataset.segurar = '';
       const segurar = (x: number, y: number) => {
         ponteiro.segura = true;
@@ -1127,7 +1157,10 @@ export function particulas(calmo: boolean) {
       });
       bt.addEventListener('keyup', soltarDedo);
       bt.addEventListener('blur', soltarDedo);
-    } else bt.addEventListener('click', () => disparar(b));
+    } else {
+      bt.innerHTML = `<span class="mv-montar-etiqueta mono chanfro"><span class="led"></span><span class="mv-montar-texto">${texto}</span></span>`;
+      bt.addEventListener('click', () => disparar(b));
+    }
     b.el.after(bt);
     b.botao = bt;
     posicionarBotao(b);
@@ -1299,12 +1332,13 @@ export function particulas(calmo: boolean) {
       const grupo = blocos.filter((f) => f === b || f.pai === b);
       const n = grupo.reduce((s, f) => s + (f.amostrado || f.estado === 'feito' ? f.n || 1 : 1), 0);
       // conta quem já foi chamada (responde no instante do toque; o pouso vem logo depois)
-      const chamadas = (f: Bloco) => { let c = 0; for (let i = 0; i < f.n; i++) if (f.relogio >= f.vez[i]) c++; return c; };
+      const chamadas = (f: Bloco) => { let c = 0; for (let i = 0; i < f.n; i++) if (f.relogio > 0 && f.relogio >= f.vez[i]) c++; return c; };
       const feitas = grupo.reduce((s, f) => s + (f.estado === 'feito' ? f.n || 1 : f.amostrado && Number.isFinite(f.disparo) ? chamadas(f) : 0), 0);
-      const p = Math.min(99, Math.floor((feitas / n) * 100));
+      const p = Math.min(0.99, feitas / n);
       const rot = b.botao.querySelector('.mv-montar-texto');
-      const txt = !p && !ponteiro.segura ? (em ? 'Hold to build' : 'Segure para construir') : ponteiro.segura ? `${em ? 'Building' : 'Construindo'} · ${p}%` : `${em ? 'Hold to continue' : 'Segure para continuar'} · ${p}%`;
-      if (rot && rot.textContent !== txt) rot.textContent = txt;
+      const txt = !p && !ponteiro.segura ? (em ? 'Hold to build' : 'Segure para construir') : ponteiro.segura ? (em ? 'Building' : 'Construindo') : (em ? 'Hold to continue' : 'Segure para continuar');
+      if (rot && rot.textContent !== txt) { rot.textContent = txt; b.botao.setAttribute('aria-label', txt); }
+      b.botao.querySelector<HTMLElement>('.mv-anel')?.style.setProperty('--p', p.toFixed(3));
     }
     pincel.tracos(total);
     for (const [k, b] of blocos.entries()) {
@@ -1327,33 +1361,48 @@ export function particulas(calmo: boolean) {
       let vy = b.vy[i];
       let ax: number;
       let ay: number;
-      const tarde = b.passeio ? b.relogio - b.vez[i] : t - b.disparo - b.vez[i];
+      const tarde = b.passeio ? (b.relogio > 0 ? b.relogio - b.vez[i] : -1) : t - b.disparo - b.vez[i]; // passeio: ninguém sai antes do primeiro toque
       if (!(tarde >= 0) && b.chegada) continue; // espera fora da tela
       if (!(tarde >= 0) && b.passeio) {
-        // PASSEIO: soltas na tela, levadas pelo fluxo, presas por bordas macias; o ponteiro as puxa
-        const X = b.telaX + x;
-        const Y = b.telaY + y;
-        if ((i & 1) === par || b.quadros === 1) { fluxo(X, Y, t, vel); b.fx[i] = vel.x; b.fy[i] = vel.y; }
-        ax = (b.fx[i] * 1.3 - vx) * 1.6;
-        ay = (b.fy[i] * 1.3 - vy) * 1.6;
+        // PASSEIO EM ONDAS: o seu ponto na onda (na tela), e a velocidade dele
+        const o = ondas[b.onda[i] % ondas.length];
         const W = innerWidth;
         const H = innerHeight;
-        const m = 24;
-        if (X < m) ax += (m - X) * 6; else if (X > W - m) ax -= (X - W + m) * 6;
-        if (Y < m) ay += (m - Y) * 6; else if (Y > H - m) ay -= (Y - H + m) * 6;
-        const dx = ponteiro.x - X;
-        const dy = ponteiro.y - Y;
+        const vao = W + MARGEM_ONDA * 2;
+        let X = (b.ao[i] * vao + o.dir * o.vel * t) % vao;
+        if (X < 0) X += vao;
+        X -= MARGEM_ONDA;
+        const fase = o.k * X - o.w * o.dir * t + o.fase;
+        const Y = H * o.y + 0.04 * H * Math.sin(0.15 * t + o.deriva) + o.amp * Math.sin(fase) + b.lado[i] * o.esp;
+        const vX = o.dir * o.vel;
+        const vY = o.amp * Math.cos(fase) * (o.k * vX - o.w * o.dir);
+        const px = b.telaX + x;
+        const py = b.telaY + y;
+        if (Math.abs(px - X) > W / 2) {
+          // a onda deu a volta (fora da tela) ou é o primeiro quadro: vai direto para o ponto
+          b.x[i] = X - b.telaX;
+          b.y[i] = Y - b.telaY;
+          b.vx[i] = vX;
+          b.vy[i] = vY;
+          continue;
+        }
+        const k = ponteiro.segura ? 5 : 14;
+        const c = 1.8 * Math.sqrt(k);
+        ax = (X - px) * k + (vX - vx) * c;
+        ay = (Y - py) * k + (vY - vy) * c;
+        const dx = ponteiro.x - px;
+        const dy = ponteiro.y - py;
         const d = Math.sqrt(dx * dx + dy * dy) + 0.001;
         if (ponteiro.segura) {
-          // segurando: todas vêm para o dedo; as de perto giram em volta dele (o enxame que vai entrar no card)
+          // segurando: as ondas se curvam para o dedo; as de perto giram em volta dele
           const perto = Math.max(0, 1 - d / PASSEIO.puxaDedo);
-          const puxa = 140 + perto * 700;
-          ax += (dx / d) * puxa - (dy / d) * perto * 520;
-          ay += (dy / d) * puxa + (dx / d) * perto * 520;
+          const puxa = 60 + perto * 900;
+          ax += (dx / d) * puxa - (dy / d) * perto * 420;
+          ay += (dy / d) * puxa + (dx / d) * perto * 420;
         } else if (ponteiro.mouse && d < PASSEIO.puxaMouse) {
           const f = 1 - d / PASSEIO.puxaMouse;
-          ax += (dx / d) * f * 260;
-          ay += (dy / d) * f * 260;
+          ax += (dx / d) * f * 320;
+          ay += (dy / d) * f * 320;
         }
         vx += ax * dt;
         vy += ay * dt;
@@ -1515,7 +1564,7 @@ export function particulas(calmo: boolean) {
       }
       // o rastro vem da velocidade: forte na ponta, sumindo na cauda (a GPU monta o traço); ao ser chamada,
       // acende (a faísca) e vai se apagando até o brilho de viagem
-      const tarde = b.passeio ? b.relogio - b.vez[i] : t - b.disparo - b.vez[i];
+      const tarde = b.passeio ? (b.relogio > 0 ? b.relogio - b.vez[i] : -1) : t - b.disparo - b.vez[i]; // passeio: ninguém sai antes do primeiro toque
       if (!(tarde >= 0) && b.chegada) continue;
       const faisca = tarde >= 0 && tarde < FAISCA ? 1 + 2.2 * (1 - tarde / FAISCA) : 1;
       let a = entrada * faisca;

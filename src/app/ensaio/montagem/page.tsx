@@ -23,7 +23,7 @@ export default function EnsaioMontagem() {
             <span className="ensaio-letra condensada" aria-hidden="true">01</span>
             <div>
               <h2 id="jeito-topo" className="condensada">Topo · prancheta e etiqueta</h2>
-              <p>As partículas passeiam pela tela (o mouse puxa de leve). Segure o card: elas vêm para o dedo e constroem a folha; continuando, escrevem a etiqueta. Soltou, para.</p>
+              <p>As partículas correm em ondas pela tela (o mouse entorta a onda). Segure o card: as ondas se curvam para o dedo e as partículas constroem a folha; continuando, escrevem a etiqueta. Soltou, para.</p>
             </div>
             <ReverMontagem />
           </header>
