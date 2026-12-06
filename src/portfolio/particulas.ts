@@ -143,6 +143,58 @@ function corrente(X: number, Y: number, t: number, saida: { x: number; y: number
   saida.x = vx * 0.55 * u;
   saida.y = vy * 0.55 * u;
 }
+/**
+ * A mesma corrente, numa grade (um nó a cada CAMPO_PASSO px do quadro): 2 ruídos por nó em vez de 6 por partícula,
+ * e cada partícula só interpola os 4 nós em volta. A grade é refeita a cada poucos quadros (a corrente muda devagar).
+ * ψ = n1/0,24 + 0,5·n2/0,55 (em unidades da forja); a velocidade é o rotacional dela, igual a corrente().
+ */
+const CAMPO_PASSO = 20;
+const CAMPO_MARGEM = 80;
+const campo = { nx: 0, ny: 0, w: -1, h: -1, feito: -1, psi: new Float32Array(0), vx: new Float32Array(0), vy: new Float32Array(0) };
+function montarCampo(W: number, H: number, t: number) {
+  const u = CORRENTE.unidade();
+  const h = CAMPO_PASSO;
+  const nx = Math.ceil((W + 2 * CAMPO_MARGEM) / h) + 1;
+  const ny = Math.ceil((H + 2 * CAMPO_MARGEM) / h) + 1;
+  if (nx * ny > campo.psi.length) {
+    campo.psi = new Float32Array(nx * ny);
+    campo.vx = new Float32Array(nx * ny);
+    campo.vy = new Float32Array(nx * ny);
+  }
+  campo.nx = nx; campo.ny = ny; campo.w = W; campo.h = H;
+  const { psi, vx, vy } = campo;
+  const t1 = t * 0.08;
+  const t2 = t * 0.13;
+  for (let j = 0; j < ny; j++) {
+    const py = (j * h - CAMPO_MARGEM) / u;
+    for (let i = 0; i < nx; i++) {
+      const px = (i * h - CAMPO_MARGEM) / u;
+      psi[j * nx + i] = snoise(px * 0.24, py * 0.24, t1) / 0.24 + (0.5 * snoise(px * 0.55 + 3.1, py * 0.55 + 3.1, t2)) / 0.55;
+    }
+  }
+  const k = (0.55 * u * u) / h; // 0,55·u · dψ/d(px/u), com a diferença em px
+  for (let j = 0; j < ny; j++) {
+    const ja = j > 0 ? j - 1 : j, jb = j < ny - 1 ? j + 1 : j;
+    for (let i = 0; i < nx; i++) {
+      const ia = i > 0 ? i - 1 : i, ib = i < nx - 1 ? i + 1 : i;
+      vx[j * nx + i] = ((psi[jb * nx + i] - psi[ja * nx + i]) / (jb - ja)) * k;
+      vy[j * nx + i] = (-(psi[j * nx + ib] - psi[j * nx + ia]) / (ib - ia)) * k;
+    }
+  }
+}
+/** A corrente lida da grade; false se o ponto está fora dela (aí vale a conta direta). */
+function correnteCampo(X: number, Y: number, saida: { x: number; y: number }) {
+  const fx = (X + CAMPO_MARGEM) / CAMPO_PASSO;
+  const fy = (Y + CAMPO_MARGEM) / CAMPO_PASSO;
+  const i = Math.floor(fx);
+  const j = Math.floor(fy);
+  if (i < 0 || j < 0 || i >= campo.nx - 1 || j >= campo.ny - 1) return false;
+  const a = fx - i, c = fy - j, n = campo.nx, o = j * n + i;
+  const { vx, vy } = campo;
+  saida.x = (vx[o] * (1 - a) + vx[o + 1] * a) * (1 - c) + (vx[o + n] * (1 - a) + vx[o + n + 1] * a) * c;
+  saida.y = (vy[o] * (1 - a) + vy[o + 1] * a) * (1 - c) + (vy[o + n] * (1 - a) + vy[o + n + 1] * a) * c;
+  return true;
+}
 /** A viagem de fora até o card: um tempo-base mais o que a distância pede (s por px), e o quanto o caminho curva. */
 const VIAGEM = { base: 0.55, porPx: 1 / 900, curva: 0.35 };
 const pendura = (b: Bloco, tau: number) => {
@@ -1347,7 +1399,7 @@ export function particulas(calmo: boolean) {
   let saindoAgora = 0;
   let saindoAntes = 0;
   let limiteDpr = 2;
-  const monitor = { nivel: 0, base: 1000 / 60, janela: 0, qJanela: 0, longos: 0, ultimoQuadro: 0, ajuste: 0, subiuEm: -1e9, antes: 0, testando: false, espera: 5000, boas: 0, piso: 0, pisoAte: 0 };
+  const monitor = { nivel: 0, base: 1000 / 60, janela: 0, qJanela: 0, longos: 0, ultimoQuadro: 0, ajuste: 0, subiuEm: -1e9, antes: 0, antesLongos: 0, inicioTeste: 0, testando: false, espera: 5000, boas: 0, piso: 0, pisoAte: 0 };
   const aplicarNivel = () => {
     fracao = NIVEIS[monitor.nivel];
     cadencia = monitor.nivel >= 3 ? 3 : 2;
@@ -1355,34 +1407,47 @@ export function particulas(calmo: boolean) {
     if (novoDpr !== limiteDpr) { limiteDpr = novoDpr; medir(); }
     raizHtml.dataset.mvDesempenho = String(monitor.nivel);
   };
+  let monitorDesde = -1;
   const monitorar = (agora: number) => {
     const iv = agora - monitor.ultimoQuadro;
     monitor.ultimoQuadro = agora;
+    if (monitorDesde < 0) monitorDesde = agora;
+    if (agora - monitorDesde < 2500) return; // os primeiros segundos da página (fontes, hidratação) não contam
     if (iv <= 0 || iv > 250) return; // primeiro quadro, aba em segundo plano, pausa
-    if (iv > monitor.base * 2.2) monitor.longos++;
+    if (iv > monitor.base * 1.6) monitor.longos++; // perdeu ao menos um quadro da tela (a 60 Hz: 33 ms)
     monitor.janela += iv;
     monitor.qJanela++;
     if (monitor.janela < 1000) return;
     const m = monitor.janela / monitor.qJanela;
-    const engasgou = monitor.longos >= 4;
+    const longos = monitor.longos;
+    // quadros perdidos dão o tranco que a média esconde: 4 num segundo já se sentem
+    const engasgou = longos >= 4;
     monitor.janela = 0;
     monitor.qJanela = 0;
     monitor.longos = 0;
     if (m > 5 && m < monitor.base * 0.9) monitor.base = m; // a tela é mais rápida do que se supunha
-    // ainda saindo (a redução não fez efeito todo): espera, a não ser que esteja muito ruim
-    if (saindoAntes > 0 && agora - monitor.ajuste < 6000 && m < monitor.base * 1.6 && !engasgou) return;
     if (monitor.testando) {
+      // o corte só pesa quando as partículas terminam de sair (elas saem navegando, não somem): espera
+      if (saindoAntes > 0 && agora - monitor.ajuste < 6000) return;
+      const ganhou = m < monitor.antes * 0.93 || longos < monitor.antesLongos * 0.6;
+      if (!ganhou && monitor.nivel - monitor.inicioTeste < 3 && monitor.nivel < NIVEIS.length - 1) {
+        // ainda não melhorou: desce mais um degrau antes de concluir
+        monitor.nivel++;
+        monitor.ajuste = agora;
+        aplicarNivel();
+        return;
+      }
       monitor.testando = false;
-      // desceu e não melhorou: o aparelho está preso nesse ritmo; desfaz e aceita
-      if (m >= monitor.antes * 0.93 && !engasgou) {
-        monitor.nivel--;
+      if (!ganhou) {
+        // três degraus abaixo e nada: não é peso, é o ritmo do aparelho (ex.: 30 Hz no modo de economia); desfaz e aceita
+        monitor.nivel = monitor.inicioTeste;
         monitor.base = Math.max(monitor.base, m * 0.97);
         aplicarNivel();
         monitor.ajuste = agora;
         return;
       }
-    }
-    const folga = m < monitor.base * 1.05 && !engasgou;
+    } else if (saindoAntes > 0 && agora - monitor.ajuste < 6000 && m < monitor.base * 1.6 && !engasgou) return; // ainda saindo
+    const folga = m < monitor.base * 1.05 && longos <= 1;
     monitor.boas = folga ? monitor.boas + 1 : 0;
     if ((m > monitor.base * 1.25 || engasgou) && monitor.nivel < NIVEIS.length - 1 && agora - monitor.ajuste > 900) {
       if (agora - monitor.subiuEm < 4000) {
@@ -1391,8 +1456,10 @@ export function particulas(calmo: boolean) {
         monitor.piso = monitor.nivel + 1;
         monitor.pisoAte = agora + Math.max(60000, monitor.espera);
       }
+      monitor.inicioTeste = monitor.nivel;
       monitor.nivel++;
       monitor.antes = m;
+      monitor.antesLongos = longos;
       monitor.testando = true;
       monitor.ajuste = agora;
       aplicarNivel();
@@ -1671,6 +1738,13 @@ export function particulas(calmo: boolean) {
     // passeio: as nuvens nascem na tela que a pessoa está vendo AGORA (a pintura pode ter sido feita antes, rolada)
     if (b.passeio && b.quadros === 0) espalharTela(b, t, { x: regiao.modo ? regiao.px - scrollX : 0, y: regiao.modo ? regiao.py - scrollY : 0, w: regiao.w, h: regiao.h });
     const par = b.quadros++ & 1;
+    const u = CORRENTE.unidade();
+    const oriX = regiao.modo ? regiao.px - scrollX : 0;
+    const oriY = regiao.modo ? regiao.py - scrollY : 0;
+    if (b.passeio && (campo.w !== regiao.w || campo.h !== regiao.h || b.quadros - campo.feito >= cadencia || b.quadros < campo.feito)) {
+      montarCampo(regiao.w, regiao.h, t);
+      campo.feito = b.quadros;
+    }
     for (let i = 0; i < b.n; i++) {
       if (b.pousou[i] >= 0) continue;
       let x = b.x[i];
@@ -1703,11 +1777,19 @@ export function particulas(calmo: boolean) {
         if (idade < 0) { b.x[i] = x; b.y[i] = y; continue; } // ainda fora, esperando a vez de entrar
         const X = b.telaX + x;
         const Y = b.telaY + y;
-        // a corrente é suave: recalculada a cada 2 quadros (a cada 3 quando o monitor aperta)
-        if (i % cadencia === b.quadros % cadencia || b.quadros === 1) { corrente(X, Y, t, vel); b.fx[i] = vel.x; b.fy[i] = vel.y; }
-        const u = CORRENTE.unidade();
+        // a corrente vem da grade (refeita a cada 2 quadros; 3 quando o monitor aperta); fora dela, a conta direta
         const W = regiao.w;
         const H = regiao.h;
+        if (!correnteCampo(X, Y, vel)) {
+          // longe do quadro (entrando, e a corrente mudou no caminho): vem reto para dentro; ninguém vê esse trecho
+          const cx = W / 2 - X;
+          const cy = H / 2 - Y;
+          const cl = Math.hypot(cx, cy) || 1;
+          vel.x = (cx / cl) * u;
+          vel.y = (cy / cl) * u;
+        }
+        b.fx[i] = vel.x;
+        b.fy[i] = vel.y;
         // contenção suave (saiu do quadro, volta); quem ainda está entrando segue a sua linha
         const dentro = X > 0 && X < W && Y > 0 && Y < H;
         const est = b.rumo[i];
@@ -1728,8 +1810,8 @@ export function particulas(calmo: boolean) {
           const oy = ox ? 0 : m === Y ? -1 : 1;
           alvoX += ox * 150;
           alvoY += oy * 150;
-        } else if (est === 3) {
-          // voltando: um empurrão manso para dentro, até cruzar a borda
+        } else if (est === 3 || (!b.ex[i] && !dentro)) {
+          // voltando, ou entrando pela primeira vez: um empurrão manso para dentro, até cruzar a borda
           const cx = W / 2 - X;
           const cy = H / 2 - Y;
           const cl = Math.hypot(cx, cy) || 1;
@@ -1740,8 +1822,8 @@ export function particulas(calmo: boolean) {
         let captura = 0;
         if (ativo > 0) {
           const R = CORRENTE.raio * u;
-          const dx = ponteiro.x - (regiao.modo ? regiao.px - scrollX : 0) - X;
-          const dy = ponteiro.y - (regiao.modo ? regiao.py - scrollY : 0) - Y;
+          const dx = ponteiro.x - oriX - X;
+          const dy = ponteiro.y - oriY - Y;
           const d = Math.sqrt(dx * dx + dy * dy) + 1e-3;
           const ux = dx / d;
           const uy = dy / d;
