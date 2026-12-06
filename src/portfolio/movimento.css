@@ -151,6 +151,13 @@ html.mv-impressao .inicio .cordao { transform-origin: top center; }
   /* o que balança espera parado enquanto é construído: a pintura das partículas e o card de verdade coincidem
      na troca (senão, um fantasma do texto) */
   html.mv-particulas.com-js .inicio [data-particulas]:not(.mv-feito) * { animation-play-state: paused; }
+  /* a peça pendurada desde o começo: o fundo já está lá; o conteúdo espera ser escrito pelas partículas */
+  html.mv-particulas.com-js .inicio [data-pendurada]:not(.mv-feito) { -webkit-mask: none; mask: none; }
+  /* o bloco que a contém ainda não existe, mas ela (e o cordão) já: em vez da máscara, o bloco some e só elas ficam */
+  html.mv-particulas.com-js .inicio [data-particulas]:not(.mv-feito):has([data-pendurada]) { -webkit-mask: none; mask: none; }
+  html.mv-particulas.com-js .inicio [data-particulas]:not(.mv-feito):not(.mv-pintando):has([data-pendurada]) { visibility: hidden; }
+  html.mv-particulas.com-js .inicio [data-particulas]:not(.mv-feito):has([data-pendurada]) :is(.mini-cordao, [data-pendurada]) { visibility: visible; }
+  html.mv-particulas.com-js .inicio [data-pendurada]:not(.mv-feito):not(.mv-pintando) .chanfro > * { visibility: hidden; }
   /* a peça escrita (a etiqueta) também espera parada: ela mesma é o que balança */
   html.mv-particulas.com-js .inicio [data-particulas="escrita"]:not(.mv-feito) { animation-play-state: paused; }
   /* as sombras não são feitas de partículas: enquanto o card é construído elas não existem, e chegam devagar

@@ -53,7 +53,15 @@ const carimba = (b: Bloco) => b.modo === 'pouso' || b.modo === 'escrita';
  * o de fora termina; sozinha, espera o toque como os outros.
  */
 const PENDURA = 1.1; // quanto o balanço leva para assentar (s)
+/**
+ * PENDURADA (data-pendurada, ensaio de 07/12/2026): a peça escrita já está lá desde que a página abre, parada e
+ * vazia (o CSS mostra o fundo dela e esconde o conteúdo); nada desce, as partículas só escrevem.
+ * CHEGADA DE FORA (data-chegada="fora"): sem redemoinho e sem toque; as partículas entram de fora da tela,
+ * cada uma na sua vez, e vão direto para o seu ponto.
+ */
+const CHEGA_TARDE = 2.4; // de fora da tela o caminho é longo: o pouso forçado espera mais
 const pendura = (b: Bloco, tau: number) => {
+  if (b.pendurada) return { fundo: 1, giro: 0, dy: 0 };
   if (tau < 0) return { fundo: 0, giro: 0, dy: 0 };
   // o tamanho manda no balanço: a etiqueta pequena gira mais; o cartão largo, quase nada
   const amp = 0.13 * Math.min(1, 240 / Math.max(1, b.L));
@@ -94,6 +102,10 @@ interface Bloco {
   pvx: number;
   pvy: number;
   pend: { fundo: number; giro: number; dy: number };
+  /** Já pendurada desde o começo (só é escrita). */
+  pendurada: boolean;
+  /** As partículas entram de fora da tela (sem redemoinho, sem toque). */
+  chegada: boolean;
   /** Escrita: a cor do fundo da peça (0 a 1). */
   corFundo: number[];
   /** O desenho do bloco quando foi pintado (ver assinatura()). */
@@ -406,7 +418,9 @@ function amostrar(b: Bloco, pincel: Pincel) {
   const escala = Math.min(2, devicePixelRatio || 1);
   b.assinatura = assinatura(b.el);
   b.pend = { fundo: 0, giro: 0, dy: 0 };
+  b.el.classList.add('mv-pintando'); // a pendurada esconde o conteúdo até ser escrita; a pintura precisa dele
   const { tela, mapa, L, A, ox, oy } = pintar(b.el, escala);
+  b.el.classList.remove('mv-pintando');
   b.ox = ox;
   b.oy = oy;
   // o ponto de onde pende: o transform-origin da peça (no CSS, o alto do cordão)
@@ -526,7 +540,7 @@ function amostrar(b: Bloco, pincel: Pincel) {
           raios.push(ladrilho ? -(passo + 0.5) : passo * grao); // negativo: ladrilho quadrado com esse lado
           macios.push(macio);
           // escrita: saem quando a peça já quase assentou, e escrevem de cima para baixo mais depressa
-          vezes.push(b.modo === 'escrita' ? PENDURA * 0.5 + (py / A) * 0.9 + Math.random() * 0.14 : (py / A) * DESCIDA + Math.random() * 0.14 + depois);
+          vezes.push(b.modo === 'escrita' ? (b.pendurada ? 0.1 : PENDURA * 0.5) + (py / A) * 0.9 + Math.random() * 0.14 : (py / A) * DESCIDA + Math.random() * 0.14 + depois);
           break;
         }
       }
@@ -571,6 +585,7 @@ function amostrar(b: Bloco, pincel: Pincel) {
     b.vx[i] = -Math.sin(a) * giro;
     b.vy[i] = Math.cos(a) * giro;
   }
+  if (b.chegada) espalharFora(b);
   b.gpu = pincel.preparar(tela, L, A, distancia);
   b.faixaTotal = new Uint16Array(Math.ceil(A / FAIXA) + 1);
   b.faixaPousou = new Uint16Array(b.faixaTotal.length);
@@ -580,6 +595,30 @@ function amostrar(b: Bloco, pincel: Pincel) {
   if (b.modo === 'leitura') for (let i = 0; i < n; i++) b.vez[i] = Math.random() * 0.12;
   if (b.modo === 'tear') for (let i = 0; i < n; i++) b.vez[i] = Math.floor(b.ty[i] / FIO_H) * FIO_ATRASO + Math.random() * 0.08;
   b.amostrado = true;
+}
+
+/** Chegada de fora: cada partícula espera fora da tela, numa das quatro bordas (mais nas bordas maiores). */
+function espalharFora(b: Bloco) {
+  const r = b.el.getBoundingClientRect();
+  const sx = r.left + b.ox;
+  const sy = r.top + b.oy;
+  const W = innerWidth;
+  const H = innerHeight;
+  for (let i = 0; i < b.n; i++) {
+    const m = 30 + Math.random() * 260;
+    const lado = Math.random() * (W + H);
+    const outro = Math.random() < 0.5;
+    let X: number;
+    let Y: number;
+    if (lado < H) { X = outro ? -m : W + m; Y = Math.random() * H; } else { Y = outro ? -m : H + m; X = Math.random() * W; }
+    b.x[i] = X - sx;
+    b.y[i] = Y - sy;
+    // já entram andando, de leve para o lado (o fluxo curva o resto do caminho)
+    const a = Math.atan2(b.ty[i] - b.y[i], b.tx[i] - b.x[i]) + (Math.random() - 0.5) * 1.4;
+    const v = 120 + Math.random() * 220;
+    b.vx[i] = Math.cos(a) * v;
+    b.vy[i] = Math.sin(a) * v;
+  }
 }
 
 /** O campo de redemoinhos: o rotacional de ψ(x, y, t), uma soma de senos (barata e com derivada exata). */
@@ -936,7 +975,7 @@ export function particulas(calmo: boolean) {
   const blocos: Bloco[] = [...document.querySelectorAll<HTMLElement>('.inicio [data-particulas]')]
     .filter((el) => el.offsetParent)
     .map((el) => { el.classList.remove('mv-feito'); return el; }) // começa do zero (o React monta duas vezes em desenvolvimento)
-    .map((el) => ({ el, pai: null, pvx: 0, pvy: 0, pend: { fundo: 0, giro: 0, dy: 0 }, modo: (MODOS.includes(el.dataset.particulas as Modo) ? el.dataset.particulas : 'pouso') as Modo, corte: 0, ox: 0, oy: 0, mare: 0, escuro: (ESCUROS.includes(el.dataset.escuro as Escuro) ? el.dataset.escuro : 'esfumado') as Escuro, estado: 'espera', inicio: 0, antes: 0, amostrado: false, n: 0, L: 0, A: 0, novos: [], voando: 0, fim: -1, gpu: null, disparo: Infinity, botao: null, agora: 0 }) as unknown as Bloco);
+    .map((el) => ({ el, pai: null, pendurada: el.hasAttribute('data-pendurada'), chegada: el.dataset.chegada === 'fora', pvx: 0, pvy: 0, pend: { fundo: 0, giro: 0, dy: 0 }, modo: (MODOS.includes(el.dataset.particulas as Modo) ? el.dataset.particulas : 'pouso') as Modo, corte: 0, ox: 0, oy: 0, mare: 0, escuro: (ESCUROS.includes(el.dataset.escuro as Escuro) ? el.dataset.escuro : 'esfumado') as Escuro, estado: 'espera', inicio: 0, antes: 0, amostrado: false, n: 0, L: 0, A: 0, novos: [], voando: 0, fim: -1, gpu: null, disparo: Infinity, botao: null, agora: 0 }) as unknown as Bloco);
   for (const b of blocos) b.pai = blocos.find((x) => x !== b && x.el.contains(b.el)) ?? null;
   const mostrar = (b: Bloco) => b.el.classList.add('mv-feito');
   const desistir = () => {
@@ -964,13 +1003,14 @@ export function particulas(calmo: boolean) {
     pincel.soltar(b);
     tirarBotao(b);
     // os blocos de dentro (a etiqueta da prancheta) começam agora, sem pedir outro toque
-    for (const f of blocos) if (f.pai === b && f.estado === 'espera') { comecar(f); disparar(f); }
+    for (const f of blocos) if (f.pai === b) { if (f.estado === 'espera') comecar(f); disparar(f); }
   };
   /** O redemoinho recebe o toque: a montagem começa agora, de cima para baixo. */
   const disparar = (b: Bloco) => {
     if (b.estado !== 'montando' || Number.isFinite(b.disparo)) return;
     // o bloco mudou desde a pintura: pinta de novo antes de montar (é rápido, e o toque vale do mesmo jeito)
     if (b.amostrado && assinatura(b.el) !== b.assinatura) amostrar(b, pincel);
+    else if (b.amostrado && b.chegada) espalharFora(b); // de onde a tela está agora
     b.disparo = b.agora;
     tirarBotao(b);
     pedir();
@@ -1018,11 +1058,14 @@ export function particulas(calmo: boolean) {
   const pedir = () => { if (!quadro && !parado) quadro = requestAnimationFrame(passo); };
   const comecar = (b: Bloco) => {
     if (parado || b.estado !== 'espera') return;
-    if (b.pai && b.pai.estado !== 'feito') return; // espera o de fora terminar
+    // espera o de fora terminar (a pendurada já aparece com ele, vazia, à espera da sua vez de ser escrita)
+    if (b.pai && b.pai.estado !== 'feito' && !(b.pendurada && b.pai.estado === 'montando')) return;
     b.estado = 'montando';
     b.antes = 0;
     b.disparo = Infinity;
-    if (!b.pai) criarBotao(b);
+    if (b.chegada && !b.pai) b.disparo = 0; // de fora: começa sozinho, sem toque
+    else if (!b.pai) criarBotao(b);
+    for (const f of blocos) if (f.pai === b && f.pendurada) comecar(f);
     pedir();
   };
 
@@ -1171,6 +1214,7 @@ export function particulas(calmo: boolean) {
       let ax: number;
       let ay: number;
       const tarde = t - b.disparo - b.vez[i];
+      if (!(tarde >= 0) && b.chegada) continue; // espera fora da tela
       if (!(tarde >= 0)) {
         // REDEMOINHO: gira em volta do meio do bloco, cada uma na sua órbita, ondulando com o fluxo; espera o
         // toque (e, depois dele, a sua vez de descer)
@@ -1243,7 +1287,7 @@ export function particulas(calmo: boolean) {
       if (tarde > 0 && (carimba(b) || ePlanta(b))) {
         const dx = b.tx[i] - x;
         const dy = b.ty[i] - y;
-        if ((dx * dx + dy * dy < 6 && vx * vx + vy * vy < 2500) || tarde > 1.6) {
+        if ((dx * dx + dy * dy < 6 && vx * vx + vy * vy < 2500) || tarde > (b.chegada ? CHEGA_TARDE : 1.6)) {
           b.pousou[i] = t;
           b.novos.push(i);
           b.voando--;
@@ -1294,6 +1338,7 @@ export function particulas(calmo: boolean) {
       // o rastro vem da velocidade: forte na ponta, sumindo na cauda (a GPU monta o traço); ao ser chamada,
       // acende (a faísca) e vai se apagando até o brilho de viagem
       const tarde = t - b.disparo - b.vez[i];
+      if (!(tarde >= 0) && b.chegada) continue;
       const faisca = tarde >= 0 && tarde < FAISCA ? 1 + 2.2 * (1 - tarde / FAISCA) : 1;
       let a = entrada * faisca;
       if (b.modo === 'leitura' || b.modo === 'tear') {
