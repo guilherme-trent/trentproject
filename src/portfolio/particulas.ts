@@ -60,104 +60,88 @@ const PENDURA = 1.1; // quanto o balanço leva para assentar (s)
  * cada uma na sua vez, e vão direto para o seu ponto.
  */
 /**
- * PASSEIO (data-chegada="segurar", ensaio de 07/12/2026): as partículas passeiam soltas pela tela, levadas pelo
+ * PASSEIO (data-chegada="segurar", ensaio de 07/12/2026): as partículas passeiam pela tela na corrente (abaixo), levadas pelo
  * fluxo; o mouse puxa de leve as que estão perto. SEGURAR o card chama: elas se juntam em volta do dedo e
  * entram no card na ordem (a folha, depois a etiqueta), e a montagem anda só enquanto a pessoa segura. Soltou,
  * para: quem já foi chamada termina de pousar, o resto volta a passear.
  */
-const PASSEIO = { vel: 0.8, puxaDedo: 160 };
+const PASSEIO = { vel: 0.8 };
 /**
- * As MINHOCAS do passeio (07/12/2026): as partículas andam em pequenos grupos, cada um com vida própria. Uma
- * cabeça navega pela tela (vira aos poucos, por um giro que muda sozinho; desvia das bordas; fica curiosa
- * com o mouse) e o corpo segue o rastro dela, ondulando. Segurando, todas vão para o dedo e giram em volta
- * dele; chamada, a partícula sai do corpo para o card.
+ * A CORRENTE do passeio (07/12/2026): o caos da forja do Orquestrador (metropolis/forge.ts), em 2D. As
+ * partículas seguem o rotacional de um ruído simplex em duas escalas, que muda devagar; a velocidade vai até
+ * o campo com atraso (inércia), e é isso que desenha as faixas de luz independentes. Nascem em nuvens pequenas
+ * pela tela, que a corrente estica em fitas (nem soltas, nem espalhadas por igual). O PONTEIRO é o atrator da
+ * forja: segurando, captura quem está perto em órbitas de raios variados (anéis em camadas, não um nó) e puxa
+ * o resto de longe; no mouse, sem segurar, puxa de leve.
  */
-const PASSO_M = 4; // o rastro guarda um ponto a cada 4 px andados
-const PONTOS_M = 72; // corpo de até ~280 px
-const AMOSTRAS_M = 18; // o corpo, reamostrado a cada quadro
-interface Minhoca { x: number; y: number; ang: number; giro: number; vel: number; len: number; esp: number; fase: number; pts: Float32Array; cab: number; a: Float32Array }
-function criarMinhocas(): Minhoca[] {
-  const q = innerWidth < 700 ? 14 : 26;
-  return Array.from({ length: q }, () => {
-    const len = 36 + Math.random() ** 1.5 * 170; // muitas pequenas, algumas compridas
-    const m: Minhoca = {
-      x: 80 + Math.random() * (innerWidth - 160), y: 80 + Math.random() * (innerHeight - 160),
-      ang: Math.random() * Math.PI * 2, giro: 0, vel: 70 + Math.random() * 80, len,
-      esp: 2.5 + Math.random() * 4.5 + len / 60, fase: Math.random() * Math.PI * 2,
-      pts: new Float32Array(PONTOS_M * 2), cab: 0, a: new Float32Array(AMOSTRAS_M * 4),
-    };
-    // o rastro começa reto atrás da cabeça
-    for (let k = 0; k < PONTOS_M; k++) {
-      const j = (PONTOS_M - k) % PONTOS_M;
-      m.pts[j * 2] = m.x - Math.cos(m.ang) * k * PASSO_M;
-      m.pts[j * 2 + 1] = m.y - Math.sin(m.ang) * k * PASSO_M;
-    }
-    return m;
-  });
-}
-/** Vira o ângulo `a` na direção de `alvo`, no máximo `taxa` rad nesse passo. */
-const virar = (a: number, alvo: number, taxa: number) => {
-  let d = alvo - a;
-  d = Math.atan2(Math.sin(d), Math.cos(d));
-  return a + Math.max(-taxa, Math.min(taxa, d));
+const CORRENTE = {
+  /** px por unidade da forja (lá, a tela tem ~10 unidades de largura). */
+  unidade: () => Math.max(60, innerWidth / 10),
+  raio: 0.6, // o raio do atrator (unidades)
 };
-function moverMinhocas(ms: Minhoca[], dt: number, p: { x: number; y: number; segura: boolean; mouse: boolean }) {
-  const W = innerWidth;
-  const H = innerHeight;
-  const borda = 70;
-  for (const m of ms) {
-    // a vontade própria: um giro que muda devagar, sozinho
-    m.giro += (Math.random() - 0.5) * 9 * dt;
-    m.giro *= 1 - 1.1 * dt;
-    m.giro = Math.max(-2.4, Math.min(2.4, m.giro));
-    m.ang += m.giro * dt;
-    // perto da borda, volta para dentro
-    if (m.x < borda || m.x > W - borda || m.y < borda || m.y > H - borda) {
-      const fora = Math.max(borda - m.x, m.x - W + borda, borda - m.y, m.y - H + borda, 0) / borda;
-      m.ang = virar(m.ang, Math.atan2(H / 2 - m.y, W / 2 - m.x), (1.2 + fora * 3) * dt);
-    }
-    const dx = p.x - m.x;
-    const dy = p.y - m.y;
-    const d = Math.hypot(dx, dy);
-    let vel = m.vel;
-    if (p.segura) {
-      // segurando: todas vêm; perto do dedo, giram em volta dele
-      const alvo = Math.atan2(dy, dx) + (d < 110 ? Math.PI / 2 * Math.min(1, (110 - d) / 60) : 0);
-      m.ang = virar(m.ang, alvo, 4.2 * dt);
-      vel *= 1.7;
-    } else if (p.mouse && d < 240) {
-      m.ang = virar(m.ang, Math.atan2(dy, dx), 1.6 * dt * (1 - d / 240)); // curiosa
-    }
-    m.x += Math.cos(m.ang) * vel * dt;
-    m.y += Math.sin(m.ang) * vel * dt;
-    // o rastro: um ponto novo a cada PASSO_M andados
-    const ux = m.pts[m.cab * 2];
-    const uy = m.pts[m.cab * 2 + 1];
-    if (Math.hypot(m.x - ux, m.y - uy) >= PASSO_M) {
-      m.cab = (m.cab + 1) % PONTOS_M;
-      m.pts[m.cab * 2] = m.x;
-      m.pts[m.cab * 2 + 1] = m.y;
-    }
-    // o corpo reamostrado: da cabeça para trás, com a normal de cada ponto
-    for (let j = 0; j < AMOSTRAS_M; j++) {
-      const f = Math.min(PONTOS_M - 3, (j / (AMOSTRAS_M - 1)) * (m.len / PASSO_M));
-      const k = Math.floor(f);
-      const r = f - k;
-      const i0 = (m.cab - k + PONTOS_M * 2) % PONTOS_M;
-      const i1 = (i0 - 1 + PONTOS_M) % PONTOS_M;
-      const ax = k === 0 ? m.x : m.pts[i0 * 2];
-      const ay = k === 0 ? m.y : m.pts[i0 * 2 + 1];
-      const bx = m.pts[i1 * 2];
-      const by = m.pts[i1 * 2 + 1];
-      const tx = ax - bx;
-      const ty = ay - by;
-      const tl = Math.hypot(tx, ty) || 1;
-      m.a[j * 4] = ax + (bx - ax) * r;
-      m.a[j * 4 + 1] = ay + (by - ay) * r;
-      m.a[j * 4 + 2] = -ty / tl;
-      m.a[j * 4 + 3] = tx / tl;
-    }
-  }
+// ruído simplex 3D (Gustavson): o mesmo do shader da forja
+const GRAD3 = new Float32Array([1, 1, 0, -1, 1, 0, 1, -1, 0, -1, -1, 0, 1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, -1, 0, 1, 1, 0, -1, 1, 0, 1, -1, 0, -1, -1]);
+const PERM = (() => {
+  const p = Array.from({ length: 256 }, (_, i) => i);
+  for (let i = 255; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
+  const t = new Uint8Array(512);
+  for (let i = 0; i < 512; i++) t[i] = p[i & 255];
+  return t;
+})();
+function snoise(x: number, y: number, z: number) {
+  const F3 = 1 / 3;
+  const G3 = 1 / 6;
+  const s = (x + y + z) * F3;
+  const i = Math.floor(x + s);
+  const j = Math.floor(y + s);
+  const k = Math.floor(z + s);
+  const t = (i + j + k) * G3;
+  const x0 = x - i + t;
+  const y0 = y - j + t;
+  const z0 = z - k + t;
+  let i1, j1, k1, i2, j2, k2;
+  if (x0 >= y0) {
+    if (y0 >= z0) { i1 = 1; j1 = 0; k1 = 0; i2 = 1; j2 = 1; k2 = 0; } else if (x0 >= z0) { i1 = 1; j1 = 0; k1 = 0; i2 = 1; j2 = 0; k2 = 1; } else { i1 = 0; j1 = 0; k1 = 1; i2 = 1; j2 = 0; k2 = 1; }
+  } else if (y0 < z0) { i1 = 0; j1 = 0; k1 = 1; i2 = 0; j2 = 1; k2 = 1; } else if (x0 < z0) { i1 = 0; j1 = 1; k1 = 0; i2 = 0; j2 = 1; k2 = 1; } else { i1 = 0; j1 = 1; k1 = 0; i2 = 1; j2 = 1; k2 = 0; }
+  const x1 = x0 - i1 + G3, y1 = y0 - j1 + G3, z1 = z0 - k1 + G3;
+  const x2 = x0 - i2 + 2 * G3, y2 = y0 - j2 + 2 * G3, z2 = z0 - k2 + 2 * G3;
+  const x3 = x0 - 1 + 3 * G3, y3 = y0 - 1 + 3 * G3, z3 = z0 - 1 + 3 * G3;
+  const ii = i & 255, jj = j & 255, kk = k & 255;
+  const canto = (g: number, a: number, b: number, c: number) => {
+    let q = 0.6 - a * a - b * b - c * c;
+    if (q < 0) return 0;
+    q *= q;
+    const o = (g % 12) * 3;
+    return q * q * (GRAD3[o] * a + GRAD3[o + 1] * b + GRAD3[o + 2] * c);
+  };
+  return 32 * (
+    canto(PERM[ii + PERM[jj + PERM[kk]]], x0, y0, z0) +
+    canto(PERM[ii + i1 + PERM[jj + j1 + PERM[kk + k1]]], x1, y1, z1) +
+    canto(PERM[ii + i2 + PERM[jj + j2 + PERM[kk + k2]]], x2, y2, z2) +
+    canto(PERM[ii + 1 + PERM[jj + 1 + PERM[kk + 1]]], x3, y3, z3)
+  );
+}
+/** O rotacional 2D de ψ = snoise (curl2 da forja): (∂ψ/∂y, −∂ψ/∂x). */
+function curl2(x: number, y: number, z: number, saida: { x: number; y: number }) {
+  const E = 0.07;
+  const n0 = snoise(x, y, z);
+  saida.x = (snoise(x, y + E, z) - n0) / E;
+  saida.y = -(snoise(x + E, y, z) - n0) / E;
+}
+/** A corrente no ponto (px da tela) e no tempo: a velocidade-alvo, em px/s. */
+const auxC = { x: 0, y: 0 };
+function corrente(X: number, Y: number, t: number, saida: { x: number; y: number }) {
+  const u = CORRENTE.unidade();
+  const px = X / u;
+  const py = Y / u;
+  curl2(px * 0.24, py * 0.24, t * 0.08, auxC);
+  let vx = auxC.x;
+  let vy = auxC.y;
+  curl2(px * 0.55 + 3.1, py * 0.55 + 3.1, t * 0.13, auxC);
+  vx += auxC.x * 0.5;
+  vy += auxC.y * 0.5;
+  saida.x = vx * 0.55 * u;
+  saida.y = vy * 0.55 * u;
 }
 /** A viagem de fora até o card: um tempo-base mais o que a distância pede (s por px), e o quanto o caminho curva. */
 const VIAGEM = { base: 0.55, porPx: 1 / 900, curva: 0.35 };
@@ -759,14 +743,20 @@ function espalharTela(b: Bloco) {
   b.sx = new Float32Array(n); b.sy = new Float32Array(n); b.kx = new Float32Array(n); b.ky = new Float32Array(n);
   b.dur = new Float32Array(n); b.parte = new Float32Array(n);
   b.onda = new Uint8Array(n); b.ao = new Float32Array(n); b.lado = new Float32Array(n);
+  // nuvens pequenas espalhadas pela tela; a corrente as estica em fitas
+  const r = b.el.getBoundingClientRect();
+  const sx = r.left + b.ox;
+  const sy = r.top + b.oy;
+  const nuvens = Array.from({ length: Math.max(8, Math.round(n / 380)) }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: 30 + Math.random() * 70 }));
   for (let i = 0; i < n; i++) {
-    b.onda[i] = Math.floor(Math.random() * 256);
-    b.ao[i] = Math.random();
-    b.lado[i] = (Math.random() + Math.random() - 1); // mais perto da linha do meio, menos nas bordas da fita
-    b.x[i] = 1e7; // longe: no primeiro quadro cada uma vai direto para o seu ponto da onda
-    b.y[i] = 1e7;
+    const nv = nuvens[i % nuvens.length];
+    const a = Math.random() * Math.PI * 2;
+    const d = nv.r * Math.sqrt(-2 * Math.log(Math.random() + 1e-6)) * 0.5;
+    b.x[i] = nv.x + Math.cos(a) * d - sx;
+    b.y[i] = nv.y + Math.sin(a) * d - sy;
     b.vx[i] = 0;
     b.vy[i] = 0;
+    b.ao[i] = Math.random(); // o "h" da forja: o raio da órbita e o eixo de cada uma
   }
 }
 
@@ -1146,18 +1136,6 @@ export function particulas(calmo: boolean) {
     bt.classList.add('saindo');
     setTimeout(() => bt.remove(), 400);
   };
-  const minhocas = criarMinhocas();
-  // cada partícula sorteia um byte; o byte aponta para uma minhoca, mais vezes para as compridas
-  const mapaMinhoca = new Uint8Array(256);
-  {
-    const total = minhocas.reduce((s, m) => s + m.len, 0);
-    let acc = 0;
-    let q = 0;
-    for (let k = 0; k < 256; k++) {
-      while (q < minhocas.length - 1 && (k + 0.5) / 256 > (acc + minhocas[q].len) / total) { acc += minhocas[q].len; q++; }
-      mapaMinhoca[k] = q;
-    }
-  }
   // PASSEIO: onde está o ponteiro (o mouse puxa de leve) e se a pessoa está segurando o card
   const ponteiro = { x: -1e5, y: -1e5, segura: false, mouse: false };
   const aoMover = (e: PointerEvent) => {
@@ -1367,7 +1345,6 @@ export function particulas(calmo: boolean) {
 
   const vel = { x: 0, y: 0 };
   let rotulos = 0;
-  let minhocasEm = 0;
   const passo = (agora: number) => {
     quadro = 0;
     // a posição na tela vem de onde o bloco está na página menos a rolagem (ler a rolagem não força o layout);
@@ -1410,7 +1387,6 @@ export function particulas(calmo: boolean) {
       b.antes = agora;
       b.agora = (agora - b.inicio) / 1000;
       if (b.quadros % 30 === 0) posicionarBotao(b);
-      if (b.passeio && minhocasEm !== agora) { minhocasEm = agora; moverMinhocas(minhocas, dt, ponteiro); }
       b.telaX = r.left;
       b.telaY = r.top;
       if (b.passeio && ponteiro.segura && Number.isFinite(b.disparo)) b.relogio += dt * PASSEIO.vel;
@@ -1484,6 +1460,8 @@ export function particulas(calmo: boolean) {
   /** Um passo da física. */
   const mover = (b: Bloco, t: number, dt: number) => {
     if (!b.voando) return;
+    // passeio: as nuvens nascem na tela que a pessoa está vendo AGORA (a pintura pode ter sido feita antes, rolada)
+    if (b.passeio && b.quadros === 0) espalharTela(b);
     const par = b.quadros++ & 1;
     for (let i = 0; i < b.n; i++) {
       if (b.pousou[i] >= 0) continue;
@@ -1496,45 +1474,44 @@ export function particulas(calmo: boolean) {
       const tarde = b.passeio ? (b.relogio > 0 ? b.relogio - b.vez[i] : -1) : t - b.disparo - b.vez[i]; // passeio: ninguém sai antes do primeiro toque
       if (!(tarde >= 0) && b.chegada) continue; // espera fora da tela
       if (!(tarde >= 0) && b.passeio) {
-        // PASSEIO: o seu ponto no corpo da minhoca (na tela), ondulando
-        const mh = minhocas[mapaMinhoca[b.onda[i]]];
+        // PASSEIO: a corrente da forja + o atrator (o ponteiro)
+        const X = b.telaX + x;
+        const Y = b.telaY + y;
+        if ((i & 1) === par || b.quadros === 1) { corrente(X, Y, t, vel); b.fx[i] = vel.x; b.fy[i] = vel.y; }
+        const u = CORRENTE.unidade();
         const W = innerWidth;
-        const sv = b.ao[i];
-        const f = sv * (AMOSTRAS_M - 1);
-        const j = Math.min(AMOSTRAS_M - 2, Math.floor(f));
-        const rr = f - j;
-        const A = mh.a;
-        const afina = 0.25 + 0.75 * Math.sin(Math.PI * Math.min(1, sv * 1.1 + 0.06)); // cabeça redonda, rabo fino
-        const lat = (b.lado[i] * mh.esp + Math.sin(sv * 9 - t * 7 + mh.fase) * 3) * afina;
-        const X = A[j * 4] + (A[j * 4 + 4] - A[j * 4]) * rr + A[j * 4 + 2] * lat;
-        const Y = A[j * 4 + 1] + (A[j * 4 + 5] - A[j * 4 + 1]) * rr + A[j * 4 + 3] * lat;
-        const vX = Math.cos(mh.ang) * mh.vel;
-        const vY = Math.sin(mh.ang) * mh.vel;
-        const px = b.telaX + x;
-        const py = b.telaY + y;
-        if (Math.abs(px - X) > W / 2) {
-          // primeiro quadro (ou longe demais): vai direto para o seu ponto
-          b.x[i] = X - b.telaX;
-          b.y[i] = Y - b.telaY;
-          b.vx[i] = vX;
-          b.vy[i] = vY;
-          continue;
+        const H = innerHeight;
+        // contenção suave (fora da tela, volta)
+        let alvoX = b.fx[i] - (X < 0 ? X : X > W ? X - W : 0) * 1.6;
+        let alvoY = b.fy[i] - (Y < 0 ? Y : Y > H ? Y - H : 0) * 1.6;
+        const ativo = ponteiro.segura ? 1 : ponteiro.mouse ? 0.35 : 0;
+        let captura = 0;
+        if (ativo > 0) {
+          const R = CORRENTE.raio * u;
+          const dx = ponteiro.x - X;
+          const dy = ponteiro.y - Y;
+          const d = Math.sqrt(dx * dx + dy * dy) + 1e-3;
+          const ux = dx / d;
+          const uy = dy / d;
+          const h = b.ao[i];
+          const anel = R * (0.25 + 1.35 * ((h * 7.31) % 1)); // anéis em camadas
+          const alcance = R * 2.2;
+          const sm = (a: number, c: number, v: number) => { const k = Math.min(1, Math.max(0, (v - a) / (c - a))); return k * k * (3 - 2 * k); };
+          captura = ativo * (1 - sm(alcance * 0.55, alcance, d));
+          const sentido = (h * 3.7) % 1 < 0.5 ? 1 : -1;
+          const giro = 2.2 * Math.sqrt(R / (d + 0.2 * u)) * u * sentido;
+          const orbX = -uy * giro + ux * (d - anel) * 4.5;
+          const orbY = ux * giro + uy * (d - anel) * 4.5;
+          const grav = ativo * 2.6 * u * (1 - sm(alcance, alcance * 1.7, d)) * (1 - captura);
+          alvoX = alvoX + ux * grav;
+          alvoY = alvoY + uy * grav;
+          alvoX += (orbX - alvoX) * captura;
+          alvoY += (orbY - alvoY) * captura;
         }
-        const k = 70;
-        const c = 1.8 * Math.sqrt(k);
-        ax = (X - px) * k + (vX - vx) * c;
-        ay = (Y - py) * k + (vY - vy) * c;
-        const dx = ponteiro.x - px;
-        const dy = ponteiro.y - py;
-        const d = Math.sqrt(dx * dx + dy * dy) + 0.001;
-        if (ponteiro.segura) {
-          // segurando: as ondas se curvam para o dedo; as de perto giram em volta dele
-          const perto = Math.max(0, 1 - d / PASSEIO.puxaDedo);
-          ax += (dx / d) * perto * 160;
-          ay += (dy / d) * perto * 160;
-        }
-        vx += ax * dt;
-        vy += ay * dt;
+        // a velocidade vai até o alvo com atraso (2,2/s solta; 11/s capturada): a inércia desenha as faixas
+        const segue = 1 - Math.exp(-dt * (2.2 + (11 - 2.2) * captura));
+        vx += (alvoX - vx) * segue;
+        vy += (alvoY - vy) * segue;
         b.x[i] = x + vx * dt;
         b.y[i] = y + vy * dt;
         b.vx[i] = vx;
