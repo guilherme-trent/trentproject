@@ -1260,50 +1260,9 @@ export function particulas(calmo: boolean) {
   addEventListener('pointerup', soltarDedo);
   addEventListener('pointercancel', soltarDedo);
   addEventListener('blur', soltarDedo);
-  // TRAVA (pedido dele, 07/12/2026): no topo do site, a página só continua depois que a pessoa constrói o card.
-  // Até lá, o que vem depois do topo não aparece (a página termina nele). Um link da própria página (o menu,
-  // "Ver casos") conclui a construção na hora e segue; quem abre já rolado ou com #âncora não é travado.
-  const travados = blocos.filter((b) => b.passeio && b.el.closest('#topo'));
+  // o passeio do topo vive solto: a pessoa pode descer sem construir e voltar quando quiser (sem trava, 07/12)
+  const doTopo = blocos.filter((b) => b.passeio && b.el.closest('#topo'));
   const raizHtml = document.documentElement;
-  let travada = travados.length > 0 && !location.hash && scrollY < 10;
-  let ultimoCutuque = 0;
-  const cutucar = (e: Event) => {
-    if (!travada) return;
-    if (e instanceof KeyboardEvent && !['ArrowDown', 'PageDown', 'End', ' '].includes(e.key)) return;
-    if (e instanceof WheelEvent && e.deltaY <= 0) return;
-    if (scrollY + innerHeight < raizHtml.scrollHeight - 4) return; // ainda está descendo até o card
-    const bt = travados.find((b) => !b.pai)?.botao;
-    if (!bt || performance.now() - ultimoCutuque < 700) return;
-    ultimoCutuque = performance.now();
-    bt.classList.remove('cutuca');
-    void bt.offsetWidth; // reinicia a animação
-    bt.classList.add('cutuca');
-  };
-  const destravar = () => {
-    if (!travada) return;
-    travada = false;
-    raizHtml.classList.remove('mv-trava');
-  };
-  const concluirTrava = () => {
-    for (const b of travados) if (!b.pai && b.estado !== 'feito') terminar(b);
-    for (const b of travados) if (b.estado !== 'feito') terminar(b);
-    destravar();
-  };
-  const aoClicarLink = (e: MouseEvent) => {
-    if (!travada) return;
-    const a = (e.target as Element | null)?.closest?.('a[href*="#"]') as HTMLAnchorElement | null;
-    if (!a) return;
-    const url = new URL(a.href, location.href);
-    if (url.pathname !== location.pathname || !url.hash || url.hash === '#topo') return;
-    concluirTrava();
-  };
-  if (travada) {
-    raizHtml.classList.add('mv-trava');
-    addEventListener('wheel', cutucar, { passive: true });
-    addEventListener('touchmove', cutucar, { passive: true });
-    addEventListener('keydown', cutucar);
-    document.addEventListener('click', aoClicarLink, true);
-  }
   const terminar = (b: Bloco) => {
     b.estado = 'feito';
     mostrar(b);
@@ -1314,7 +1273,6 @@ export function particulas(calmo: boolean) {
     if (b.pai?.botao && !blocos.some((f) => f.pai === b.pai && f.estado !== 'feito')) tirarBotao(b.pai);
     // os blocos de dentro (a etiqueta da prancheta) começam agora, sem pedir outro toque
     for (const f of blocos) if (f.pai === b) { if (f.estado === 'espera') comecar(f); disparar(f); }
-    if (travada && travados.every((f) => f.estado === 'feito')) destravar();
     if (regiao.modo && !blocos.some((f) => f.passeio && f.estado !== 'feito')) sairRegiao();
   };
   /** O redemoinho recebe o toque: a montagem começa agora, de cima para baixo. */
@@ -1335,6 +1293,19 @@ export function particulas(calmo: boolean) {
     bt.style.top = `${b.el.offsetTop}px`;
     bt.style.width = `${b.el.offsetWidth}px`;
     bt.style.height = `${b.el.offsetHeight}px`;
+    // segure: com a etiqueta pendurada num lado e espaço livre do outro (PC), o indicador vai para o espaço livre,
+    // na altura do meio dela; sem espaço (celular), fica no centro, abaixo dela
+    const seg = b.passeio ? bt.querySelector<HTMLElement>('.mv-segure') : null;
+    const tag = seg ? b.el.querySelector<HTMLElement>('[data-pendurada]') : null;
+    if (seg && tag) {
+      const c = b.el.getBoundingClientRect();
+      const e = tag.getBoundingClientRect();
+      const livre = e.left - c.left;
+      const lado = livre >= seg.offsetWidth + 48;
+      seg.classList.toggle('ao-lado', lado);
+      seg.style.left = lado ? `${Math.round(livre / 2)}px` : '';
+      seg.style.top = lado ? `${Math.round(e.top - c.top + e.height / 2)}px` : '';
+    }
   };
   /** O botão fica ao lado do bloco no HTML (o bloco está escondido pela máscara até ser montado). */
   const criarBotao = (b: Bloco) => {
@@ -1598,10 +1569,11 @@ export function particulas(calmo: boolean) {
     fontes = true;
     for (const b of blocos) {
       const r = b.el.getBoundingClientRect();
-      // escondido pela trava (depois do topo): espera aparecer
-      if (!r.width && !r.height) { vista.observe(b.el); perto.observe(b.el); }
+      // o topo começa já (no celular, por baixo dos panos), mesmo com a página aberta mais abaixo: fica esperando a volta
+      if (doTopo.includes(b)) comecar(b);
+      else if (!r.width && !r.height) { vista.observe(b.el); perto.observe(b.el); }
       else if (r.bottom <= 0) terminar(b);
-      else if (r.top < innerHeight * 0.5 || (travada && travados.includes(b))) comecar(b); // o topo começa já (no celular, por baixo dos panos)
+      else if (r.top < innerHeight * 0.5) comecar(b);
       else { vista.observe(b.el); perto.observe(b.el); }
     }
   });
@@ -1642,6 +1614,12 @@ export function particulas(calmo: boolean) {
       if (!b.passeio && (r.bottom < -100 || r.top > innerHeight + 100)) {
         if (Number.isFinite(b.disparo)) terminar(b);
         else b.antes = 0;
+        continue;
+      }
+      // o passeio, bem longe da vista (a pessoa desceu a página), pausa: ninguém vê, e o resto da página fica leve.
+      // Presas ao quadro, as partículas continuam de onde estavam quando a pessoa volta
+      if (b.passeio && regiao.modo && b.amostrado && (regiao.py + regiao.h - scrollY < -innerHeight * 0.5 || regiao.py - scrollY > innerHeight * 2)) {
+        b.antes = 0;
         continue;
       }
       if (!b.amostrado) {
@@ -2075,11 +2053,6 @@ export function particulas(calmo: boolean) {
     rever: () => blocos.forEach(reverBloco),
     parar: () => {
       parado = true;
-      destravar();
-      removeEventListener('wheel', cutucar);
-      removeEventListener('touchmove', cutucar);
-      removeEventListener('keydown', cutucar);
-      document.removeEventListener('click', aoClicarLink, true);
       document.removeEventListener('mv-rever-bloco', aoReverBloco);
       cancelAnimationFrame(quadro);
       vista.disconnect();
