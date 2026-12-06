@@ -14,6 +14,7 @@ import { FaviconVivo } from './FaviconVivo';
 import { archivo, fontesProdutos } from './fontes';
 import { Barras, Regua } from './Pecas';
 import { PreviaCurriculo } from './PreviaCurriculo';
+import { ContatoTerminal, TopoTerminal } from './Terminal';
 import './portfolio.css';
 import './topo-ensaio.css';
 
@@ -249,19 +250,7 @@ export function TopoC({ c, particulas = '', escuro, mini }: { c: Conteudo; parti
           ))}
         </dl>
         <Regua tracos={40} passo={8} altura={8} className="folha-regua" />
-        {mini ?? (
-          <div className="mini">
-            <span className="mini-cordao" aria-hidden="true" />
-            <div className="mini-sombra">
-              <div className="mini-etiqueta chanfro">
-                <span className="furo" aria-hidden="true" />
-                <span className="mini-num condensada" data-ler-num>3</span>
-                <b>{e.produtosEmProducao}</b>
-                <small className="mono">{e.produtos.map((p) => p.nome).join(' · ')}</small>
-              </div>
-            </div>
-          </div>
-        )}
+        {mini ?? <TopoTerminal c={c} />}
       </div>
     </div>
   );
@@ -491,8 +480,7 @@ function FormacaoEFerramentas({ c }: { c: Conteudo }) {
 function Contato({ c }: { c: Conteudo }) {
   return (
     <section id="contato" className="contato secao listras" aria-labelledby="titulo-contato">
-      <span className="cordao-contato" aria-hidden="true" />
-      <CartaoContato c={c} />
+      <ContatoTerminal c={c} />
     </section>
   );
 }
