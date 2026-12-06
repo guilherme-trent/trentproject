@@ -57,6 +57,8 @@ interface Bloco {
   px: number;
   py: number;
   gpu: { cartao: WebGLTexture; mascara: WebGLTexture; quadro: WebGLFramebuffer } | null;
+  /** O tom de cada uma (0 verde escuro, 0,5 verde, 1 menta): a luz não é chapada. */
+  tom: Float32Array;
   /** O raio da órbita de cada uma no redemoinho que espera (px de CSS, a partir do meio do bloco). */
   orb: Float32Array;
   /** Quando a pessoa mandou montar (s desde o início); Infinity = o redemoinho ainda espera o toque. */
@@ -68,7 +70,7 @@ interface Bloco {
 }
 
 /** No celular, menos: o quadro tem de caber no orçamento de um aparelho médio. */
-const maxParticulas = () => (innerWidth < 700 ? 1500 : 3600);
+const maxParticulas = () => (innerWidth < 700 ? 4500 : 10000);
 /** Em quanto tempo as chamadas descem do alto ao pé do bloco. */
 const DESCIDA = 1.8;
 /** Fechar os últimos poros e trocar a textura pelo bloco de verdade (s). */
@@ -76,6 +78,11 @@ const FECHAR = 0.18;
 const TROCAR = 0.3;
 /** Quanto dura o brilho verde de quem acabou de pousar (s). */
 const BRILHO = 0.35;
+/** As duas passadas do traço: a aura (larga e fraca) e o fio. */
+const AURA = { larg: 6, ganho: 0.05 };
+const FIO = { larg: 1, ganho: 0.6 };
+/** A faísca de quem é chamado: acende ao partir e se apaga em FAISCA s. */
+const FAISCA = 0.3;
 
 /** Converte o font-stretch computado (68%) na palavra que o canvas entende. */
 function larguraFonte(stretch: string) {
@@ -340,7 +347,7 @@ function amostrar(b: Bloco, pincel: Pincel) {
     x: new Float32Array(n), y: new Float32Array(n), vx: new Float32Array(n), vy: new Float32Array(n),
     tx: Float32Array.from(xs), ty: Float32Array.from(ys), cx: Float32Array.from(cxs), cy: Float32Array.from(cys), raio: Float32Array.from(raios), vez: Float32Array.from(vezes),
     pousou: new Float32Array(n).fill(-1), novos: [], voando: n, fim: n ? -1 : 0,
-    fx: new Float32Array(n), fy: new Float32Array(n), quadros: 0, orb: new Float32Array(n),
+    fx: new Float32Array(n), fy: new Float32Array(n), quadros: 0, orb: new Float32Array(n), tom: Float32Array.from({ length: n }, () => Math.random()),
   });
   // nascem num halo sobre o bloco, já girando para o mesmo lado: o redemoinho acontece onde o card vai aparecer
   const raio = Math.hypot(L, A) / 2;
@@ -415,21 +422,29 @@ function criarPincel(tela: HTMLCanvasElement) {
     return gl.getProgramParameter(p, gl.LINK_STATUS) ? p : null;
   };
   const tracos = programa(`
-    attribute vec2 canto; attribute vec4 pv; attribute vec3 ex; uniform vec2 res; varying float va;
+    attribute vec2 canto; attribute vec4 pv; attribute vec4 ex; uniform vec2 res; uniform float larg; uniform float ganho;
+    varying float va; varying float vl; varying vec3 vc;
     void main() {
       vec2 pos = pv.xy;
-      vec2 d = pv.zw * 0.04; // o rastro: até onde a velocidade a levou um instante antes
+      float minL = 1.2 * larg;
+      vec2 d = pv.zw * 0.12; // o rastro: até onde a velocidade a levou um instante antes
       float len = length(d);
-      if (len < 0.8) { d = vec2(0.8, 0.0); len = 0.8; } // parada: vira um ponto
-      if (len > 14.0) { d *= 14.0 / len; len = 14.0; } // a mola firme acelera: o rastro não passa de um traço curto
+      if (len < minL) { d = len > 0.001 ? d / len * minL : vec2(minL, 0.0); len = minL; } // parada: vira um ponto
+      if (len > 40.0) { d *= 40.0 / len; len = 40.0; }
+      float vel = clamp((len - minL) / 34.0, 0.0, 1.0);
       vec2 dir = d / len;
-      vec2 p = pos - d * canto.x + vec2(-dir.y, dir.x) * ex.y * canto.y;
-      va = ex.x * mix(1.0, ex.z, canto.x);
+      // rápida: mais fina, mais clara e com a energia espalhada pelo rastro (a luz não se concentra num risco)
+      vec2 p = pos - d * canto.x + vec2(-dir.y, dir.x) * ex.y * larg * mix(1.0, 0.55, vel) * canto.y;
+      va = ex.x * ganho * mix(1.0, ex.z, canto.x) * mix(1.0, 0.5, vel);
+      vl = canto.y;
+      vec3 escuro = vec3(10.0, 92.0, 52.0) / 255.0, verde = vec3(31.0, 163.0, 92.0) / 255.0, menta = vec3(79.0, 210.0, 131.0) / 255.0;
+      vc = ex.w < 0.5 ? mix(escuro, verde, ex.w * 2.0) : mix(verde, menta, ex.w * 2.0 - 1.0);
+      vc = mix(vc, menta, vel * 0.6);
       vec2 c = p / res * 2.0 - 1.0;
       gl_Position = vec4(c.x, -c.y, 0.0, 1.0);
     }`, `
-    precision mediump float; varying float va;
-    void main() { gl_FragColor = vec4(vec3(31.0, 163.0, 92.0) / 255.0 * va, va); }`);
+    precision mediump float; varying float va; varying float vl; varying vec3 vc;
+    void main() { float a = va * (1.0 - vl * vl); gl_FragColor = vec4(vc * a, a); }`);
   const mascara = programa(`
     attribute vec2 p; attribute float r; uniform vec2 tam; uniform float esc; varying float quadrado;
     void main() {
@@ -452,7 +467,7 @@ function criarPincel(tela: HTMLCanvasElement) {
   gl.enable(gl.BLEND);
   // endereços guardados uma vez (pedir a cada quadro custa)
   const U = {
-    tracosRes: gl.getUniformLocation(tracos, 'res'),
+    tracosRes: gl.getUniformLocation(tracos, 'res'), larg: gl.getUniformLocation(tracos, 'larg'), ganho: gl.getUniformLocation(tracos, 'ganho'),
     tam: gl.getUniformLocation(mascara, 'tam'), esc: gl.getUniformLocation(mascara, 'esc'),
     cartaoRes: gl.getUniformLocation(cartao, 'res'), cheio: gl.getUniformLocation(cartao, 'cheio'), alfa: gl.getUniformLocation(cartao, 'alfa'),
     texCartao: gl.getUniformLocation(cartao, 'cartao'), texMascara: gl.getUniformLocation(cartao, 'mascara'),
@@ -588,13 +603,13 @@ function criarPincel(tela: HTMLCanvasElement) {
     },
     /** Começa a lista de partículas do quadro. */
     tracos(quantas: number) {
-      if (instDados.length < quantas * 7) instDados = new Float32Array(Math.ceil(quantas * 7 * 1.25));
+      if (instDados.length < quantas * 8) instDados = new Float32Array(Math.ceil(quantas * 8 * 1.25));
       ni = 0;
     },
-    /** Uma partícula: posição, velocidade (o rastro), brilho da ponta, meia largura e quanto do brilho chega à cauda. */
-    particula(x: number, y: number, vx: number, vy: number, a: number, w: number, cauda: number) {
+    /** Uma partícula: posição, velocidade (o rastro), brilho da ponta, meia largura, quanto do brilho chega à cauda e o tom. */
+    particula(x: number, y: number, vx: number, vy: number, a: number, w: number, cauda: number, tom: number) {
       const d = instDados;
-      d[ni++] = x; d[ni++] = y; d[ni++] = vx; d[ni++] = vy; d[ni++] = a; d[ni++] = w; d[ni++] = cauda;
+      d[ni++] = x; d[ni++] = y; d[ni++] = vx; d[ni++] = vy; d[ni++] = a; d[ni++] = w; d[ni++] = cauda; d[ni++] = tom;
     },
     desenharTracos() {
       if (!ni) return;
@@ -608,11 +623,16 @@ function criarPincel(tela: HTMLCanvasElement) {
       }
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, instDados.subarray(0, ni));
       soltarAtributos();
-      ligar(A.pv, 4, 28, 0, 1);
-      ligar(A.ex, 3, 28, 16, 1);
+      ligar(A.pv, 4, 32, 0, 1);
+      ligar(A.ex, 4, 32, 16, 1);
       gl.bindBuffer(gl.ARRAY_BUFFER, bufCanto);
       ligar(A.canto, 2, 8, 0);
-      inst.drawArraysInstancedANGLE(gl.TRIANGLES, 0, 6, ni / 7);
+      // duas passadas, como luz: uma aura larga e quase transparente, e o fio por cima. Cada uma é fraca;
+      // a forma aparece onde muitas se somam (a mistura "por cima" de traços fracos acumula como 1 − e^(−n·a))
+      gl.uniform1f(U.larg, AURA.larg); gl.uniform1f(U.ganho, AURA.ganho);
+      inst.drawArraysInstancedANGLE(gl.TRIANGLES, 0, 6, ni / 8);
+      gl.uniform1f(U.larg, FIO.larg); gl.uniform1f(U.ganho, FIO.ganho);
+      inst.drawArraysInstancedANGLE(gl.TRIANGLES, 0, 6, ni / 8);
     },
   };
 }
@@ -887,12 +907,15 @@ export function particulas(calmo: boolean) {
       const p = b.pousou[i];
       if (p >= 0) {
         // acabou de pousar: um brilho verde que se apaga na cor de verdade do que ela formou
-        const brilho = 0.9 * (1 - (t - p) / BRILHO);
-        if (brilho > 0) pincel.particula(x + 0.9, y, 0, 0, brilho, 0.9, 1);
+        const brilho = 1.6 * (1 - (t - p) / BRILHO);
+        if (brilho > 0) pincel.particula(x, y, 0, 0, brilho, 1, 1, 0.5);
         continue;
       }
-      // o rastro vem da velocidade: forte na ponta, sumindo na cauda (a GPU monta o traço)
-      pincel.particula(x, y, b.vx[i], b.vy[i], 0.95 * entrada, 0.65, 0);
+      // o rastro vem da velocidade: forte na ponta, sumindo na cauda (a GPU monta o traço); ao ser chamada,
+      // acende (a faísca) e vai se apagando até o brilho de viagem
+      const tarde = t - b.disparo - b.vez[i];
+      const faisca = tarde >= 0 && tarde < FAISCA ? 1 + 2.2 * (1 - tarde / FAISCA) : 1;
+      pincel.particula(x, y, b.vx[i], b.vy[i], entrada * faisca, 0.65, 0, b.tom[i]);
     }
   };
 
