@@ -96,6 +96,9 @@ interface Bloco {
   /** Onde o bloco está na página (px de CSS): a posição na tela sai daqui e da rolagem, sem medir o layout. */
   px: number;
   py: number;
+  /** Onde a área pintada começa em relação ao bloco (negativo quando algo transborda para cima ou para a esquerda). */
+  ox: number;
+  oy: number;
   gpu: { cartao: WebGLTexture; mascara: WebGLTexture; quadro: WebGLFramebuffer; distancia: WebGLTexture | null } | null;
   /** O tom de cada uma (0 verde escuro, 0,5 verde, 1 menta): a luz não é chapada. */
   tom: Float32Array;
@@ -169,9 +172,27 @@ type Recorte = { w: number; h: number; cx: number; cy: number; giro: Linear; pol
  * chanfrados (clip-path) recortam o elemento e tudo dentro dele; a opacidade se acumula.
  */
 function pintar(el: HTMLElement, escala: number) {
-  const r = el.getBoundingClientRect();
-  const L = Math.ceil(r.width);
-  const A = Math.ceil(r.height);
+  // a área pintada é a do bloco MAIS o que transborda dele (a etiqueta preta passa da folha para a direita e o
+  // cordão sobe acima dela): recortada no bloco, ela montava menor e "crescia" na troca para o card de verdade
+  const caixaBloco = el.getBoundingClientRect();
+  let x0 = caixaBloco.left;
+  let y0 = caixaBloco.top;
+  let x1 = caixaBloco.right;
+  let y1 = caixaBloco.bottom;
+  for (const f of el.querySelectorAll('*')) {
+    const q = f.getBoundingClientRect();
+    if (!q.width || !q.height) continue;
+    x0 = Math.min(x0, q.left); y0 = Math.min(y0, q.top); x1 = Math.max(x1, q.right); y1 = Math.max(y1, q.bottom);
+  }
+  // sem exagero: um enfeite muito para fora não pode fazer a pintura virar a página inteira
+  const FOLGA = 160;
+  x0 = Math.floor(Math.max(x0, caixaBloco.left - FOLGA));
+  y0 = Math.floor(Math.max(y0, caixaBloco.top - FOLGA));
+  x1 = Math.min(x1, caixaBloco.right + FOLGA);
+  y1 = Math.min(y1, caixaBloco.bottom + FOLGA);
+  const r = { left: x0, top: y0 };
+  const L = Math.ceil(x1 - x0);
+  const A = Math.ceil(y1 - y0);
   const tela = document.createElement('canvas');
   tela.width = Math.ceil(L * escala);
   tela.height = Math.ceil(A * escala);
@@ -310,7 +331,7 @@ function pintar(el: HTMLElement, escala: number) {
     if (t && t !== 'none') { const m = new DOMMatrix(t); giro = vezes([m.a, m.b, m.c, m.d], giro); }
   }
   andar(el, giro, 1);
-  return { tela, mapa, L, A };
+  return { tela, mapa, L, A, ox: x0 - caixaBloco.left, oy: y0 - caixaBloco.top };
 }
 
 /**
@@ -320,7 +341,9 @@ function pintar(el: HTMLElement, escala: number) {
  */
 function amostrar(b: Bloco, pincel: Pincel) {
   const escala = Math.min(2, devicePixelRatio || 1);
-  const { tela, mapa, L, A } = pintar(b.el, escala);
+  const { tela, mapa, L, A, ox, oy } = pintar(b.el, escala);
+  b.ox = ox;
+  b.oy = oy;
   // a amostra é lida na escala 1 (uma cópia reduzida)
   const um = document.createElement('canvas');
   um.width = L;
@@ -783,7 +806,7 @@ export function particulas(calmo: boolean) {
   const blocos: Bloco[] = [...document.querySelectorAll<HTMLElement>('.inicio [data-particulas]')]
     .filter((el) => el.offsetParent)
     .map((el) => { el.classList.remove('mv-feito'); return el; }) // começa do zero (o React monta duas vezes em desenvolvimento)
-    .map((el) => ({ el, modo: (MODOS.includes(el.dataset.particulas as Modo) ? el.dataset.particulas : 'pouso') as Modo, corte: 0, estado: 'espera', inicio: 0, antes: 0, amostrado: false, n: 0, L: 0, A: 0, novos: [], voando: 0, fim: -1, gpu: null, disparo: Infinity, botao: null, agora: 0 }) as unknown as Bloco);
+    .map((el) => ({ el, modo: (MODOS.includes(el.dataset.particulas as Modo) ? el.dataset.particulas : 'pouso') as Modo, corte: 0, ox: 0, oy: 0, estado: 'espera', inicio: 0, antes: 0, amostrado: false, n: 0, L: 0, A: 0, novos: [], voando: 0, fim: -1, gpu: null, disparo: Infinity, botao: null, agora: 0 }) as unknown as Bloco);
   const mostrar = (b: Bloco) => b.el.classList.add('mv-feito');
   const desistir = () => {
     blocos.forEach((b) => { b.estado = 'feito'; mostrar(b); });
@@ -915,8 +938,8 @@ export function particulas(calmo: boolean) {
       if (b.estado !== 'montando') return null;
       if (!b.amostrado || b.quadros % 30 === 0) {
         const r = b.el.getBoundingClientRect();
-        b.px = r.left + rx;
-        b.py = r.top + ry;
+        b.px = r.left + rx + (b.ox || 0);
+        b.py = r.top + ry + (b.oy || 0);
       }
       const top = b.py - ry;
       return { left: b.px - rx, top, bottom: top + (b.A || 1) };
