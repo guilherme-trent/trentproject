@@ -117,7 +117,8 @@ function Topo({ c }: { c: Conteudo }) {
 
       <TopoA c={c} />
       <TopoB c={c} />
-      <TopoC c={c} />
+      {/* ENSAIO 07/12: as partículas passeiam em minhocas; segurar o card as chama (e só então a página continua) */}
+      <TopoC c={c} particulas="pouso" chegada="segurar" mini={<MiniEtiqueta c={c} particulas="escrita" pendurada chegada="segurar" />} />
 
       <Regua tracos={60} passo={8} altura={10} className="regua-topo" />
     </section>

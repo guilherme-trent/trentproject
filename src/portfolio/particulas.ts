@@ -65,28 +65,100 @@ const PENDURA = 1.1; // quanto o balanço leva para assentar (s)
  * entram no card na ordem (a folha, depois a etiqueta), e a montagem anda só enquanto a pessoa segura. Soltou,
  * para: quem já foi chamada termina de pousar, o resto volta a passear.
  */
-const PASSEIO = { vel: 0.8, puxaMouse: 140, puxaDedo: 420 };
+const PASSEIO = { vel: 0.8, puxaDedo: 160 };
 /**
- * As ondas do passeio: cada uma é uma fita de partículas que atravessa a tela, independente das outras (altura,
- * direção, velocidade, comprimento e balanço próprios). A partícula segue o seu ponto da onda com uma mola
- * macia: o mouse entorta a onda; segurando, as ondas se curvam para o dedo; chamada, ela sai da onda para o card.
+ * As MINHOCAS do passeio (07/12/2026): as partículas andam em pequenos grupos, cada um com vida própria. Uma
+ * cabeça navega pela tela (vira aos poucos, por um giro que muda sozinho; desvia das bordas; fica curiosa
+ * com o mouse) e o corpo segue o rastro dela, ondulando. Segurando, todas vão para o dedo e giram em volta
+ * dele; chamada, a partícula sai do corpo para o card.
  */
-interface Onda { y: number; dir: number; vel: number; amp: number; k: number; w: number; fase: number; esp: number; deriva: number }
-function criarOndas(): Onda[] {
-  const q = innerWidth < 700 ? 5 : 7;
-  return Array.from({ length: q }, (_, j) => ({
-    y: (j + 0.5) / q + (Math.random() - 0.5) * 0.06,
-    dir: j % 2 ? -1 : 1,
-    vel: 45 + Math.random() * 70,
-    amp: 16 + Math.random() * 44,
-    k: (Math.PI * 2) / (260 + Math.random() * 380),
-    w: 0.6 + Math.random() * 0.9,
-    fase: Math.random() * Math.PI * 2,
-    esp: 5 + Math.random() * 14,
-    deriva: Math.random() * Math.PI * 2,
-  }));
+const PASSO_M = 4; // o rastro guarda um ponto a cada 4 px andados
+const PONTOS_M = 72; // corpo de até ~280 px
+const AMOSTRAS_M = 18; // o corpo, reamostrado a cada quadro
+interface Minhoca { x: number; y: number; ang: number; giro: number; vel: number; len: number; esp: number; fase: number; pts: Float32Array; cab: number; a: Float32Array }
+function criarMinhocas(): Minhoca[] {
+  const q = innerWidth < 700 ? 14 : 26;
+  return Array.from({ length: q }, () => {
+    const len = 36 + Math.random() ** 1.5 * 170; // muitas pequenas, algumas compridas
+    const m: Minhoca = {
+      x: 80 + Math.random() * (innerWidth - 160), y: 80 + Math.random() * (innerHeight - 160),
+      ang: Math.random() * Math.PI * 2, giro: 0, vel: 70 + Math.random() * 80, len,
+      esp: 2.5 + Math.random() * 4.5 + len / 60, fase: Math.random() * Math.PI * 2,
+      pts: new Float32Array(PONTOS_M * 2), cab: 0, a: new Float32Array(AMOSTRAS_M * 4),
+    };
+    // o rastro começa reto atrás da cabeça
+    for (let k = 0; k < PONTOS_M; k++) {
+      const j = (PONTOS_M - k) % PONTOS_M;
+      m.pts[j * 2] = m.x - Math.cos(m.ang) * k * PASSO_M;
+      m.pts[j * 2 + 1] = m.y - Math.sin(m.ang) * k * PASSO_M;
+    }
+    return m;
+  });
 }
-const MARGEM_ONDA = 60;
+/** Vira o ângulo `a` na direção de `alvo`, no máximo `taxa` rad nesse passo. */
+const virar = (a: number, alvo: number, taxa: number) => {
+  let d = alvo - a;
+  d = Math.atan2(Math.sin(d), Math.cos(d));
+  return a + Math.max(-taxa, Math.min(taxa, d));
+};
+function moverMinhocas(ms: Minhoca[], dt: number, p: { x: number; y: number; segura: boolean; mouse: boolean }) {
+  const W = innerWidth;
+  const H = innerHeight;
+  const borda = 70;
+  for (const m of ms) {
+    // a vontade própria: um giro que muda devagar, sozinho
+    m.giro += (Math.random() - 0.5) * 9 * dt;
+    m.giro *= 1 - 1.1 * dt;
+    m.giro = Math.max(-2.4, Math.min(2.4, m.giro));
+    m.ang += m.giro * dt;
+    // perto da borda, volta para dentro
+    if (m.x < borda || m.x > W - borda || m.y < borda || m.y > H - borda) {
+      const fora = Math.max(borda - m.x, m.x - W + borda, borda - m.y, m.y - H + borda, 0) / borda;
+      m.ang = virar(m.ang, Math.atan2(H / 2 - m.y, W / 2 - m.x), (1.2 + fora * 3) * dt);
+    }
+    const dx = p.x - m.x;
+    const dy = p.y - m.y;
+    const d = Math.hypot(dx, dy);
+    let vel = m.vel;
+    if (p.segura) {
+      // segurando: todas vêm; perto do dedo, giram em volta dele
+      const alvo = Math.atan2(dy, dx) + (d < 110 ? Math.PI / 2 * Math.min(1, (110 - d) / 60) : 0);
+      m.ang = virar(m.ang, alvo, 4.2 * dt);
+      vel *= 1.7;
+    } else if (p.mouse && d < 240) {
+      m.ang = virar(m.ang, Math.atan2(dy, dx), 1.6 * dt * (1 - d / 240)); // curiosa
+    }
+    m.x += Math.cos(m.ang) * vel * dt;
+    m.y += Math.sin(m.ang) * vel * dt;
+    // o rastro: um ponto novo a cada PASSO_M andados
+    const ux = m.pts[m.cab * 2];
+    const uy = m.pts[m.cab * 2 + 1];
+    if (Math.hypot(m.x - ux, m.y - uy) >= PASSO_M) {
+      m.cab = (m.cab + 1) % PONTOS_M;
+      m.pts[m.cab * 2] = m.x;
+      m.pts[m.cab * 2 + 1] = m.y;
+    }
+    // o corpo reamostrado: da cabeça para trás, com a normal de cada ponto
+    for (let j = 0; j < AMOSTRAS_M; j++) {
+      const f = Math.min(PONTOS_M - 3, (j / (AMOSTRAS_M - 1)) * (m.len / PASSO_M));
+      const k = Math.floor(f);
+      const r = f - k;
+      const i0 = (m.cab - k + PONTOS_M * 2) % PONTOS_M;
+      const i1 = (i0 - 1 + PONTOS_M) % PONTOS_M;
+      const ax = k === 0 ? m.x : m.pts[i0 * 2];
+      const ay = k === 0 ? m.y : m.pts[i0 * 2 + 1];
+      const bx = m.pts[i1 * 2];
+      const by = m.pts[i1 * 2 + 1];
+      const tx = ax - bx;
+      const ty = ay - by;
+      const tl = Math.hypot(tx, ty) || 1;
+      m.a[j * 4] = ax + (bx - ax) * r;
+      m.a[j * 4 + 1] = ay + (by - ay) * r;
+      m.a[j * 4 + 2] = -ty / tl;
+      m.a[j * 4 + 3] = tx / tl;
+    }
+  }
+}
 /** A viagem de fora até o card: um tempo-base mais o que a distância pede (s por px), e o quanto o caminho curva. */
 const VIAGEM = { base: 0.55, porPx: 1 / 900, curva: 0.35 };
 const pendura = (b: Bloco, tau: number) => {
@@ -688,7 +760,7 @@ function espalharTela(b: Bloco) {
   b.dur = new Float32Array(n); b.parte = new Float32Array(n);
   b.onda = new Uint8Array(n); b.ao = new Float32Array(n); b.lado = new Float32Array(n);
   for (let i = 0; i < n; i++) {
-    b.onda[i] = Math.floor(Math.random() * 255);
+    b.onda[i] = Math.floor(Math.random() * 256);
     b.ao[i] = Math.random();
     b.lado[i] = (Math.random() + Math.random() - 1); // mais perto da linha do meio, menos nas bordas da fita
     b.x[i] = 1e7; // longe: no primeiro quadro cada uma vai direto para o seu ponto da onda
@@ -1074,7 +1146,18 @@ export function particulas(calmo: boolean) {
     bt.classList.add('saindo');
     setTimeout(() => bt.remove(), 400);
   };
-  const ondas = criarOndas();
+  const minhocas = criarMinhocas();
+  // cada partícula sorteia um byte; o byte aponta para uma minhoca, mais vezes para as compridas
+  const mapaMinhoca = new Uint8Array(256);
+  {
+    const total = minhocas.reduce((s, m) => s + m.len, 0);
+    let acc = 0;
+    let q = 0;
+    for (let k = 0; k < 256; k++) {
+      while (q < minhocas.length - 1 && (k + 0.5) / 256 > (acc + minhocas[q].len) / total) { acc += minhocas[q].len; q++; }
+      mapaMinhoca[k] = q;
+    }
+  }
   // PASSEIO: onde está o ponteiro (o mouse puxa de leve) e se a pessoa está segurando o card
   const ponteiro = { x: -1e5, y: -1e5, segura: false, mouse: false };
   const aoMover = (e: PointerEvent) => {
@@ -1091,6 +1174,50 @@ export function particulas(calmo: boolean) {
   addEventListener('pointerup', soltarDedo);
   addEventListener('pointercancel', soltarDedo);
   addEventListener('blur', soltarDedo);
+  // TRAVA (pedido dele, 07/12/2026): no topo do site, a página só continua depois que a pessoa constrói o card.
+  // Até lá, o que vem depois do topo não aparece (a página termina nele). Um link da própria página (o menu,
+  // "Ver casos") conclui a construção na hora e segue; quem abre já rolado ou com #âncora não é travado.
+  const travados = blocos.filter((b) => b.passeio && b.el.closest('#topo'));
+  const raizHtml = document.documentElement;
+  let travada = travados.length > 0 && !location.hash && scrollY < 10;
+  let ultimoCutuque = 0;
+  const cutucar = (e: Event) => {
+    if (!travada) return;
+    if (e instanceof KeyboardEvent && !['ArrowDown', 'PageDown', 'End', ' '].includes(e.key)) return;
+    if (e instanceof WheelEvent && e.deltaY <= 0) return;
+    if (scrollY + innerHeight < raizHtml.scrollHeight - 4) return; // ainda está descendo até o card
+    const bt = travados.find((b) => !b.pai)?.botao;
+    if (!bt || performance.now() - ultimoCutuque < 700) return;
+    ultimoCutuque = performance.now();
+    bt.classList.remove('cutuca');
+    void bt.offsetWidth; // reinicia a animação
+    bt.classList.add('cutuca');
+  };
+  const destravar = () => {
+    if (!travada) return;
+    travada = false;
+    raizHtml.classList.remove('mv-trava');
+  };
+  const concluirTrava = () => {
+    for (const b of travados) if (!b.pai && b.estado !== 'feito') terminar(b);
+    for (const b of travados) if (b.estado !== 'feito') terminar(b);
+    destravar();
+  };
+  const aoClicarLink = (e: MouseEvent) => {
+    if (!travada) return;
+    const a = (e.target as Element | null)?.closest?.('a[href*="#"]') as HTMLAnchorElement | null;
+    if (!a) return;
+    const url = new URL(a.href, location.href);
+    if (url.pathname !== location.pathname || !url.hash || url.hash === '#topo') return;
+    concluirTrava();
+  };
+  if (travada) {
+    raizHtml.classList.add('mv-trava');
+    addEventListener('wheel', cutucar, { passive: true });
+    addEventListener('touchmove', cutucar, { passive: true });
+    addEventListener('keydown', cutucar);
+    document.addEventListener('click', aoClicarLink, true);
+  }
   const terminar = (b: Bloco) => {
     b.estado = 'feito';
     mostrar(b);
@@ -1101,6 +1228,7 @@ export function particulas(calmo: boolean) {
     if (b.pai?.botao && !blocos.some((f) => f.pai === b.pai && f.estado !== 'feito')) tirarBotao(b.pai);
     // os blocos de dentro (a etiqueta da prancheta) começam agora, sem pedir outro toque
     for (const f of blocos) if (f.pai === b) { if (f.estado === 'espera') comecar(f); disparar(f); }
+    if (travada && travados.every((f) => f.estado === 'feito')) destravar();
   };
   /** O redemoinho recebe o toque: a montagem começa agora, de cima para baixo. */
   const disparar = (b: Bloco) => {
@@ -1229,7 +1357,9 @@ export function particulas(calmo: boolean) {
     fontes = true;
     for (const b of blocos) {
       const r = b.el.getBoundingClientRect();
-      if (r.bottom <= 0) terminar(b);
+      // escondido pela trava (depois do topo): espera aparecer
+      if (!r.width && !r.height) { vista.observe(b.el); perto.observe(b.el); }
+      else if (r.bottom <= 0) terminar(b);
       else if (r.top < innerHeight * 0.5) comecar(b);
       else { vista.observe(b.el); perto.observe(b.el); }
     }
@@ -1237,6 +1367,7 @@ export function particulas(calmo: boolean) {
 
   const vel = { x: 0, y: 0 };
   let rotulos = 0;
+  let minhocasEm = 0;
   const passo = (agora: number) => {
     quadro = 0;
     // a posição na tela vem de onde o bloco está na página menos a rolagem (ler a rolagem não força o layout);
@@ -1279,6 +1410,7 @@ export function particulas(calmo: boolean) {
       b.antes = agora;
       b.agora = (agora - b.inicio) / 1000;
       if (b.quadros % 30 === 0) posicionarBotao(b);
+      if (b.passeio && minhocasEm !== agora) { minhocasEm = agora; moverMinhocas(minhocas, dt, ponteiro); }
       b.telaX = r.left;
       b.telaY = r.top;
       if (b.passeio && ponteiro.segura && Number.isFinite(b.disparo)) b.relogio += dt * PASSEIO.vel;
@@ -1364,29 +1496,31 @@ export function particulas(calmo: boolean) {
       const tarde = b.passeio ? (b.relogio > 0 ? b.relogio - b.vez[i] : -1) : t - b.disparo - b.vez[i]; // passeio: ninguém sai antes do primeiro toque
       if (!(tarde >= 0) && b.chegada) continue; // espera fora da tela
       if (!(tarde >= 0) && b.passeio) {
-        // PASSEIO EM ONDAS: o seu ponto na onda (na tela), e a velocidade dele
-        const o = ondas[b.onda[i] % ondas.length];
+        // PASSEIO: o seu ponto no corpo da minhoca (na tela), ondulando
+        const mh = minhocas[mapaMinhoca[b.onda[i]]];
         const W = innerWidth;
-        const H = innerHeight;
-        const vao = W + MARGEM_ONDA * 2;
-        let X = (b.ao[i] * vao + o.dir * o.vel * t) % vao;
-        if (X < 0) X += vao;
-        X -= MARGEM_ONDA;
-        const fase = o.k * X - o.w * o.dir * t + o.fase;
-        const Y = H * o.y + 0.04 * H * Math.sin(0.15 * t + o.deriva) + o.amp * Math.sin(fase) + b.lado[i] * o.esp;
-        const vX = o.dir * o.vel;
-        const vY = o.amp * Math.cos(fase) * (o.k * vX - o.w * o.dir);
+        const sv = b.ao[i];
+        const f = sv * (AMOSTRAS_M - 1);
+        const j = Math.min(AMOSTRAS_M - 2, Math.floor(f));
+        const rr = f - j;
+        const A = mh.a;
+        const afina = 0.25 + 0.75 * Math.sin(Math.PI * Math.min(1, sv * 1.1 + 0.06)); // cabeça redonda, rabo fino
+        const lat = (b.lado[i] * mh.esp + Math.sin(sv * 9 - t * 7 + mh.fase) * 3) * afina;
+        const X = A[j * 4] + (A[j * 4 + 4] - A[j * 4]) * rr + A[j * 4 + 2] * lat;
+        const Y = A[j * 4 + 1] + (A[j * 4 + 5] - A[j * 4 + 1]) * rr + A[j * 4 + 3] * lat;
+        const vX = Math.cos(mh.ang) * mh.vel;
+        const vY = Math.sin(mh.ang) * mh.vel;
         const px = b.telaX + x;
         const py = b.telaY + y;
         if (Math.abs(px - X) > W / 2) {
-          // a onda deu a volta (fora da tela) ou é o primeiro quadro: vai direto para o ponto
+          // primeiro quadro (ou longe demais): vai direto para o seu ponto
           b.x[i] = X - b.telaX;
           b.y[i] = Y - b.telaY;
           b.vx[i] = vX;
           b.vy[i] = vY;
           continue;
         }
-        const k = ponteiro.segura ? 5 : 14;
+        const k = 70;
         const c = 1.8 * Math.sqrt(k);
         ax = (X - px) * k + (vX - vx) * c;
         ay = (Y - py) * k + (vY - vy) * c;
@@ -1396,13 +1530,8 @@ export function particulas(calmo: boolean) {
         if (ponteiro.segura) {
           // segurando: as ondas se curvam para o dedo; as de perto giram em volta dele
           const perto = Math.max(0, 1 - d / PASSEIO.puxaDedo);
-          const puxa = 60 + perto * 900;
-          ax += (dx / d) * puxa - (dy / d) * perto * 420;
-          ay += (dy / d) * puxa + (dx / d) * perto * 420;
-        } else if (ponteiro.mouse && d < PASSEIO.puxaMouse) {
-          const f = 1 - d / PASSEIO.puxaMouse;
-          ax += (dx / d) * f * 320;
-          ay += (dy / d) * f * 320;
+          ax += (dx / d) * perto * 160;
+          ay += (dy / d) * perto * 160;
         }
         vx += ax * dt;
         vy += ay * dt;
@@ -1581,7 +1710,7 @@ export function particulas(calmo: boolean) {
         const v = Math.hypot(b.vx[i], b.vy[i]);
         const k = v > 600 ? 600 / v : 1;
         // passeando (ainda não chamada): mais calma, para não tomar a tela; chamada: acesa
-        const calma = b.passeio && !(tarde >= 0) ? 0.6 : 1;
+        const calma = b.passeio && !(tarde >= 0) ? 0.75 : 1;
         pincel.particula(x, y, b.vx[i] * k, b.vy[i] * k, a * 1.6 * calma, 0.8, 0, b.tom[i]);
         continue;
       }
@@ -1628,6 +1757,11 @@ export function particulas(calmo: boolean) {
     rever: () => blocos.forEach(reverBloco),
     parar: () => {
       parado = true;
+      destravar();
+      removeEventListener('wheel', cutucar);
+      removeEventListener('touchmove', cutucar);
+      removeEventListener('keydown', cutucar);
+      document.removeEventListener('click', aoClicarLink, true);
       document.removeEventListener('mv-rever-bloco', aoReverBloco);
       cancelAnimationFrame(quadro);
       vista.disconnect();
