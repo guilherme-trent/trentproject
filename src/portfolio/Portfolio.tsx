@@ -236,10 +236,10 @@ function TopoB({ c }: { c: Conteudo }) {
 }
 
 /** C · Prancheta: a folha de habilidades presa na prancheta e uma etiqueta pequena pendurada no canto com a prova. */
-export function TopoC({ c, particulas = '' }: { c: Conteudo; particulas?: string }) {
+export function TopoC({ c, particulas = '', escuro }: { c: Conteudo; particulas?: string; escuro?: string }) {
   const e = TOPO_ENSAIO[c.idioma];
   return (
-    <div data-particulas={particulas} className="topo-var topo-var-c entra" style={atraso(300)}>
+    <div data-particulas={particulas} data-escuro={escuro} className="topo-var topo-var-c entra" style={atraso(300)}>
       <span className="pontilhado" aria-hidden="true" />
       <div className="folha">
         <p className="folha-cab mono"><span>{e.habilidades}</span><span>{e.folha}</span></p>
@@ -496,9 +496,9 @@ function Contato({ c }: { c: Conteudo }) {
 }
 
 /** A etiqueta escura do contato (o ensaio de /ensaio/montagem também a usa, com outro id e outro jeito de montar). */
-export function CartaoContato({ c, id = 'titulo-contato', particulas = '' }: { c: Conteudo; id?: string; particulas?: string }) {
+export function CartaoContato({ c, id = 'titulo-contato', particulas = '', escuro }: { c: Conteudo; id?: string; particulas?: string; escuro?: string }) {
   return (
-      <div className="contato-etiqueta chanfro" data-revelar data-particulas={particulas}>
+      <div className="contato-etiqueta chanfro" data-revelar data-particulas={particulas} data-escuro={escuro}>
         <div className="canhoto" aria-hidden="true"><span className="furo" /><span className="n mono">Nº 006</span></div>
         <div className="corpo">
           <div>

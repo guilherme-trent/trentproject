@@ -30,6 +30,18 @@
  * dentro), onda (um anel sai do meio e acende cada ponto ao passar) e pó (grãos sorteados, primeiro junto das linhas).
  */
 type Modo = 'pouso' | 'leitura' | 'tear' | 'planta' | 'planta-cresce' | 'planta-onda' | 'planta-po';
+/**
+ * O fundo ESCURO no pouso (atributo data-escuro; ensaio de 07/12/2026): o branco fica como está, o preto tem jeitos:
+ *  - esfumado: manchas suaves meio transparentes (o atual; ele achou que parece falha);
+ *  - nevoa: manchas bem largas e fracas, que se somam num escurecer liso, sem mancha;
+ *  - grao: o esfumado, mas o preto só aparece em grãos de 1 px sorteados (areia escura);
+ *  - frente: o preto sobe como uma maré lisa logo atrás das partículas que já pousaram, de cima para baixo.
+ */
+type Escuro = 'esfumado' | 'nevoa' | 'grao' | 'frente';
+const ESCUROS: Escuro[] = ['nevoa', 'grao', 'frente'];
+/** Frente: a altura de cada faixa contada (px) e quanto dela precisa ter pousado para a maré passar. */
+const FAIXA = 6;
+const FAIXA_CHEIA = 0.8;
 const MODOS: Modo[] = ['leitura', 'tear', 'planta', 'planta-cresce', 'planta-onda', 'planta-po'];
 const ePlanta = (b: Bloco) => b.modo.startsWith('planta');
 /** O número do modo no shader do cartão (0 = a máscara dos carimbos). */
@@ -57,6 +69,11 @@ const SEGUE = 22;
 
 interface Bloco {
   modo: Modo;
+  escuro: Escuro;
+  /** Frente: quantas partículas cada faixa tem e quantas já pousaram; a maré (0 a 1) e a sua versão suavizada. */
+  faixaTotal: Uint16Array;
+  faixaPousou: Uint16Array;
+  mare: number;
   /** Até onde o card já foi revelado de cima para baixo (0 a 1; leitura e planta). */
   corte: number;
   el: HTMLElement;
@@ -448,7 +465,12 @@ function amostrar(b: Bloco, pincel: Pincel) {
   } else grade(1, Math.max(10, Math.ceil(Math.sqrt(papel / (max * 0.1)))), 0, true);
   // o escuro em ESFUMADOS (o ladrilho quadrado, e depois o grão, se viam montando o card preto): manchas
   // suaves de ~4 células, meio transparentes; somadas, o preto se condensa como névoa e nenhuma peça aparece
-  if (!ePlanta(b)) grade(3, Math.max(4, Math.ceil(Math.sqrt(escuro / orcamentoEscuro))), 0.05, false, 1.9, 1);
+  if (!ePlanta(b)) {
+    const passoEscuro = Math.max(4, Math.ceil(Math.sqrt(escuro / orcamentoEscuro)));
+    if (b.escuro === 'nevoa') grade(3, passoEscuro, 0.05, false, 4, 2);
+    else if (b.escuro === 'frente') grade(3, passoEscuro, 0.05, false, 0, 0); // voam e pousam, mas não carimbam: a maré revela
+    else grade(3, passoEscuro, 0.05, false, 1.9, 1);
+  }
   grade(2, Math.max(2, Math.ceil(Math.sqrt(letra / (max * 0.6)))), 0.15, false);
 
   const n = xs.length;
@@ -473,6 +495,10 @@ function amostrar(b: Bloco, pincel: Pincel) {
     b.vy[i] = Math.cos(a) * giro;
   }
   b.gpu = pincel.preparar(tela, L, A, distancia);
+  b.faixaTotal = new Uint16Array(Math.ceil(A / FAIXA) + 1);
+  b.faixaPousou = new Uint16Array(b.faixaTotal.length);
+  for (let i = 0; i < n; i++) b.faixaTotal[Math.floor(b.ty[i] / FAIXA)]++;
+  b.mare = 0;
   // leitura: todas partem juntas para a linha; tear: cada uma REUNIR s antes do seu fio começar
   if (b.modo === 'leitura') for (let i = 0; i < n; i++) b.vez[i] = Math.random() * 0.12;
   if (b.modo === 'tear') for (let i = 0; i < n; i++) b.vez[i] = Math.floor(b.ty[i] / FIO_H) * FIO_ATRASO + Math.random() * 0.08;
@@ -571,14 +597,14 @@ function criarPincel(tela: HTMLCanvasElement) {
     void main() {
       float d = length(gl_PointCoord - 0.5) * 2.0;
       // esfumado: uma mancha suave e meio transparente; muitas somadas fecham o escuro como névoa que adensa
-      float a = macio > 0.5 ? 0.5 * exp(-d * d * 4.0) * (1.0 - smoothstep(0.85, 1.0, d)) : 1.0 - smoothstep(0.6, 1.0, d);
+      float a = macio > 0.5 ? (macio > 1.5 ? 0.16 : 0.5) * exp(-d * d * 4.0) * (1.0 - smoothstep(0.85, 1.0, d)) : 1.0 - smoothstep(0.6, 1.0, d);
       gl_FragColor = vec4(quadrado > 0.5 ? 1.0 : a);
     }`);
   const cartao = programa(`
     attribute vec2 p; attribute vec2 uv; uniform vec2 res; varying vec2 vuv;
     void main() { vuv = uv; vec2 c = p / res * 2.0 - 1.0; gl_Position = vec4(c.x, -c.y, 0.0, 1.0); }`, `
     precision mediump float; varying vec2 vuv; uniform sampler2D cartao; uniform sampler2D mascara; uniform float cheio; uniform float alfa;
-    uniform sampler2D distancia; uniform vec2 tam; uniform float modo; uniform float corte; uniform float borda; uniform float tempo; uniform float fio; uniform float atraso; uniform float dur;
+    uniform sampler2D distancia; uniform vec2 tam; uniform float escuro; uniform float mare; uniform float modo; uniform float corte; uniform float borda; uniform float tempo; uniform float fio; uniform float atraso; uniform float dur;
     void main() {
       float m = texture2D(mascara, vuv).a;
       if (modo > 0.5 && modo < 1.5) m = 1.0 - smoothstep(corte - borda, corte, vuv.y); // um corte que desce
@@ -599,8 +625,14 @@ function criarPincel(tela: HTMLCanvasElement) {
         float d = texture2D(distancia, vuv).a;
         m = step(h * 0.65 + d * 0.35, corte);
       }
+      vec4 cor = texture2D(cartao, vuv);
+      if (escuro > 0.5 && cor.a > 0.5 && max(max(cor.r, cor.g), cor.b) < 0.22 * cor.a) {
+        // só o fundo escuro (as letras claras em cima dele seguem o carimbo delas)
+        if (escuro < 1.5) m = step(fract(sin(dot(floor(vuv * tam * 2.0), vec2(12.9898, 78.233))) * 43758.5453) * 0.98 + 0.01, m);
+        else m = max(m, 1.0 - smoothstep(mare - 10.0 / tam.y, mare, vuv.y));
+      }
       m = clamp(m + cheio, 0.0, 1.0);
-      gl_FragColor = texture2D(cartao, vuv) * m * alfa;
+      gl_FragColor = cor * m * alfa;
     }`);
   if (!tracos || !mascara || !cartao) return null;
   const limitePonto = (gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE) as Float32Array)[1] || 64;
@@ -610,7 +642,7 @@ function criarPincel(tela: HTMLCanvasElement) {
     tracosRes: gl.getUniformLocation(tracos, 'res'), larg: gl.getUniformLocation(tracos, 'larg'), ganho: gl.getUniformLocation(tracos, 'ganho'),
     tam: gl.getUniformLocation(mascara, 'tam'), esc: gl.getUniformLocation(mascara, 'esc'),
     cartaoRes: gl.getUniformLocation(cartao, 'res'), cheio: gl.getUniformLocation(cartao, 'cheio'), alfa: gl.getUniformLocation(cartao, 'alfa'),
-    texDist: gl.getUniformLocation(cartao, 'distancia'), tamCartao: gl.getUniformLocation(cartao, 'tam'), modo: gl.getUniformLocation(cartao, 'modo'), corte: gl.getUniformLocation(cartao, 'corte'), borda: gl.getUniformLocation(cartao, 'borda'),
+    texDist: gl.getUniformLocation(cartao, 'distancia'), escuro: gl.getUniformLocation(cartao, 'escuro'), mare: gl.getUniformLocation(cartao, 'mare'), tamCartao: gl.getUniformLocation(cartao, 'tam'), modo: gl.getUniformLocation(cartao, 'modo'), corte: gl.getUniformLocation(cartao, 'corte'), borda: gl.getUniformLocation(cartao, 'borda'),
     tempo: gl.getUniformLocation(cartao, 'tempo'), fio: gl.getUniformLocation(cartao, 'fio'), atraso: gl.getUniformLocation(cartao, 'atraso'), dur: gl.getUniformLocation(cartao, 'dur'),
     texCartao: gl.getUniformLocation(cartao, 'cartao'), texMascara: gl.getUniformLocation(cartao, 'mascara'),
   };
@@ -701,6 +733,7 @@ function criarPincel(tela: HTMLCanvasElement) {
       let n = 0;
       for (const i of b.novos) {
         const r = b.raio[i];
+        if (!r) continue; // pousou sem carimbar (o escuro da maré)
         carimbos[n++] = b.cx[i];
         carimbos[n++] = b.cy[i];
         carimbos[n++] = r < 0 ? Math.max(r, -teto) : Math.min(r, teto / 2);
@@ -730,6 +763,8 @@ function criarPincel(tela: HTMLCanvasElement) {
       gl.uniform1f(U.modo, NUM_MODO[b.modo]);
       gl.uniform1f(U.corte, corte);
       gl.uniform2f(U.tamCartao, b.L, b.A);
+      gl.uniform1f(U.escuro, b.modo !== 'pouso' ? 0 : b.escuro === 'grao' ? 1 : b.escuro === 'frente' ? 2 : 0);
+      gl.uniform1f(U.mare, b.mare);
       gl.uniform1f(U.borda, b.modo === 'planta' ? PLANTA_BORDA : b.modo === 'planta-onda' ? 0.05 : 4 / b.A);
       if (b.gpu.distancia) {
         gl.activeTexture(gl.TEXTURE2);
@@ -806,7 +841,7 @@ export function particulas(calmo: boolean) {
   const blocos: Bloco[] = [...document.querySelectorAll<HTMLElement>('.inicio [data-particulas]')]
     .filter((el) => el.offsetParent)
     .map((el) => { el.classList.remove('mv-feito'); return el; }) // começa do zero (o React monta duas vezes em desenvolvimento)
-    .map((el) => ({ el, modo: (MODOS.includes(el.dataset.particulas as Modo) ? el.dataset.particulas : 'pouso') as Modo, corte: 0, ox: 0, oy: 0, estado: 'espera', inicio: 0, antes: 0, amostrado: false, n: 0, L: 0, A: 0, novos: [], voando: 0, fim: -1, gpu: null, disparo: Infinity, botao: null, agora: 0 }) as unknown as Bloco);
+    .map((el) => ({ el, modo: (MODOS.includes(el.dataset.particulas as Modo) ? el.dataset.particulas : 'pouso') as Modo, corte: 0, ox: 0, oy: 0, mare: 0, escuro: (ESCUROS.includes(el.dataset.escuro as Escuro) ? el.dataset.escuro : 'esfumado') as Escuro, estado: 'espera', inicio: 0, antes: 0, amostrado: false, n: 0, L: 0, A: 0, novos: [], voando: 0, fim: -1, gpu: null, disparo: Infinity, botao: null, agora: 0 }) as unknown as Bloco);
   const mostrar = (b: Bloco) => b.el.classList.add('mv-feito');
   const desistir = () => {
     blocos.forEach((b) => { b.estado = 'feito'; mostrar(b); });
@@ -981,6 +1016,13 @@ export function particulas(calmo: boolean) {
       let corte = 0;
       let depois: number;
       if (b.modo === 'pouso') {
+        if (b.escuro === 'frente') {
+          // a maré para na primeira faixa que ainda não encheu; sobe lisa até lá
+          let f = 0;
+          while (f < b.faixaTotal.length && (!b.faixaTotal[f] || b.faixaPousou[f] >= b.faixaTotal[f] * FAIXA_CHEIA)) f++;
+          const alvo = Math.min(1.05, (f * FAIXA) / b.A);
+          b.mare += (alvo - b.mare) * 0.18;
+        }
         pincel.carimbar(b);
         depois = b.fim < 0 ? -1 : t - b.fim;
       } else if (ePlanta(b)) {
@@ -1101,6 +1143,7 @@ export function particulas(calmo: boolean) {
           b.pousou[i] = t;
           b.novos.push(i);
           b.voando--;
+          b.faixaPousou[Math.floor(b.ty[i] / FAIXA)]++;
           // as últimas 2% não seguram o card: os poros delas se fecham com o resto
           if (b.fim < 0 && b.voando <= b.n * 0.02) b.fim = t;
           x = b.tx[i];

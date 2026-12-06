@@ -10,13 +10,10 @@ export const metadata: Metadata = { title: 'Ensaio · Montagem dos cards', robot
 
 /** ENSAIO de 07/12/2026: os jeitos de as partículas construírem os cards, lado a lado, para escolher um. */
 const JEITOS = [
-  { id: 'pouso', letra: 'A', nome: 'Pouso', linha: 'O de antes. Cada partícula pousa e o card aparece onde ela cai.' },
-  { id: 'planta', letra: 'C1', nome: 'Planta · cobre', linha: 'As partículas desenham o contorno e as letras. Depois o card cobre o desenho, de cima para baixo.' },
-  { id: 'planta-cresce', letra: 'C2', nome: 'Planta · cresce', linha: 'O mesmo desenho. O card brota das linhas para dentro, enquanto elas se apagam.' },
-  { id: 'planta-onda', letra: 'C3', nome: 'Planta · onda', linha: 'Um anel sai do meio do card. Cada linha acende quando ele passa e vira card atrás dele.' },
-  { id: 'planta-po', letra: 'C4', nome: 'Planta · pó', linha: 'O card aparece em grãos finos sorteados, primeiro junto das linhas, até fechar.' },
-  { id: 'leitura', letra: 'B', nome: 'Leitura', linha: 'As partículas se juntam numa linha de luz que desce e imprime o card nítido atrás dela.' },
-  { id: 'tear', letra: 'D', nome: 'Tear', linha: 'As partículas correm linha por linha, da esquerda para a direita, tecendo o card.' },
+  { id: 'a1', particulas: 'pouso', escuro: 'esfumado', letra: 'A1', nome: 'Pouso · preto esfumado', linha: 'O atual. O preto aparece em manchas suaves onde as partículas pousam.' },
+  { id: 'a2', particulas: 'pouso', escuro: 'nevoa', letra: 'A2', nome: 'Pouso · preto em névoa', linha: 'Manchas bem largas e fracas que se somam: o preto escurece liso, sem mancha nem buraco.' },
+  { id: 'a3', particulas: 'pouso', escuro: 'grao', letra: 'A3', nome: 'Pouso · preto em grão', linha: 'O preto aparece em grãos de 1 px sorteados, como areia escura assentando. O branco não muda.' },
+  { id: 'a4', particulas: 'pouso', escuro: 'frente', letra: 'A4', nome: 'Pouso · preto em maré', linha: 'O preto sobe liso logo atrás das partículas que já pousaram, de cima para baixo. As letras seguem o pouso.' },
 ];
 
 export default function EnsaioMontagem() {
@@ -26,7 +23,7 @@ export default function EnsaioMontagem() {
       <section className="secao ensaio-montagem" aria-labelledby="titulo-ensaio">
         <p className="mono ensaio-rot"><span className="q" />Ensaio · 07/12</p>
         <h1 id="titulo-ensaio" className="condensada">Como os cards se montam</h1>
-        <p className="ensaio-lead">Jeitos de as partículas construírem o mesmo card. Em foco: o A e as quatro transições da planta (C1 a C4). Toque em cada um para montar. O botão Rever repete a montagem da linha.</p>
+        <p className="ensaio-lead">O pouso escolhido, com quatro jeitos de o fundo preto aparecer. O branco é o mesmo em todos. Toque em cada um para montar. O botão Rever repete a montagem da linha.</p>
         {JEITOS.map((j) => (
           <article key={j.id} className="ensaio-jeito" aria-labelledby={`jeito-${j.id}`}>
             <header className="ensaio-cab">
@@ -38,8 +35,8 @@ export default function EnsaioMontagem() {
               <ReverMontagem />
             </header>
             <div className="ensaio-cards">
-              <TopoC c={c} particulas={j.id} />
-              <div className="contato"><CartaoContato c={c} id={`contato-${j.id}`} particulas={j.id} /></div>
+              <TopoC c={c} particulas={j.particulas} escuro={j.escuro} />
+              <div className="contato"><CartaoContato c={c} id={`contato-${j.id}`} particulas={j.particulas} escuro={j.escuro} /></div>
             </div>
           </article>
         ))}
