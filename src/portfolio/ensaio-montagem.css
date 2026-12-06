@@ -25,3 +25,56 @@
     .ensaio-letra { width: 44px; height: 44px; font-size: 26px; }
   }
 }
+
+/*
+ * ENSAIO de estilos (07/12): os cards que hoje são pretos, redesenhados para as partículas. O motor pinta cor
+ * lisa, borda, fio e texto (não pinta gradiente): os estilos usam só isso, e o preto vira linha.
+ */
+.inicio {
+  .estilo-claro, .estilo-ficha, .estilo-painel {
+    .contato-etiqueta, .mini-etiqueta { clip-path: none; color: var(--tinta); }
+    .contato .num, .contato-cargo { color: var(--verde-texto); }
+    .contato .links { color: var(--suave); }
+    .contato .links a:hover, .email:hover { color: var(--verde-texto); }
+    .email { border-bottom-color: var(--tinta); }
+    .barras.claras { color: var(--tinta); opacity: 1; }
+    .mini-num { color: var(--verde-texto); }
+    .mini-etiqueta small { color: var(--suave); }
+    .furo { border: 1px solid var(--tinta); box-shadow: inset 0 0 0 3px #fff; }
+  }
+
+  /* E1 · Etiqueta clara: o mesmo desenho, em negativo */
+  .estilo-claro {
+    .contato-etiqueta, .mini-etiqueta { background: #fff; box-shadow: inset 0 0 0 2px var(--tinta); }
+    .canhoto { border-right: 1px solid var(--tinta); }
+    .canhoto .n { color: var(--suave); }
+  }
+
+  /* E2 · Ficha técnica: cada dado na sua linha, fio fino entre elas */
+  .estilo-ficha {
+    .contato-etiqueta { background: #fff; box-shadow: inset 0 0 0 1px var(--fio-forte); border-top: 4px solid var(--tinta); }
+    .canhoto { border-right: 1px solid var(--fio-forte); }
+    .canhoto .n { color: var(--suave); }
+    .contato-etiqueta .corpo { align-items: stretch; }
+    .contato .num { padding-bottom: 10px; border-bottom: 1px solid var(--fio-forte); }
+    .contato-cargo { padding-top: 10px; margin-top: 14px; border-top: 1px solid var(--fio-forte); }
+    .contato .links { justify-content: flex-end; gap: 0; padding-left: 28px; border-left: 1px solid var(--fio-forte); }
+    .contato .links a { width: 100%; padding-block: 10px; border-bottom: 1px solid var(--fio); text-align: right; }
+    .mini-etiqueta { background: #fff; box-shadow: inset 0 0 0 1px var(--fio-forte); border-top: 4px solid var(--tinta); }
+    .mini-etiqueta b { padding-top: 6px; border-top: 1px solid var(--fio-forte); }
+  }
+
+  /* E3 · Papel cinza com lombada: o preto vira uma lombada fina */
+  .estilo-painel {
+    .contato-etiqueta, .mini-etiqueta { background: var(--painel); box-shadow: inset 0 0 0 1px var(--fio); }
+    .contato-etiqueta { border-left: 10px solid var(--tinta); }
+    .mini-etiqueta { border-left: 6px solid var(--tinta); }
+    .canhoto { border-right: 1px solid var(--fio-forte); }
+    .canhoto .n { color: var(--suave); }
+  }
+
+  @media (max-width: 680px) {
+    .estilo-ficha .contato .links { padding-left: 0; border-left: 0; }
+    .estilo-ficha .contato .links a { text-align: left; }
+  }
+}

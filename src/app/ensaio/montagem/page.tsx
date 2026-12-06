@@ -10,10 +10,10 @@ export const metadata: Metadata = { title: 'Ensaio · Montagem dos cards', robot
 
 /** ENSAIO de 07/12/2026: os jeitos de as partículas construírem os cards, lado a lado, para escolher um. */
 const JEITOS = [
-  { id: 'a1', particulas: 'pouso', escuro: 'esfumado', letra: 'A1', nome: 'Pouso · preto esfumado', linha: 'O atual. O preto aparece em manchas suaves onde as partículas pousam.' },
-  { id: 'a2', particulas: 'pouso', escuro: 'nevoa', letra: 'A2', nome: 'Pouso · preto em névoa', linha: 'Manchas bem largas e fracas que se somam: o preto escurece liso, sem mancha nem buraco.' },
-  { id: 'a3', particulas: 'pouso', escuro: 'grao', letra: 'A3', nome: 'Pouso · preto em grão', linha: 'O preto aparece em grãos de 1 px sorteados, como areia escura assentando. O branco não muda.' },
-  { id: 'a4', particulas: 'pouso', escuro: 'frente', letra: 'A4', nome: 'Pouso · preto em maré', linha: 'O preto sobe liso logo atrás das partículas que já pousaram, de cima para baixo. As letras seguem o pouso.' },
+  { id: 'e1', estilo: 'estilo-claro', letra: 'E1', nome: 'Etiqueta clara', linha: 'O mesmo desenho, em negativo: papel branco, contorno de tinta e o verde nos detalhes. Recomendado: é o card branco que você já aprovou, com o desenho de etiqueta.', reco: true },
+  { id: 'e2', estilo: 'estilo-ficha', letra: 'E2', nome: 'Ficha técnica', linha: 'Cada dado na sua linha, separada por fio fino, como a folha de habilidades do topo. O nome grande abre a ficha.' },
+  { id: 'e3', estilo: 'estilo-painel', letra: 'E3', nome: 'Papel cinza com lombada', linha: 'Papel levemente cinza sobre o branco da página e uma lombada fina de tinta à esquerda. O preto vira só uma linha.' },
+  { id: 'hoje', estilo: '', letra: 'H', nome: 'Hoje (preto)', linha: 'Para comparar: o card preto atual, com o preto em maré.', escuro: 'frente' },
 ];
 
 export default function EnsaioMontagem() {
@@ -22,21 +22,21 @@ export default function EnsaioMontagem() {
     <Moldura c={c} outroIdioma={rotaInicio('en')} ancora="/">
       <section className="secao ensaio-montagem" aria-labelledby="titulo-ensaio">
         <p className="mono ensaio-rot"><span className="q" />Ensaio · 07/12</p>
-        <h1 id="titulo-ensaio" className="condensada">Como os cards se montam</h1>
-        <p className="ensaio-lead">O pouso escolhido, com quatro jeitos de o fundo preto aparecer. O branco é o mesmo em todos. Toque em cada um para montar. O botão Rever repete a montagem da linha.</p>
+        <h1 id="titulo-ensaio" className="condensada">Estilos de card para as partículas</h1>
+        <p className="ensaio-lead">Estilos para os dois cards que hoje são pretos (o contato e a etiqueta do topo), feitos para as partículas: papel claro, linhas e texto. Todos montam com o pouso. Toque em cada um para montar. O botão Rever repete a montagem da linha.</p>
         {JEITOS.map((j) => (
-          <article key={j.id} className="ensaio-jeito" aria-labelledby={`jeito-${j.id}`}>
+          <article key={j.id} className={`ensaio-jeito ${j.estilo}`} aria-labelledby={`jeito-${j.id}`}>
             <header className="ensaio-cab">
               <span className="ensaio-letra condensada" aria-hidden="true">{j.letra}</span>
               <div>
-                <h2 id={`jeito-${j.id}`} className="condensada">{j.letra} · {j.nome}</h2>
+                <h2 id={`jeito-${j.id}`} className="condensada">{j.letra} · {j.nome}{j.reco && <span className="ensaio-reco mono">Recomendado</span>}</h2>
                 <p>{j.linha}</p>
               </div>
               <ReverMontagem />
             </header>
             <div className="ensaio-cards">
-              <TopoC c={c} particulas={j.particulas} escuro={j.escuro} />
-              <div className="contato"><CartaoContato c={c} id={`contato-${j.id}`} particulas={j.particulas} escuro={j.escuro} /></div>
+              <TopoC c={c} particulas="pouso" escuro={j.escuro} />
+              <div className="contato"><CartaoContato c={c} id={`contato-${j.id}`} particulas="pouso" escuro={j.escuro} /></div>
             </div>
           </article>
         ))}
