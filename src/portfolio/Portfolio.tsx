@@ -236,10 +236,10 @@ function TopoB({ c }: { c: Conteudo }) {
 }
 
 /** C · Prancheta: a folha de habilidades presa na prancheta e uma etiqueta pequena pendurada no canto com a prova. */
-function TopoC({ c }: { c: Conteudo }) {
+export function TopoC({ c, particulas = '' }: { c: Conteudo; particulas?: string }) {
   const e = TOPO_ENSAIO[c.idioma];
   return (
-    <div data-particulas className="topo-var topo-var-c entra" style={atraso(300)}>
+    <div data-particulas={particulas} className="topo-var topo-var-c entra" style={atraso(300)}>
       <span className="pontilhado" aria-hidden="true" />
       <div className="folha">
         <p className="folha-cab mono"><span>{e.habilidades}</span><span>{e.folha}</span></p>
@@ -490,12 +490,20 @@ function Contato({ c }: { c: Conteudo }) {
   return (
     <section id="contato" className="contato secao listras" aria-labelledby="titulo-contato">
       <span className="cordao-contato" aria-hidden="true" />
-      <div className="contato-etiqueta chanfro" data-revelar data-particulas>
+      <CartaoContato c={c} />
+    </section>
+  );
+}
+
+/** A etiqueta escura do contato (o ensaio de /ensaio/montagem também a usa, com outro id e outro jeito de montar). */
+export function CartaoContato({ c, id = 'titulo-contato', particulas = '' }: { c: Conteudo; id?: string; particulas?: string }) {
+  return (
+      <div className="contato-etiqueta chanfro" data-revelar data-particulas={particulas}>
         <div className="canhoto" aria-hidden="true"><span className="furo" /><span className="n mono">Nº 006</span></div>
         <div className="corpo">
           <div>
             <p className="num mono" data-cifra>{`// 06 · ${c.contato.titulo}`}</p>
-            <h2 id="titulo-contato" className="condensada">{PESSOA.nome}</h2>
+            <h2 id={id} className="condensada">{PESSOA.nome}</h2>
             <p className="contato-cargo mono">{c.topo.cargo}</p>
             <a className="email" href={`mailto:${PESSOA.email}`}>{PESSOA.email} <span aria-hidden="true">→</span></a>
           </div>
@@ -507,7 +515,6 @@ function Contato({ c }: { c: Conteudo }) {
           </div>
         </div>
       </div>
-    </section>
   );
 }
 
