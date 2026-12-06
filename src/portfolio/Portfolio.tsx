@@ -127,7 +127,7 @@ function Topo({ c }: { c: Conteudo }) {
  * As três mostram as habilidades (as competências confirmadas do currículo, curriculo/gerar.js) e a prova
  * curta dos produtos em produção. O painel do ensaio escolhe qual aparece (classe mv-topo-a|b|c no <html>).
  */
-const TOPO_ENSAIO = {
+export const TOPO_ENSAIO = {
   pt: {
     habilidades: 'Habilidades',
     emProducao: 'Em produção',
@@ -236,7 +236,7 @@ function TopoB({ c }: { c: Conteudo }) {
 }
 
 /** C · Prancheta: a folha de habilidades presa na prancheta e uma etiqueta pequena pendurada no canto com a prova. */
-export function TopoC({ c, particulas = '', escuro }: { c: Conteudo; particulas?: string; escuro?: string }) {
+export function TopoC({ c, particulas = '', escuro, mini }: { c: Conteudo; particulas?: string; escuro?: string; mini?: ReactNode }) {
   const e = TOPO_ENSAIO[c.idioma];
   return (
     <div data-particulas={particulas} data-escuro={escuro} className="topo-var topo-var-c entra" style={atraso(300)}>
@@ -249,17 +249,19 @@ export function TopoC({ c, particulas = '', escuro }: { c: Conteudo; particulas?
           ))}
         </dl>
         <Regua tracos={40} passo={8} altura={8} className="folha-regua" />
-        <div className="mini">
-          <span className="mini-cordao" aria-hidden="true" />
-          <div className="mini-sombra">
-            <div className="mini-etiqueta chanfro">
-              <span className="furo" aria-hidden="true" />
-              <span className="mini-num condensada" data-ler-num>3</span>
-              <b>{e.produtosEmProducao}</b>
-              <small className="mono">{e.produtos.map((p) => p.nome).join(' · ')}</small>
+        {mini ?? (
+          <div className="mini">
+            <span className="mini-cordao" aria-hidden="true" />
+            <div className="mini-sombra">
+              <div className="mini-etiqueta chanfro">
+                <span className="furo" aria-hidden="true" />
+                <span className="mini-num condensada" data-ler-num>3</span>
+                <b>{e.produtosEmProducao}</b>
+                <small className="mono">{e.produtos.map((p) => p.nome).join(' · ')}</small>
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

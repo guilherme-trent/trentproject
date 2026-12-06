@@ -1,19 +1,19 @@
 import type { Metadata, Viewport } from 'next';
-import { CartaoContato, Moldura, TopoC } from '@/portfolio/Portfolio';
+import { Moldura, TopoC } from '@/portfolio/Portfolio';
 import { rotaInicio } from '@/portfolio/conteudo';
 import { CONTEUDO } from '@/portfolio/textos';
 import { ReverMontagem } from '@/portfolio/ReverMontagem';
+import { ContatoLinha, ContatoTerminal, ContatoTipo, TopoLinha, TopoTerminal, TopoTipo } from '@/portfolio/ensaio/Conceitos';
 import '@/portfolio/ensaio-montagem.css';
 
 export const viewport: Viewport = { themeColor: '#ffffff', colorScheme: 'light' };
 export const metadata: Metadata = { title: 'Ensaio · Montagem dos cards', robots: { index: false, follow: false } };
 
-/** ENSAIO de 07/12/2026: os jeitos de as partículas construírem os cards, lado a lado, para escolher um. */
-const JEITOS = [
-  { id: 'e1', estilo: 'estilo-claro', letra: 'E1', nome: 'Etiqueta clara', linha: 'O mesmo desenho, em negativo: papel branco, contorno de tinta e o verde nos detalhes. Recomendado: é o card branco que você já aprovou, com o desenho de etiqueta.', reco: true },
-  { id: 'e2', estilo: 'estilo-ficha', letra: 'E2', nome: 'Ficha técnica', linha: 'Cada dado na sua linha, separada por fio fino, como a folha de habilidades do topo. O nome grande abre a ficha.' },
-  { id: 'e3', estilo: 'estilo-painel', letra: 'E3', nome: 'Papel cinza com lombada', linha: 'Papel levemente cinza sobre o branco da página e uma lombada fina de tinta à esquerda. O preto vira só uma linha.' },
-  { id: 'hoje', estilo: '', letra: 'H', nome: 'Hoje (preto)', linha: 'Para comparar: o card preto atual, com o preto em maré.', escuro: 'frente' },
+/** ENSAIO de 07/12/2026: outras formas para os lugares dos cards pretos (a etiqueta do topo e o contato). */
+const IDEIAS = [
+  { id: 'tipo', letra: '1', nome: 'Tipografia', linha: 'Sem caixa: o tamanho da letra é o desenho. Um 3 enorme ao lado dos produtos; no contato, o nome em letra gigante e o e-mail como a frase principal.', Topo: TopoTipo, Contato: ContatoTipo },
+  { id: 'linha', letra: '2', nome: 'Linha', linha: 'Um trilho com estações, como um mapa de metrô. Os três produtos são paradas; no contato, cada parada é um jeito de falar comigo.', Topo: TopoLinha, Contato: ContatoLinha },
+  { id: 'term', letra: '3', nome: 'Terminal', linha: 'Perguntas e respostas, como na linha de comando: quem sou, como falar comigo, onde estão os links.', Topo: TopoTerminal, Contato: ContatoTerminal },
 ];
 
 export default function EnsaioMontagem() {
@@ -22,21 +22,21 @@ export default function EnsaioMontagem() {
     <Moldura c={c} outroIdioma={rotaInicio('en')} ancora="/">
       <section className="secao ensaio-montagem" aria-labelledby="titulo-ensaio">
         <p className="mono ensaio-rot"><span className="q" />Ensaio · 07/12</p>
-        <h1 id="titulo-ensaio" className="condensada">Estilos de card para as partículas</h1>
-        <p className="ensaio-lead">Estilos para os dois cards que hoje são pretos (o contato e a etiqueta do topo), feitos para as partículas: papel claro, linhas e texto. Todos montam com o pouso. Toque em cada um para montar. O botão Rever repete a montagem da linha.</p>
-        {JEITOS.map((j) => (
-          <article key={j.id} className={`ensaio-jeito ${j.estilo}`} aria-labelledby={`jeito-${j.id}`}>
+        <h1 id="titulo-ensaio" className="condensada">No lugar dos cards pretos</h1>
+        <p className="ensaio-lead">Três ideias para a etiqueta do topo e para o contato, com as mesmas informações. Nenhuma é um card preto: letra grande, fio fino e papel claro, que é o que as partículas montam bem. Toque para montar; Rever repete.</p>
+        {IDEIAS.map(({ id, letra, nome, linha, Topo, Contato }) => (
+          <article key={id} className="ensaio-jeito ensaio-conceito" aria-labelledby={`jeito-${id}`}>
             <header className="ensaio-cab">
-              <span className="ensaio-letra condensada" aria-hidden="true">{j.letra}</span>
+              <span className="ensaio-letra condensada" aria-hidden="true">{letra}</span>
               <div>
-                <h2 id={`jeito-${j.id}`} className="condensada">{j.letra} · {j.nome}{j.reco && <span className="ensaio-reco mono">Recomendado</span>}</h2>
-                <p>{j.linha}</p>
+                <h2 id={`jeito-${id}`} className="condensada">{letra} · {nome}</h2>
+                <p>{linha}</p>
               </div>
               <ReverMontagem />
             </header>
             <div className="ensaio-cards">
-              <TopoC c={c} particulas="pouso" escuro={j.escuro} />
-              <div className="contato"><CartaoContato c={c} id={`contato-${j.id}`} particulas="pouso" escuro={j.escuro} /></div>
+              <TopoC c={c} particulas="pouso" mini={<Topo c={c} />} />
+              <Contato c={c} id={`contato-${id}`} />
             </div>
           </article>
         ))}
