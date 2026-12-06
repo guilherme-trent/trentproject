@@ -11,10 +11,11 @@ export const metadata: Metadata = { title: 'Ensaio · Montagem dos cards', robot
 /** ENSAIO de 07/12/2026: os jeitos de as partículas construírem os cards, lado a lado, para escolher um. */
 const JEITOS = [
   { id: 'pouso', letra: 'A', nome: 'Pouso', linha: 'O de antes. Cada partícula pousa e o card aparece onde ela cai.' },
-  { id: 'po2', letra: 'A2', nome: 'Pouso em pó de 2 px', linha: 'O pouso sem os cubinhos. Cada partícula deixa uma nuvem de grãos de 2 px: densa no meio, rala na borda.' },
-  { id: 'po1', letra: 'A1', nome: 'Pouso em pó de 1 px', linha: 'O mesmo, com grãos de 1 px: o mais fino que a tela mostra.' },
-  { id: 'leitura', letra: 'B', nome: 'Leitura', linha: 'As partículas viram uma linha de luz que desce e imprime o card nítido atrás dela.', recomendada: true },
-  { id: 'planta', letra: 'C', nome: 'Planta', linha: 'As partículas desenham o contorno e as letras do card. Depois o card cobre o desenho, de cima para baixo.' },
+  { id: 'planta', letra: 'C1', nome: 'Planta · cobre', linha: 'As partículas desenham o contorno e as letras. Depois o card cobre o desenho, de cima para baixo.' },
+  { id: 'planta-cresce', letra: 'C2', nome: 'Planta · cresce', linha: 'O mesmo desenho. O card brota das linhas para dentro, enquanto elas se apagam.' },
+  { id: 'planta-onda', letra: 'C3', nome: 'Planta · onda', linha: 'Um anel sai do meio do card. Cada linha acende quando ele passa e vira card atrás dele.' },
+  { id: 'planta-po', letra: 'C4', nome: 'Planta · pó', linha: 'O card aparece em grãos finos sorteados, primeiro junto das linhas, até fechar.' },
+  { id: 'leitura', letra: 'B', nome: 'Leitura', linha: 'As partículas se juntam numa linha de luz que desce e imprime o card nítido atrás dela.' },
   { id: 'tear', letra: 'D', nome: 'Tear', linha: 'As partículas correm linha por linha, da esquerda para a direita, tecendo o card.' },
 ];
 
@@ -25,13 +26,13 @@ export default function EnsaioMontagem() {
       <section className="secao ensaio-montagem" aria-labelledby="titulo-ensaio">
         <p className="mono ensaio-rot"><span className="q" />Ensaio · 07/12</p>
         <h1 id="titulo-ensaio" className="condensada">Como os cards se montam</h1>
-        <p className="ensaio-lead">Quatro jeitos de as partículas construírem o mesmo card. Toque em cada um para montar. O botão Rever repete a montagem da linha.</p>
+        <p className="ensaio-lead">Jeitos de as partículas construírem o mesmo card. Em foco: o A e as quatro transições da planta (C1 a C4). Toque em cada um para montar. O botão Rever repete a montagem da linha.</p>
         {JEITOS.map((j) => (
           <article key={j.id} className="ensaio-jeito" aria-labelledby={`jeito-${j.id}`}>
             <header className="ensaio-cab">
               <span className="ensaio-letra condensada" aria-hidden="true">{j.letra}</span>
               <div>
-                <h2 id={`jeito-${j.id}`} className="condensada">{j.letra} · {j.nome}{j.recomendada && <span className="ensaio-reco mono">Recomendada</span>}</h2>
+                <h2 id={`jeito-${j.id}`} className="condensada">{j.letra} · {j.nome}</h2>
                 <p>{j.linha}</p>
               </div>
               <ReverMontagem />
