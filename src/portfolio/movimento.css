@@ -1,33 +1,9 @@
 /*
- * ENSAIO DE MOVIMENTO (ramo ensaio/movimento). As peças de cada animação do Movimento.tsx.
- * Tudo dentro de .inicio, como o resto do portfólio; as classes mv-<id> no <html> dizem o que está ligado.
+ * O MOVIMENTO DO SITE: as peças de cada animação do Movimento.tsx.
+ * Tudo dentro de .inicio, como o resto do portfólio; as classes mv-<id> no <html> (SCRIPT_MOVIMENTO) ligam cada uma.
  */
 
-/* ── A. Impressão ── */
-@media (prefers-reduced-motion: no-preference) {
-  html.mv-impressao .inicio .pendurada.entra { animation: none; }
-  html.mv-imprimir .inicio .pendurada .sombra { clip-path: inset(0 0 100% 0); }
-  html.mv-imprimir .inicio .pendurada .cordao { transform: scaleY(0); }
-}
-html.mv-impressao .inicio .cordao { transform-origin: top center; }
-
-.inicio {
-  .mv-boca {
-    --c: 6px;
-    position: absolute; z-index: 3; height: 14px; pointer-events: none;
-    background: var(--tinta);
-    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)));
-  }
-  /* a fenda por onde a etiqueta sai */
-  .mv-boca::before { content: ''; position: absolute; left: 12px; right: 12px; bottom: 3px; height: 1px; background: rgba(255, 255, 255, 0.22); }
-  .mv-luz { position: absolute; top: 4px; right: 12px; width: 5px; height: 5px; border-radius: 50%; background: var(--suave-escuro); }
-  .mv-boca.imprimindo .mv-luz { background: var(--verde); box-shadow: 0 0 6px var(--verde); animation: mv-tremer 0.16s steps(2) infinite; }
-  /* a cabeça térmica: a linha que brilha onde o papel sai */
-  .mv-cabeca { position: absolute; left: 14px; right: 14px; top: 100%; height: 2px; background: var(--verde); box-shadow: 0 0 10px var(--verde); opacity: 0; }
-  .mv-boca.imprimindo .mv-cabeca { opacity: 1; animation: mv-tremer 0.12s steps(2) infinite; }
-}
-
-/* ── C. Leitura ── */
+/* ── A. Títulos lidos ── */
 .inicio {
   .cabecalho-secao { position: relative; }
   .mv-feixe {
@@ -40,26 +16,7 @@ html.mv-impressao .inicio .cordao { transform-origin: top center; }
   .estado.mv-bip .led { animation-duration: 0.3s; }
 }
 
-/* ── D. Carimbo ── */
-@media (prefers-reduced-motion: no-preference) {
-  html.mv-carimbo.com-js .inicio .caso .numeros:not(.mv-carimbado) dt { opacity: 0; }
-}
-.inicio {
-  .caso .bloco { position: relative; }
-  .mv-selo {
-    position: absolute; right: 4px; top: -16px; z-index: 1; pointer-events: none;
-    display: flex; flex-direction: column; align-items: center; gap: 1px;
-    padding: 6px 12px 5px; border: 2px solid var(--verde-texto); color: var(--verde-texto);
-    rotate: -7deg; line-height: 1.15;
-    /* tinta falhada: um ruído recorta pontinhos do selo */
-    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='70'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -3.2 0 0 0 2.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
-    mask-size: 140px 70px;
-  }
-  .mv-selo b { font-weight: 600; font-size: 12px; letter-spacing: 0.24em; }
-  .mv-selo small { font-size: 11px; letter-spacing: 0.16em; }
-}
-
-/* ── E. Régua ── */
+/* ── D. Progresso: a régua na aba ── */
 .inicio {
   .aba > span { position: relative; z-index: 1; }
   .mv-regua { position: absolute; inset: 32px 0 16px; }
@@ -79,29 +36,6 @@ html.mv-impressao .inicio .cordao { transform-origin: top center; }
   .mv-placa.visivel { opacity: 1; }
 }
 @media (max-width: 680px) { .inicio .mv-placa { display: none; } }
-
-/* ── Painel do ensaio ── */
-.inicio .mv-painel {
-  position: fixed; z-index: 60; right: 56px; bottom: 16px; width: 248px;
-  background: var(--tinta); color: #fff; box-shadow: 0 14px 36px rgba(12, 12, 14, 0.35);
-  font-family: var(--font-geist-mono), monospace; font-size: 12px; letter-spacing: 0.06em;
-  & button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-  .mv-painel-cab { display: flex; justify-content: space-between; width: 100%; min-height: 44px; padding: 0 14px; align-items: center; text-transform: uppercase; letter-spacing: 0.2em; color: var(--verde); }
-  &.fechado { width: auto; }
-  &.fechado ol { display: none; }
-  .mv-painel-cab .mv-painel-seta { margin-left: 16px; }
-  & ol { list-style: none; border-top: 1px solid rgba(255, 255, 255, 0.12); }
-  & li { display: flex; align-items: center; gap: 8px; padding: 0 10px 0 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
-  & label { flex: 1; display: flex; gap: 10px; align-items: center; min-height: 40px; cursor: pointer; }
-  & input { accent-color: var(--verde); width: 16px; height: 16px; flex: none; }
-  & b { display: block; font-weight: 600; }
-  & li:not(.ligada) b { color: var(--suave-escuro); }
-  .mv-rever { min-height: 40px; padding: 0 8px; color: var(--verde); text-transform: uppercase; letter-spacing: 0.16em; }
-  .mv-rever:hover { color: #fff; }
-}
-@media (max-width: 680px) { .inicio .mv-painel { right: 8px; bottom: 8px; } }
-
-@keyframes mv-tremer { 50% { opacity: 0.55; } }
 
 /* ── Confirmação da leitura no celular (onde o estado do cabeçalho não cabe) ── */
 .inicio {
@@ -126,16 +60,6 @@ html.mv-impressao .inicio .cordao { transform-origin: top center; }
   .mv-barra-tique.acesa { background: var(--verde); }
 }
 @media (max-width: 680px) { .inicio .mv-barra { display: block; } }
-
-/* ── Painel do ensaio: os arranjos da ficha ── */
-.inicio .mv-painel {
-  .mv-arranjo { display: flex; align-items: center; gap: 6px; padding: 8px 10px 10px 14px; border-top: 1px solid rgba(255, 255, 255, 0.12); color: var(--suave-escuro); }
-  .mv-arranjo span { flex: 1; text-transform: uppercase; letter-spacing: 0.16em; }
-  .mv-arranjo button { min-height: 36px; padding: 0 8px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2); }
-  .mv-arranjo button[aria-pressed='true'] { background: var(--verde); color: var(--tinta); box-shadow: none; }
-  &.fechado .mv-arranjo { display: none; }
-}
-.inicio .mv-painel { width: 300px; }
 
 /* ── Partículas: o bloco de verdade só existe acima da linha de leitura ── */
 @media (prefers-reduced-motion: no-preference) {
@@ -171,13 +95,9 @@ html.mv-impressao .inicio .cordao { transform-origin: top center; }
 .inicio .mv-particulas-tela.ativa { display: block; }
 /* na região do topo: a tela de desenho é do tamanho do quadro e rola com ele (sem depender do scrollY) */
 .inicio .mv-particulas-tela.mv-na-regiao { position: absolute; inset: auto; }
-/* o redemoinho que espera: um botão transparente sobre o bloco e, no meio, a etiqueta de sistema que chama o toque */
+/* o indicador "Segure para construir": um botão transparente sobre o card e, no espaço livre, o anel e a legenda */
 .inicio .mv-montar { position: absolute; z-index: 13; display: grid; place-items: center; padding: 0; border: 0; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: opacity 0.3s; }
 .inicio .mv-montar:focus-visible { outline: none; }
-.inicio .mv-montar-etiqueta { --c: 8px; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px; background: var(--tinta); color: #fff; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; white-space: nowrap; transition: background-color 0.2s, color 0.2s; animation: mv-montar-entra 0.5s var(--curva) 0.6s both; }
-.inicio .mv-montar:hover .mv-montar-etiqueta, .inicio .mv-montar:focus-visible .mv-montar-etiqueta { background: var(--verde); color: var(--tinta); }
-.inicio .mv-montar:focus-visible .mv-montar-etiqueta { outline: 2px solid var(--tinta); outline-offset: 3px; }
-.inicio .mv-montar:hover .led, .inicio .mv-montar:focus-visible .led { background: var(--tinta); box-shadow: none; }
 .inicio .mv-montar.saindo { opacity: 0; pointer-events: none; }
 /* segurar (passeio): o dedo parado constrói; arrastar na vertical ainda rola a página; nada de menu nem seleção */
 .inicio .mv-montar[data-segurar] { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -195,8 +115,6 @@ html.mv-impressao .inicio .cordao { transform-origin: top center; }
 .inicio .mv-montar[data-segurar]:hover .led, .inicio .mv-montar[data-segurar]:focus-visible .led { background: var(--verde); box-shadow: 0 0 8px var(--verde); }
 .inicio .mv-montar.segurando .mv-anel::after { animation: none; }
 .inicio .mv-montar.so-anel .mv-montar-texto { opacity: 0; transition: opacity 0.3s; }
-/* quem tenta descer antes: o anel dá um toque, para mostrar onde está a saída */
 .inicio .mv-montar.segurando .mv-anel .led { animation: none; box-shadow: 0 0 12px var(--verde); }
 .inicio .mv-montar[data-segurar]:focus-visible .mv-anel { outline: 2px solid var(--tinta); outline-offset: 4px; }
 @keyframes mv-anel-chama { 0% { transform: scale(1); opacity: 0.7; } 100% { transform: scale(2); opacity: 0; } }
-@keyframes mv-montar-entra { from { opacity: 0; transform: translateY(6px); } }

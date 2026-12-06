@@ -1,8 +1,7 @@
 /*
- * ENSAIO: o painel de projetos (PainelProjetos no Portfolio.tsx + ControlePainel.tsx).
+ * O painel de projetos (PainelProjetos no Portfolio.tsx + ControlePainel.tsx).
  * Computador: menu lateral preso ao rolar, com o indicador verde, e a ficha ao lado.
  * Celular (≤ 980 px): o menu vira uma faixa de abas deslizante presa logo abaixo do cabeçalho.
- * Dois arranjos da ficha para o ensaio: A = lado a lado (padrão), B = monitor (classe mv-arranjo-b no <html>).
  * Sem JavaScript todas as fichas aparecem, uma depois da outra (nenhum projeto fica inacessível).
  */
 
@@ -93,17 +92,6 @@ html:not(.com-js) .inicio .ficha[hidden] { display: block; margin-top: 72px; }
   /* a varredura que lê a ficha nova */
   .ficha-varredura { position: absolute; z-index: 5; left: -10px; right: -10px; top: 0; height: 2px; pointer-events: none; background: var(--verde); box-shadow: 0 0 12px var(--verde), 0 0 28px rgba(31, 163, 92, 0.45); }
   .ficha-varredura::before { content: ''; position: absolute; left: 0; right: 0; bottom: 2px; height: 64px; background: linear-gradient(to bottom, transparent, rgba(31, 163, 92, 0.1)); }
-}
-
-/* ── Arranjo B: monitor (a tela grande em cima, o texto em duas colunas embaixo) ── */
-@media (min-width: 981px) {
-  html.mv-arranjo-b .inicio {
-    .ficha-corpo { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
-    .ficha-tela { grid-column: 1 / -1; }
-    .ficha-tela .foto { aspect-ratio: 16 / 8; }
-    .ficha-texto { display: contents; }
-    .ficha-texto .ideia { grid-column: 1; }
-  }
 }
 
 /* ── Celular e tablet: a faixa de abas ── */

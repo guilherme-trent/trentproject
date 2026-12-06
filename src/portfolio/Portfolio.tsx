@@ -14,9 +14,8 @@ import { FaviconVivo } from './FaviconVivo';
 import { archivo, fontesProdutos } from './fontes';
 import { Barras, Regua } from './Pecas';
 import { PreviaCurriculo } from './PreviaCurriculo';
-import { ContatoTerminal, TopoTerminal } from './Terminal';
 import './portfolio.css';
-import './topo-ensaio.css';
+import './topo.css';
 
 /**
  * O portfólio: a porta da frente do site, em português (/) e em inglês (/en). Mesma linguagem da capa do
@@ -50,7 +49,7 @@ export function Moldura({ c, outroIdioma, ancora, children }: { c: Conteudo; out
     <div className={`inicio ${archivo.variable} ${fontesProdutos}`} lang={c.lang}>
       {/* Antes da primeira pintura: avisa o CSS que há JavaScript, para esconder o que ainda vai entrar em cena */}
       <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('com-js')" }} />
-      {/* ENSAIO: liga as animações escolhidas no painel antes da primeira pintura */}
+      {/* liga as animações do site antes da primeira pintura (o que entra em cena começa escondido) */}
       <script dangerouslySetInnerHTML={{ __html: SCRIPT_MOVIMENTO }} />
       <div className="aba mono" aria-hidden="true"><span>{c.aba}</span></div>
       <div className="miolo">
@@ -115,27 +114,20 @@ function Topo({ c }: { c: Conteudo }) {
         </div>
       </div>
 
-      <TopoA c={c} />
-      <TopoB c={c} />
-      {/* ENSAIO 07/12: as partículas passeiam em minhocas; segurar o card as chama (e só então a página continua) */}
-      <TopoC c={c} particulas="pouso" chegada="segurar" mini={<MiniEtiqueta c={c} particulas="escrita" pendurada chegada="segurar" />} />
+      {/* as partículas passeiam pelo topo na corrente; segurar o card as chama e elas o constroem (particulas.ts) */}
+      <TopoC c={c} />
 
       <Regua tracos={60} passo={8} altura={10} className="regua-topo" />
     </section>
   );
 }
 
-/* ─────────────── ENSAIO: três versões do lado direito do topo ───────────────
- * As três mostram as habilidades (as competências confirmadas do currículo, curriculo/gerar.js) e a prova
- * curta dos produtos em produção. O painel do ensaio escolhe qual aparece (classe mv-topo-a|b|c no <html>).
- */
-export const TOPO_ENSAIO = {
+/** O lado direito do topo: as habilidades (as competências confirmadas do currículo, curriculo/gerar.js) e a prova
+ *  curta dos produtos em produção. */
+const TOPO_FOLHA = {
   pt: {
     habilidades: 'Habilidades',
-    emProducao: 'Em produção',
     produtosEmProducao: 'produtos em produção',
-    status: 'Status',
-    online: 'Ativo',
     folha: 'Folha 01',
     areas: [
       { area: 'Front-end e mobile', itens: 'React · Next.js · React Native' },
@@ -151,10 +143,7 @@ export const TOPO_ENSAIO = {
   },
   en: {
     habilidades: 'Skills',
-    emProducao: 'In production',
     produtosEmProducao: 'products in production',
-    status: 'Status',
-    online: 'Active',
     folha: 'Sheet 01',
     areas: [
       { area: 'Front end & mobile', itens: 'React · Next.js · React Native' },
@@ -170,78 +159,12 @@ export const TOPO_ENSAIO = {
   },
 };
 
-/** A · Console: um painel do sistema, irmão do painel de projetos logo abaixo. Não pendura, não balança. */
-function TopoA({ c }: { c: Conteudo }) {
-  const e = TOPO_ENSAIO[c.idioma];
+/** A prancheta: a folha de habilidades e uma etiqueta pequena pendurada no canto com a prova. As duas são
+ *  construídas pelas partículas (a folha em pouso; a etiqueta já está pendurada, vazia, e é escrita). */
+function TopoC({ c }: { c: Conteudo }) {
+  const e = TOPO_FOLHA[c.idioma];
   return (
-    <div data-particulas className="topo-var topo-var-a entra" style={atraso(300)}>
-      <div className="console chanfro">
-        <p className="console-barra mono">
-          <span className="console-leds" aria-hidden="true"><i /><i /><i /></span>
-          <span>GT-001 · {e.status}</span>
-          <span className="console-vivo"><span className="led" />{e.online}</span>
-        </p>
-        <div className="console-corpo">
-          <p className="rot mono">{e.emProducao}</p>
-          <ul className="console-prod">
-            {e.produtos.map((p) => (
-              <li key={p.nome}>
-                <span className="led" />
-                <b className="condensada">{p.nome}</b>
-                <span className="console-num condensada" data-ler-num>{p.num}</span>
-                <span className="console-dado">{p.dado}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="rot mono">{e.habilidades}</p>
-          <ul className="console-hab">
-            {e.areas.map((h) => (
-              <li key={h.area}><span className="mono">{h.area}</span><span>{h.itens}</span></li>
-            ))}
-          </ul>
-        </div>
-        <div className="console-pe mono"><span>{c.topo.ficha.pe}</span><Barras barras={22} altura={14} semente={11} className="claras" /></div>
-      </div>
-    </div>
-  );
-}
-
-/** B · Etiqueta dupla: a etiqueta pendurada de sempre, maior: habilidades em cima, os produtos no canhoto de baixo. */
-function TopoB({ c }: { c: Conteudo }) {
-  const e = TOPO_ENSAIO[c.idioma];
-  return (
-    <div data-particulas className="topo-var topo-var-b pendurada entra" style={atraso(300)}>
-      <span className="pontilhado" aria-hidden="true" />
-      <span className="cordao" aria-hidden="true" />
-      <div className="sombra">
-        <div className="etiqueta etiqueta-dupla chanfro">
-          <div className="canhoto" aria-hidden="true"><span className="furo" /><span className="n mono">Nº 001</span></div>
-          <div className="corpo">
-            <p className="cab mono"><span>{c.topo.ficha.titulo}</span><span>{c.topo.ficha.serie}</span></p>
-            <p className="dupla-rot mono">{e.habilidades}</p>
-            <dl className="dupla-hab">
-              {e.areas.map((h) => (
-                <div key={h.area}><dt className="mono">{h.area}</dt><dd>{h.itens}</dd></div>
-              ))}
-            </dl>
-            <div className="dupla-picote" aria-hidden="true" />
-            <div className="dupla-prod">
-              <span className="dupla-num condensada" data-ler-num>3</span>
-              <span><b>{e.produtosEmProducao}</b><small>{e.produtos.map((p) => p.nome).join(' · ')}</small></span>
-              <Barras barras={18} altura={16} semente={11} className="claras" />
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** C · Prancheta: a folha de habilidades presa na prancheta e uma etiqueta pequena pendurada no canto com a prova. */
-export function TopoC({ c, particulas = '', escuro, mini, chegada }: { c: Conteudo; particulas?: string; escuro?: string; mini?: ReactNode; chegada?: 'fora' | 'segurar' }) {
-  const e = TOPO_ENSAIO[c.idioma];
-  return (
-    <div data-particulas={particulas} data-escuro={escuro} data-chegada={chegada} className="topo-var topo-var-c entra" style={atraso(300)}>
+    <div data-particulas="pouso" data-chegada="segurar" className="topo-var topo-var-c entra" style={atraso(300)}>
       <span className="pontilhado" aria-hidden="true" />
       <div className="folha">
         <p className="folha-cab mono"><span>{e.habilidades}</span><span>{e.folha}</span></p>
@@ -251,20 +174,20 @@ export function TopoC({ c, particulas = '', escuro, mini, chegada }: { c: Conteu
           ))}
         </dl>
         <Regua tracos={40} passo={8} altura={8} className="folha-regua" />
-        {mini ?? <TopoTerminal c={c} />}
+        <MiniEtiqueta c={c} />
       </div>
     </div>
   );
 }
 
-/** A etiqueta preta pendurada no canto da prancheta, com a prova (3 produtos). `particulas="escrita"`: ela entra
- *  inteira, balançando, depois que a folha fica pronta, e as partículas escrevem o conteúdo. */
-export function MiniEtiqueta({ c, particulas, pendurada, chegada }: { c: Conteudo; particulas?: string; pendurada?: boolean; chegada?: 'fora' | 'segurar' }) {
-  const e = TOPO_ENSAIO[c.idioma];
+/** A etiqueta preta pendurada no canto da prancheta, com a prova (3 produtos): já está lá desde o começo, vazia,
+ *  e as partículas escrevem o conteúdo depois que a folha fica pronta. */
+function MiniEtiqueta({ c }: { c: Conteudo }) {
+  const e = TOPO_FOLHA[c.idioma];
   return (
     <div className="mini">
       <span className="mini-cordao" aria-hidden="true" />
-      <div className="mini-sombra" data-particulas={particulas} data-pendurada={pendurada ? '' : undefined} data-chegada={chegada}>
+      <div className="mini-sombra" data-particulas="escrita" data-pendurada="" data-chegada="segurar">
         <div className="mini-etiqueta chanfro">
           <span className="furo" aria-hidden="true" />
           <span className="mini-num condensada" data-ler-num>3</span>
@@ -333,7 +256,7 @@ function cifraFixa(tamanho: number, semente: number) {
   return Array.from({ length: tamanho }, () => simbolos[(s = (s * 9301 + 49297) % 233280) % simbolos.length]).join('');
 }
 
-/* ─────────────── ENSAIO: o painel de projetos (substitui Casos e Outros) ─────────────── */
+/* ─────────────── O painel de projetos (os destaques e os outros, em abas) ─────────────── */
 
 const TEXTO_PAINEL = {
   pt: { menu: 'Projetos', destaque: 'Em destaque', mais: 'Mais projetos', registro: 'Registro', lido: 'Lido', proximo: 'Próximo', primeiro: 'Voltar ao primeiro', semFoto: 'Produto sob sigilo' },
@@ -500,20 +423,13 @@ function FormacaoEFerramentas({ c }: { c: Conteudo }) {
 function Contato({ c }: { c: Conteudo }) {
   return (
     <section id="contato" className="contato secao listras" aria-labelledby="titulo-contato">
-      <ContatoTerminal c={c} />
-    </section>
-  );
-}
-
-/** A etiqueta escura do contato (o ensaio de /ensaio/montagem também a usa, com outro id e outro jeito de montar). */
-export function CartaoContato({ c, id = 'titulo-contato', particulas = '', escuro }: { c: Conteudo; id?: string; particulas?: string; escuro?: string }) {
-  return (
-      <div className="contato-etiqueta chanfro" data-revelar data-particulas={particulas} data-escuro={escuro}>
+      <span className="cordao-contato" aria-hidden="true" />
+      <div className="contato-etiqueta chanfro" data-revelar>
         <div className="canhoto" aria-hidden="true"><span className="furo" /><span className="n mono">Nº 006</span></div>
         <div className="corpo">
           <div>
             <p className="num mono" data-cifra>{`// 06 · ${c.contato.titulo}`}</p>
-            <h2 id={id} className="condensada">{PESSOA.nome}</h2>
+            <h2 id="titulo-contato" className="condensada">{PESSOA.nome}</h2>
             <p className="contato-cargo mono">{c.topo.cargo}</p>
             <a className="email" href={`mailto:${PESSOA.email}`}>{PESSOA.email} <span aria-hidden="true">→</span></a>
           </div>
@@ -525,6 +441,7 @@ export function CartaoContato({ c, id = 'titulo-contato', particulas = '', escur
           </div>
         </div>
       </div>
+    </section>
   );
 }
 

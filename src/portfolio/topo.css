@@ -1,0 +1,54 @@
+/*
+ * O lado direito do topo (TopoC no Portfolio.tsx): a folha de habilidades presa na prancheta e uma etiqueta
+ * pequena pendurada no canto com a prova. O que pende só balança devagar (a animação "balanco" de sempre).
+ */
+.inicio .topo .topo-var-c { display: flex; }
+
+.inicio {
+  /* o espaço de cima é onde a etiqueta pequena fica pendurada */
+  .topo-var-c { position: relative; align-self: stretch; align-items: center; justify-content: center; padding-top: 150px; }
+  .folha { position: relative; width: min(470px, 100%); padding: 22px 24px 18px; background: #fff; box-shadow: inset 0 0 0 1px var(--fio-forte), 0 18px 30px rgba(12, 12, 14, 0.08); }
+  .folha-cab { display: flex; justify-content: space-between; padding-bottom: 12px; border-bottom: 2px solid var(--tinta); color: var(--suave); }
+  .folha-hab > div { position: relative; padding: 12px 0 12px 40px; border-bottom: 1px solid var(--fio); }
+  .folha-hab dt { font-size: 23px; }
+  .folha-n { position: absolute; left: 0; top: 17px; color: var(--verde-texto); }
+  .folha-hab dd { margin-top: 4px; font-size: 15px; color: #2a2a30; }
+  .folha-regua { margin-top: 14px; color: var(--tinta); opacity: 0.3; }
+  /* a etiqueta pequena, pendurada por cima do canto da folha */
+  .mini { position: absolute; top: -104px; right: -26px; display: flex; flex-direction: column; align-items: center; }
+  .mini-cordao { width: 1px; height: 64px; background: var(--tinta); }
+  .mini-sombra { filter: drop-shadow(0 14px 22px rgba(12, 12, 14, 0.2)); transform-origin: 50% -64px; animation: balanco 7s ease-in-out infinite; }
+  .mini-etiqueta { --c: 14px; display: flex; flex-direction: column; width: 196px; padding: 12px 18px 16px; background: var(--tinta); color: #fff; }
+  .mini-etiqueta .furo { margin: 0 auto 10px; }
+  .mini-num { font-size: 54px; line-height: 0.85; color: var(--verde); }
+  .mini-etiqueta b { margin-top: 6px; font-size: 15px; }
+  .mini-etiqueta small { margin-top: 4px; font-size: 12px; letter-spacing: 0.08em; color: var(--suave-escuro); }
+}
+@media (prefers-reduced-motion: reduce) { .inicio .mini-sombra { animation-duration: 12s; } }
+
+@media (max-width: 980px) {
+  .inicio {
+    .topo-var-c { align-self: stretch; }
+    .folha { width: 100%; }
+    .topo-var-c { padding-top: 170px; }
+    .mini { right: 8px; top: -96px; }
+    .mini-cordao { height: 56px; }
+    .mini-sombra { transform-origin: 50% -56px; }
+  }
+}
+@media (max-width: 680px) {
+  .inicio {
+    .folha { padding: 18px 16px 14px; }
+    .folha-hab dt { font-size: 20px; }
+    /* no celular a etiqueta pequena fica deitada e só encosta no cabeçalho da folha */
+    .topo-var-c { padding-top: 210px; }
+    .mini { top: -112px; right: 10px; }
+    .mini-cordao { height: 28px; }
+    .mini-sombra { transform-origin: 50% -28px; }
+    .mini-etiqueta { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: center; width: 220px; padding: 10px 14px 12px; }
+    .mini-etiqueta .furo { grid-column: 1 / -1; margin-bottom: 6px; }
+    .mini-num { grid-row: 2 / span 2; font-size: 44px; }
+    .mini-etiqueta b { margin-top: 0; font-size: 14px; line-height: 1.25; }
+    .mini-etiqueta small { font-size: 12px; letter-spacing: 0.04em; }
+  }
+}

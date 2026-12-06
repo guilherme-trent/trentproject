@@ -5,7 +5,7 @@ import { assentar, decifrar } from './leitura';
 import './painel.css';
 
 /**
- * O controle do painel de projetos (ENSAIO). O HTML de todas as fichas já veio do servidor; isto só:
+ * O controle do painel de projetos. O HTML de todas as fichas já veio do servidor; isto só:
  *  - troca a aba (clique, toque, setas, Home/End) seguindo o padrão de abas do WAI-ARIA (ativação automática);
  *  - guarda a aba no endereço (#p-<id>) e abre direto nela quando o link chega assim; #outros abre o primeiro
  *    dos "mais projetos" (é para lá que o cabeçalho do site aponta);

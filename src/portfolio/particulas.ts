@@ -1,66 +1,30 @@
 /**
- * PARTÍCULAS (ensaio): as partículas CONSTROEM o card, grão por grão. A física é a da forja do Orquestrador
+ * PARTÍCULAS: o card do topo é CONSTRUÍDO por partículas. A física é a da forja do Orquestrador
  * (src/scenes/realm-architecture/metropolis/forge.ts), num WebGL mínimo:
- *  - CAOS: nascem num halo em volta do bloco, levadas por um campo de redemoinhos (o rotacional de um
- *    potencial que muda com o tempo: o fluxo gira sem aglomerar nem abrir buracos);
- *  - FORJA: cada uma é chamada na sua vez (de cima para baixo; o papel antes da tinta) e puxada por uma mola
- *    amortecida até um ponto real do card. O caminho sai da física, não de uma curva pronta;
+ *  - PASSEIO: as partículas navegam pelo quadro do topo numa corrente (o caos da forja) até a pessoa SEGURAR o
+ *    card; segurando, elas são chamadas na sua vez e viajam até um ponto real do card;
  *  - RASTRO: cada uma é um traço da posição até onde a velocidade a levou um instante antes, forte na ponta e
  *    sumindo na cauda (a transparência é interpolada entre os vértices, de graça).
  *
  * O CARD É FEITO DELAS: o bloco é pintado numa textura (fundos, bordas, cantos chanfrados, cada letra no lugar
  * que o navegador deu a ela) e uma máscara começa vazia. Cada partícula que pousa carimba a máscara (um
- * ladrilho no papel, um grão nas letras, um esfumado no fundo escuro), com um brilho verde que se apaga: o card aparece exatamente onde
- * as partículas chegam e só ali. Quando todas pousaram, a máscara fecha os últimos poros, o bloco de verdade
+ * ladrilho no papel, um grão nas letras), com um brilho verde que se apaga: o card aparece exatamente onde as
+ * partículas chegam e só ali. Quando todas pousaram, a máscara fecha os últimos poros, o bloco de verdade
  * aparece por baixo e a textura sai (as duas coincidem: a troca não se vê).
- *
- * Quando monta: um bloco que já está na metade de cima da tela ao abrir (o topo, no computador) começa
- * sozinho; os outros começam quando aparecem (35% à vista). A rolagem só dispara: depois de começar, a
- * montagem segue até o fim no próprio tempo (~3 s), sem travar se o dedo parar.
  * Sem WebGL ou com movimento reduzido: nada disso; os blocos aparecem prontos.
+ *
+ * Os outros jeitos de montar do ensaio (leitura, tear, planta, chegada de fora, redemoinho com clique, fundo
+ * escuro em névoa/grão/maré) ficaram na tag git `motor-particulas-completo`, para o motor de partículas próprio.
  */
-
+/** pouso: a folha (o papel em ladrilhos, as letras em grãos); escrita: a peça escura, que já está lá e só é escrita. */
+type Modo = 'pouso' | 'escrita';
 /**
- * Os jeitos de montar (o atributo data-particulas do bloco escolhe; vazio = pouso). Ensaio de 07/12/2026:
- *  - pouso: o card aparece onde cada partícula pousa (ladrilho no papel, grão nas letras, esfumado no escuro);
- *  - leitura: as partículas viram uma linha de luz que desce e imprime o card nítido atrás dela;
- *  - planta: as partículas desenham o contorno e as letras (a planta do card); depois o card cobre de cima;
- *  - tear: as partículas correm linha por linha, da esquerda para a direita, tecendo o card.
- * A planta tem quatro jeitos de virar card: cobre (de cima para baixo), cresce (o card brota das linhas para
- * dentro), onda (um anel sai do meio e acende cada ponto ao passar) e pó (grãos sorteados, primeiro junto das linhas).
- */
-type Modo = 'pouso' | 'escrita' | 'leitura' | 'tear' | 'planta' | 'planta-cresce' | 'planta-onda' | 'planta-po';
-/**
- * O fundo ESCURO no pouso (atributo data-escuro; ensaio de 07/12/2026): o branco fica como está, o preto tem jeitos:
- *  - esfumado: manchas suaves meio transparentes (o atual; ele achou que parece falha);
- *  - nevoa: manchas bem largas e fracas, que se somam num escurecer liso, sem mancha;
- *  - grao: o esfumado, mas o preto só aparece em grãos de 1 px sorteados (areia escura);
- *  - frente: o preto sobe como uma maré lisa logo atrás das partículas que já pousaram, de cima para baixo.
- */
-type Escuro = 'esfumado' | 'nevoa' | 'grao' | 'frente';
-const ESCUROS: Escuro[] = ['nevoa', 'grao', 'frente'];
-/** Frente: a altura de cada faixa contada (px) e quanto dela precisa ter pousado para a maré passar. */
-const FAIXA = 6;
-const FAIXA_CHEIA = 0.8;
-const MODOS: Modo[] = ['escrita', 'leitura', 'tear', 'planta', 'planta-cresce', 'planta-onda', 'planta-po'];
-const ePlanta = (b: Bloco) => b.modo.startsWith('planta');
-/** Os modos em que a partícula pousa e carimba a máscara. */
-const carimba = (b: Bloco) => b.modo === 'pouso' || b.modo === 'escrita';
-/**
- * ESCRITA (07/12/2026): para as peças escuras (a etiqueta preta, o cartão do contato). O fundo escuro não é montado
- * (pedaço de preto liso sempre aparece): a peça entra INTEIRA e vazia, descendo pelo cordão e balançando até parar,
- * e as partículas escrevem o conteúdo nela (letras, furo, barras). Dentro de outro bloco, ela começa sozinha quando
- * o de fora termina; sozinha, espera o toque como os outros.
- */
-const PENDURA = 1.1; // quanto o balanço leva para assentar (s)
-/**
- * PENDURADA (data-pendurada, ensaio de 07/12/2026): a peça escrita já está lá desde que a página abre, parada e
- * vazia (o CSS mostra o fundo dela e esconde o conteúdo); nada desce, as partículas só escrevem.
- * CHEGADA DE FORA (data-chegada="fora"): sem redemoinho e sem toque; as partículas entram de fora da tela,
- * cada uma na sua vez, e vão direto para o seu ponto.
+ * ESCRITA (07/12/2026): a peça escura (a etiqueta preta) não tem o fundo montado (pedaço de preto liso sempre
+ * aparece): ela já está pendurada desde que a página abre, parada e vazia (o CSS mostra o fundo dela e esconde o
+ * conteúdo), e as partículas escrevem o conteúdo nela (letras, furo, barras). Começa quando a folha termina.
  */
 /**
- * PASSEIO (data-chegada="segurar", ensaio de 07/12/2026): as partículas passeiam pela tela na corrente (abaixo), levadas pelo
+ * PASSEIO (data-chegada="segurar", 07/12/2026): as partículas passeiam pela tela na corrente (abaixo), levadas pelo
  * fluxo; o mouse puxa de leve as que estão perto. SEGURAR o card chama: elas se juntam em volta do dedo e
  * entram no card na ordem (a folha, depois a etiqueta), e a montagem anda só enquanto a pessoa segura. Soltou,
  * para: quem já foi chamada termina de pousar, o resto volta a passear.
@@ -195,61 +159,24 @@ function correnteCampo(X: number, Y: number, saida: { x: number; y: number }) {
   saida.y = (vy[o] * (1 - a) + vy[o + 1] * a) * (1 - c) + (vy[o + n] * (1 - a) + vy[o + n + 1] * a) * c;
   return true;
 }
-/** A viagem de fora até o card: um tempo-base mais o que a distância pede (s por px), e o quanto o caminho curva. */
-const VIAGEM = { base: 0.55, porPx: 1 / 900, curva: 0.35 };
-const pendura = (b: Bloco, tau: number) => {
-  if (b.pendurada) return { fundo: 1, giro: 0, dy: 0 };
-  if (tau < 0) return { fundo: 0, giro: 0, dy: 0 };
-  // o tamanho manda no balanço: a etiqueta pequena gira mais; o cartão largo, quase nada
-  const amp = 0.13 * Math.min(1, 240 / Math.max(1, b.L));
-  return {
-    fundo: Math.min(1, tau / 0.12),
-    giro: amp * Math.exp(-3.4 * tau) * Math.cos(9 * tau),
-    dy: -34 * Math.exp(-10 * tau),
-  };
-};
-/** O número do modo no shader do cartão (0 = a máscara dos carimbos). */
-const NUM_MODO: Record<Modo, number> = { pouso: 0, escrita: 0, leitura: 1, planta: 1, tear: 2, 'planta-cresce': 3, 'planta-onda': 4, 'planta-po': 5 };
-/** Leitura e tear: antes de o trabalho começar, as partículas saem do redemoinho e se juntam no ponto de partida
- *  (a linha no alto, ou a ponta esquerda de cada fio). Sem isso o card corria na frente delas. */
-const REUNIR = 0.6;
-/** Leitura: quanto a linha leva do alto ao pé (s). */
-const LEITURA = 1.8;
-/** Planta: o desenho pronto fica aceso PLANTA_SEGURA s; o card cobre em PLANTA_COBRE s, com borda macia. */
-const PLANTA_SEGURA = 0.5;
-const PLANTA_COBRE = 0.9;
-const PLANTA_BORDA = 0.14;
-/** Tear: a altura de cada fio (px), o atraso entre um fio e o seguinte e quanto cada um leva (s). */
-const FIO_H = 18;
-const FIO_ATRASO = 0.06;
-const FIO_DUR = 0.55;
-/** Quanto a luz leva para se apagar depois de terminar o trabalho (leitura e tear, s). */
-const APAGA = 0.45;
-const suave = (k: number) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
-/** O tempo total da montagem depois do toque (leitura e tear). */
-const duracao = (b: Bloco) => REUNIR + (b.modo === 'leitura' ? LEITURA : Math.ceil(b.A / FIO_H) * FIO_ATRASO + FIO_DUR);
-/** Leitura e tear: a cabeça do trabalho segue a partícula com este ritmo (1/s): chega rápido sem dar salto. */
-const SEGUE = 22;
+const pendura = () => ({ fundo: 1, giro: 0, dy: 0 });
 
 interface Bloco {
   modo: Modo;
   /** O bloco de fora, quando este está dentro de outro (a etiqueta dentro da prancheta). */
   pai: Bloco | null;
-  /** Escrita: o ponto de onde a peça pende (o alto do cordão), na área pintada, e o estado do balanço. */
+  /** Escrita: o ponto de onde a peça pende (o alto do cordão), na área pintada, e o estado dela. */
   pvx: number;
   pvy: number;
   pend: { fundo: number; giro: number; dy: number };
-  /** Já pendurada desde o começo (só é escrita). */
+  /** Já pendurada desde o começo (a escrita). */
   pendurada: boolean;
-  /** As partículas entram de fora da tela (sem redemoinho, sem toque). */
-  chegada: boolean;
-  /** PASSEIO: soltas pela tela até a pessoa segurar o card; o relógio da montagem só anda enquanto ela segura. */
-  passeio: boolean;
+  /** O relógio da montagem: só anda enquanto a pessoa segura o card. */
   relogio: number;
   /** Onde o bloco está na tela neste quadro (o passeio anda em coordenadas da tela). */
   telaX: number;
   telaY: number;
-  /** Chegada: de onde cada uma sai, o ponto que curva o caminho e quanto a viagem dura (s). */
+  /** A viagem até o card: de onde cada uma sai, o ponto que curva o caminho e quanto dura (s). */
   sx: Float32Array;
   sy: Float32Array;
   kx: Float32Array;
@@ -257,10 +184,8 @@ interface Bloco {
   dur: Float32Array;
   /** Passeio: quando cada uma foi chamada (s do relógio do bloco). */
   parte: Float32Array;
-  /** Passeio: a onda de cada uma, onde está ao longo dela (0 a 1) e de que lado da linha (−1 a 1). */
-  onda: Uint8Array;
+  /** Passeio: o "h" da forja de cada uma (o raio da órbita e o sentido em volta do dedo). */
   ao: Float32Array;
-  lado: Float32Array;
   /** Passeio: quando cada uma entra na tela (s) e por onde (a direção, para dentro). */
   nasce: Float32Array;
   ex: Float32Array;
@@ -276,13 +201,6 @@ interface Bloco {
   corFundo: number[];
   /** O desenho do bloco quando foi pintado (ver assinatura()). */
   assinatura: string;
-  escuro: Escuro;
-  /** Frente: quantas partículas cada faixa tem e quantas já pousaram; a maré (0 a 1) e a sua versão suavizada. */
-  faixaTotal: Uint16Array;
-  faixaPousou: Uint16Array;
-  mare: number;
-  /** Até onde o card já foi revelado de cima para baixo (0 a 1; leitura e planta). */
-  corte: number;
   el: HTMLElement;
   estado: 'espera' | 'montando' | 'feito';
   inicio: number;
@@ -300,7 +218,7 @@ interface Bloco {
   ty: Float32Array;
   /** O que cada uma revela ao pousar: raio do grão (letra, fundo escuro) ou, negativo, o lado do ladrilho (papel). */
   raio: Float32Array;
-  /** 1 = o carimbo é esfumado (fundo escuro): mancha suave, maior e meio transparente. */
+  /** 1 = o carimbo é esfumado (o escuro da folha: fios, números): mancha suave e meio transparente. */
   macio: Float32Array;
   /** O centro do carimbo (no ladrilho, o meio da célula; a partícula pousa num ponto qualquer dela). */
   cx: Float32Array;
@@ -313,7 +231,7 @@ interface Bloco {
   voando: number;
   /** Quando a última pousou (s), para fechar a máscara e trocar pelo bloco de verdade. */
   fim: number;
-  /** O fluxo de cada uma, recalculado a cada dois quadros (ele é suave: a diferença não se vê). */
+  /** A corrente no ponto de cada uma (a velocidade-alvo do passeio). */
   fx: Float32Array;
   fy: Float32Array;
   quadros: number;
@@ -323,14 +241,12 @@ interface Bloco {
   /** Onde a área pintada começa em relação ao bloco (negativo quando algo transborda para cima ou para a esquerda). */
   ox: number;
   oy: number;
-  gpu: { cartao: WebGLTexture; mascara: WebGLTexture; quadro: WebGLFramebuffer; distancia: WebGLTexture | null } | null;
+  gpu: { cartao: WebGLTexture; mascara: WebGLTexture; quadro: WebGLFramebuffer } | null;
   /** O tom de cada uma (0 verde escuro, 0,5 verde, 1 menta): a luz não é chapada. */
   tom: Float32Array;
-  /** O raio da órbita de cada uma no redemoinho que espera (px de CSS, a partir do meio do bloco). */
-  orb: Float32Array;
-  /** Quando a pessoa mandou montar (s desde o início); Infinity = o redemoinho ainda espera o toque. */
+  /** Quando a montagem foi liberada (s desde o início); Infinity = ainda não (a etiqueta espera a folha). */
   disparo: number;
-  /** O toque que monta: um botão transparente sobre o bloco, com a etiqueta "Toque para montar". */
+  /** O indicador "Segure para construir": um botão transparente sobre o bloco. */
   botao: HTMLButtonElement | null;
   /** O último instante do relógio do bloco (s), para o toque saber quando a montagem começa. */
   agora: number;
@@ -338,7 +254,7 @@ interface Bloco {
 
 /** No celular, menos: o quadro tem de caber no orçamento de um aparelho médio. */
 const maxParticulas = () => (innerWidth < 700 ? 4500 : 10000);
-/** Em quanto tempo as chamadas descem do alto ao pé do bloco. */
+/** Em quanto tempo (do relógio do segurar) as chamadas descem do alto ao pé do bloco. */
 const DESCIDA = 1.8;
 /** Fechar os últimos poros e trocar a textura pelo bloco de verdade (s). */
 const FECHAR = 0.18;
@@ -610,7 +526,6 @@ function amostrar(b: Bloco, pincel: Pincel) {
       if (dados[k] > 225 && dados[k + 1] > 225 && dados[k + 2] > 225) { tipo[j] = 1; papel++; } else { tipo[j] = 3; escuro++; }
     }
   }
-  let distancia: Uint8Array | undefined;
   if (b.modo === 'escrita') {
     // ESCRITA: o fundo escuro não vira partícula (entra inteiro); o resto escuro mais claro (fio, número em cinza,
     // o furo) é conteúdo, como as letras. A cor média do fundo tapa o lugar das letras até elas serem escritas
@@ -634,43 +549,6 @@ function amostrar(b: Bloco, pincel: Pincel) {
     }
     b.corFundo = [fr / 255, fg / 255, fb / 255];
     papel = 0;
-  }
-  if (ePlanta(b)) {
-    // a PLANTA: do papel e do escuro, só o contorno (onde o tipo muda); as letras inteiras
-    const borda = new Uint8Array(L * A);
-    papel = 0;
-    escuro = 0;
-    for (let y = 0; y < A; y++) {
-      for (let x = 0; x < L; x++) {
-        const j = y * L + x;
-        const q = tipo[j];
-        if (q !== 1 && q !== 3) continue;
-        const muda = x === 0 || y === 0 || x === L - 1 || y === A - 1 || tipo[j - 1] !== q || tipo[j + 1] !== q || tipo[j - L] !== q || tipo[j + L] !== q;
-        if (muda) { borda[j] = q; if (q === 1) papel++; else escuro++; }
-      }
-    }
-    for (let j = 0; j < tipo.length; j++) if (tipo[j] !== 2) tipo[j] = borda[j];
-    if (b.modo === 'planta-cresce' || b.modo === 'planta-po') {
-      // quanto cada ponto está longe do desenho (busca em largura a partir de todas as linhas e letras)
-      const d = new Int16Array(L * A).fill(-1);
-      const fila = new Int32Array(L * A);
-      let ini = 0;
-      let fim = 0;
-      for (let j = 0; j < tipo.length; j++) if (tipo[j]) { d[j] = 0; fila[fim++] = j; }
-      let maior = 1;
-      while (ini < fim) {
-        const j = fila[ini++];
-        const x = j % L;
-        const v = d[j] + 1;
-        if (x > 0 && d[j - 1] < 0) { d[j - 1] = v; fila[fim++] = j - 1; }
-        if (x < L - 1 && d[j + 1] < 0) { d[j + 1] = v; fila[fim++] = j + 1; }
-        if (j >= L && d[j - L] < 0) { d[j - L] = v; fila[fim++] = j - L; }
-        if (j < L * (A - 1) && d[j + L] < 0) { d[j + L] = v; fila[fim++] = j + L; }
-        if (v > maior) maior = v;
-      }
-      distancia = new Uint8Array(L * A);
-      for (let j = 0; j < d.length; j++) distancia[j] = d[j] < 0 ? 255 : Math.round((d[j] / maior) * 255);
-    }
   }
   const max = b.modo === 'escrita' ? Math.round(maxParticulas() * 0.55) : maxParticulas();
   const xs: number[] = [];
@@ -705,29 +583,19 @@ function amostrar(b: Bloco, pincel: Pincel) {
           cys.push(ladrilho ? y0 + passo / 2 : py + 0.5);
           raios.push(ladrilho ? -(passo + 0.5) : passo * grao); // negativo: ladrilho quadrado com esse lado
           macios.push(macio);
-          // escrita: saem quando a peça já quase assentou, e escrevem de cima para baixo mais depressa
-          vezes.push(b.modo === 'escrita' ? (b.pendurada ? 0.1 : PENDURA * 0.5) + (py / A) * 0.9 + Math.random() * 0.14 : (py / A) * DESCIDA + Math.random() * 0.14 + depois);
+          // escrita: escreve de cima para baixo mais depressa que a folha
+          vezes.push(b.modo === 'escrita' ? 0.1 + (py / A) * 0.9 + Math.random() * 0.14 : (py / A) * DESCIDA + Math.random() * 0.14 + depois);
           break;
         }
       }
     }
   };
-  // o papel quase some no fundo claro: peças largas e poucas; o escuro, que se vê, em peças menores. Num bloco
-  // quase todo escuro (a etiqueta do contato), o escuro ganha partículas até as células ficarem perto de 5 px
+  // o papel quase some no fundo claro: peças largas e poucas; o escuro, que se vê, em peças menores
   const orcamentoEscuro = Math.max(max * 0.3, Math.min(max * 0.75, escuro / 25));
-  if (ePlanta(b)) {
-    // o contorno é uma linha: as células se contam pelo comprimento, não pela área
-    grade(1, Math.max(2, Math.ceil(papel / (max * 0.15))), 0, false);
-    grade(3, Math.max(2, Math.ceil(escuro / (max * 0.2))), 0.05, false);
-  } else grade(1, Math.max(10, Math.ceil(Math.sqrt(papel / (max * 0.1)))), 0, true);
-  // o escuro em ESFUMADOS (o ladrilho quadrado, e depois o grão, se viam montando o card preto): manchas
-  // suaves de ~4 células, meio transparentes; somadas, o preto se condensa como névoa e nenhuma peça aparece
-  if (!ePlanta(b)) {
-    const passoEscuro = Math.max(4, Math.ceil(Math.sqrt(escuro / orcamentoEscuro)));
-    if (b.escuro === 'nevoa') grade(3, passoEscuro, 0.05, false, 4, 2);
-    else if (b.escuro === 'frente') grade(3, passoEscuro, 0.05, false, 0, 0); // voam e pousam, mas não carimbam: a maré revela
-    else grade(3, passoEscuro, 0.05, false, 1.9, 1);
-  }
+  grade(1, Math.max(10, Math.ceil(Math.sqrt(papel / (max * 0.1)))), 0, true);
+  // o escuro em ESFUMADOS (o ladrilho quadrado, e depois o grão, se viam montando o preto): manchas suaves de
+  // ~4 células, meio transparentes; somadas, o preto se condensa como névoa e nenhuma peça aparece
+  grade(3, Math.max(4, Math.ceil(Math.sqrt(escuro / orcamentoEscuro))), 0.05, false, 1.9, 1);
   grade(2, Math.max(2, Math.ceil(Math.sqrt(letra / (max * 0.6)))), 0.15, false);
 
   const n = xs.length;
@@ -738,63 +606,12 @@ function amostrar(b: Bloco, pincel: Pincel) {
     tx: Float32Array.from(xs), ty: Float32Array.from(ys), cx: Float32Array.from(cxs), cy: Float32Array.from(cys), raio: Float32Array.from(raios), macio: Float32Array.from(macios), vez: Float32Array.from(vezes),
     pousou: new Float32Array(n).fill(-1), novos: [], voando: n, fim: n ? -1 : 0,
     sorte: Float32Array.from({ length: n }, () => Math.random()),
-    fx: new Float32Array(n), fy: new Float32Array(n), quadros: 0, orb: new Float32Array(n), tom: Float32Array.from({ length: n }, () => Math.random()),
+    fx: new Float32Array(n), fy: new Float32Array(n), quadros: 0, tom: Float32Array.from({ length: n }, () => Math.random()),
   });
-  // nascem num halo sobre o bloco, já girando para o mesmo lado: o redemoinho acontece onde o card vai aparecer
-  const raio = Math.hypot(L, A) / 2;
-  for (let i = 0; i < n; i++) {
-    const a = Math.random() * Math.PI * 2;
-    const d = raio * (0.25 + Math.random() * 0.4);
-    b.orb[i] = d;
-    b.x[i] = L / 2 + Math.cos(a) * d;
-    b.y[i] = A / 2 + Math.sin(a) * d;
-    const giro = 30 + Math.random() * 40;
-    b.vx[i] = -Math.sin(a) * giro;
-    b.vy[i] = Math.cos(a) * giro;
-  }
-  if (b.passeio) espalharTela(b);
-  else if (b.chegada) espalharFora(b);
-  b.gpu = pincel.preparar(tela, L, A, distancia);
-  b.faixaTotal = new Uint16Array(Math.ceil(A / FAIXA) + 1);
-  b.faixaPousou = new Uint16Array(b.faixaTotal.length);
-  for (let i = 0; i < n; i++) b.faixaTotal[Math.floor(b.ty[i] / FAIXA)]++;
-  b.mare = 0;
-  // leitura: todas partem juntas para a linha; tear: cada uma REUNIR s antes do seu fio começar
-  if (b.modo === 'leitura') for (let i = 0; i < n; i++) b.vez[i] = Math.random() * 0.12;
-  if (b.modo === 'tear') for (let i = 0; i < n; i++) b.vez[i] = Math.floor(b.ty[i] / FIO_H) * FIO_ATRASO + Math.random() * 0.08;
+  // as posições de verdade saem no primeiro passo (espalharTela), na tela que a pessoa estiver vendo
+  espalharTela(b);
+  b.gpu = pincel.preparar(tela, L, A);
   b.amostrado = true;
-}
-
-/**
- * Chegada de fora: cada partícula espera fora da tela, numa das LATERAIS (a metade esquerda do card vem da
- * esquerda, a direita da direita, com algumas trocadas), mais ou menos na altura do seu ponto. Quando chega a
- * sua vez, atravessa a tela numa curva e freia ao chegar: dá para ver o fluxo vindo dos lados até o card.
- */
-function espalharFora(b: Bloco) {
-  const r = b.el.getBoundingClientRect();
-  const sx = r.left + b.ox;
-  const sy = r.top + b.oy;
-  const W = innerWidth;
-  const H = innerHeight;
-  const n = b.n;
-  b.sx = new Float32Array(n); b.sy = new Float32Array(n); b.kx = new Float32Array(n); b.ky = new Float32Array(n); b.dur = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    const esquerda = (b.tx[i] < b.L / 2) !== (Math.random() < 0.12);
-    const X = esquerda ? -(20 + Math.random() * 90) : W + 20 + Math.random() * 90;
-    const alvoY = sy + b.ty[i];
-    const Y = Math.max(-40, Math.min(H + 40, alvoY + (Math.random() - 0.5) * H * 0.55));
-    const x0 = X - sx;
-    const y0 = Y - sy;
-    const dx = b.tx[i] - x0;
-    const dy = b.ty[i] - y0;
-    const d = Math.hypot(dx, dy);
-    const desvio = (Math.random() - 0.5) * 2 * VIAGEM.curva * d;
-    b.sx[i] = x0; b.sy[i] = y0;
-    b.kx[i] = (x0 + b.tx[i]) / 2 - (dy / (d || 1)) * desvio;
-    b.ky[i] = (y0 + b.ty[i]) / 2 + (dx / (d || 1)) * desvio;
-    b.dur[i] = VIAGEM.base + d * VIAGEM.porPx + Math.random() * 0.25;
-    b.x[i] = x0; b.y[i] = y0; b.vx[i] = 0; b.vy[i] = 0;
-  }
 }
 
 /** Passeio: começam espalhadas pela tela inteira, já andando. */
@@ -806,7 +623,7 @@ function espalharTela(b: Bloco, t0 = 0, v: { x: number; y: number; w: number; h:
   const n = b.n;
   b.sx = new Float32Array(n); b.sy = new Float32Array(n); b.kx = new Float32Array(n); b.ky = new Float32Array(n);
   b.dur = new Float32Array(n); b.parte = new Float32Array(n);
-  b.onda = new Uint8Array(n); b.ao = new Float32Array(n); b.lado = new Float32Array(n);
+  b.ao = new Float32Array(n);
   b.nasce = new Float32Array(n); b.ex = new Float32Array(n); b.ey = new Float32Array(n);
   b.rumo = new Uint8Array(n);
   // A ENTRADA JÁ NO RITMO: cada fita nasce desenhada sobre uma linha da própria corrente. De um ponto dentro do
@@ -862,21 +679,6 @@ function espalharTela(b: Bloco, t0 = 0, v: { x: number; y: number; w: number; h:
     b.ex[i] = 0; // 0 = ainda não entrou (fora do quadro, a contenção não puxa: ela segue a linha)
     b.ao[i] = Math.random(); // o "h" da forja: o raio da órbita e o eixo de cada uma
   }
-}
-
-/** O campo de redemoinhos: o rotacional de ψ(x, y, t), uma soma de senos (barata e com derivada exata). */
-const K1 = 0.011;
-const K2 = 0.014;
-const K3 = 0.008;
-function fluxo(x: number, y: number, t: number, saida: { x: number; y: number }) {
-  const a = x * K1 + t * 0.6;
-  const c = y * K2 - t * 0.45;
-  const e = (x * 0.7 - y) * K3 + t * 0.9;
-  const ce = Math.cos(e);
-  const dx = K1 * Math.cos(a) * Math.cos(c) + 0.6 * 0.7 * K3 * ce;
-  const dy = -K2 * Math.sin(a) * Math.sin(c) - 0.6 * K3 * ce;
-  saida.x = (dy / K2) * 70;
-  saida.y = (-dx / K1) * 70;
 }
 
 type Pincel = NonNullable<ReturnType<typeof criarPincel>>;
@@ -968,35 +770,11 @@ function criarPincel(tela: HTMLCanvasElement) {
       vec2 c = r / res * 2.0 - 1.0; gl_Position = vec4(c.x, -c.y, 0.0, 1.0);
     }`, `
     precision mediump float; varying vec2 vuv; uniform sampler2D cartao; uniform sampler2D mascara; uniform float cheio; uniform float alfa;
-    uniform sampler2D distancia; uniform vec2 tam; uniform float escuro; uniform float mare; uniform float fundo; uniform vec3 corFundo; uniform float modo; uniform float corte; uniform float borda; uniform float tempo; uniform float fio; uniform float atraso; uniform float dur;
+    uniform float escrita; uniform float fundo; uniform vec3 corFundo;
     void main() {
-      float m = texture2D(mascara, vuv).a;
-      if (modo > 0.5 && modo < 1.5) m = 1.0 - smoothstep(corte - borda, corte, vuv.y); // um corte que desce
-      else if (modo > 1.5 && modo < 2.5) { // o tear: cada fio avança da esquerda para a direita, um pouco depois do anterior
-        float r = floor(vuv.y / fio);
-        float k = clamp((tempo - r * atraso) / dur, 0.0, 1.0);
-        k = k * k * (3.0 - 2.0 * k);
-        m = k > 0.0 ? 1.0 - smoothstep(k - 0.012, k, vuv.x) : 0.0;
-      }
-      else if (modo > 2.5 && modo < 3.5) { // cresce: o card brota das linhas para dentro
-        float d = texture2D(distancia, vuv).a;
-        m = 1.0 - smoothstep(corte - 0.12, corte, d);
-      } else if (modo > 3.5 && modo < 4.5) { // onda: um anel sai do meio e o card fica atrás dele
-        float r = length((vuv - 0.5) * tam) / (0.5 * length(tam));
-        m = 1.0 - smoothstep(corte - borda, corte, r);
-      } else if (modo > 4.5) { // pó: grãos de 1 px sorteados, os de perto das linhas primeiro
-        float h = fract(sin(dot(floor(vuv * tam * 2.0), vec2(12.9898, 78.233))) * 43758.5453);
-        float d = texture2D(distancia, vuv).a;
-        m = step(h * 0.65 + d * 0.35, corte);
-      }
+      float m = clamp(texture2D(mascara, vuv).a + cheio, 0.0, 1.0);
       vec4 cor = texture2D(cartao, vuv);
-      if (escuro > 0.5 && escuro < 2.5 && cor.a > 0.5 && max(max(cor.r, cor.g), cor.b) < 0.22 * cor.a) {
-        // só o fundo escuro (as letras claras em cima dele seguem o carimbo delas)
-        if (escuro < 1.5) m = step(fract(sin(dot(floor(vuv * tam * 2.0), vec2(12.9898, 78.233))) * 43758.5453) * 0.98 + 0.01, m);
-        else if (escuro < 2.5) m = max(m, 1.0 - smoothstep(mare - 10.0 / tam.y, mare, vuv.y));
-      }
-      m = clamp(m + cheio, 0.0, 1.0);
-      if (escuro > 2.5) {
+      if (escrita > 0.5) {
         // escrita: o que ainda não foi escrito é fundo (a peça inteira já está lá); o escrito aparece por cima
         vec4 base = vec4(corFundo, 1.0) * cor.a * fundo;
         gl_FragColor = mix(base, cor, m) * alfa;
@@ -1012,9 +790,7 @@ function criarPincel(tela: HTMLCanvasElement) {
     tracosRes: gl.getUniformLocation(tracos, 'res'), larg: gl.getUniformLocation(tracos, 'larg'), ganho: gl.getUniformLocation(tracos, 'ganho'),
     tam: gl.getUniformLocation(mascara, 'tam'), esc: gl.getUniformLocation(mascara, 'esc'),
     corFundo: gl.getUniformLocation(cartao, 'corFundo'), pivo: gl.getUniformLocation(cartao, 'pivo'), giro: gl.getUniformLocation(cartao, 'giro'), dy: gl.getUniformLocation(cartao, 'dy'), fundo: gl.getUniformLocation(cartao, 'fundo'),
-    cartaoRes: gl.getUniformLocation(cartao, 'res'), cheio: gl.getUniformLocation(cartao, 'cheio'), alfa: gl.getUniformLocation(cartao, 'alfa'),
-    texDist: gl.getUniformLocation(cartao, 'distancia'), escuro: gl.getUniformLocation(cartao, 'escuro'), mare: gl.getUniformLocation(cartao, 'mare'), tamCartao: gl.getUniformLocation(cartao, 'tam'), modo: gl.getUniformLocation(cartao, 'modo'), corte: gl.getUniformLocation(cartao, 'corte'), borda: gl.getUniformLocation(cartao, 'borda'),
-    tempo: gl.getUniformLocation(cartao, 'tempo'), fio: gl.getUniformLocation(cartao, 'fio'), atraso: gl.getUniformLocation(cartao, 'atraso'), dur: gl.getUniformLocation(cartao, 'dur'),
+    cartaoRes: gl.getUniformLocation(cartao, 'res'), cheio: gl.getUniformLocation(cartao, 'cheio'), alfa: gl.getUniformLocation(cartao, 'alfa'), escrita: gl.getUniformLocation(cartao, 'escrita'),
     texCartao: gl.getUniformLocation(cartao, 'cartao'), texMascara: gl.getUniformLocation(cartao, 'mascara'),
   };
   const A = {
@@ -1062,14 +838,7 @@ function criarPincel(tela: HTMLCanvasElement) {
     /** O tamanho da tela de desenho em px de CSS (a janela, ou a região do topo). */
     tamanho(w: number, h: number) { resW = w; resH = h; },
     /** A pintura do bloco vira textura, e a máscara dele nasce vazia. */
-    preparar(pintura: HTMLCanvasElement, L: number, Alt: number, dist?: Uint8Array) {
-      let distTex: WebGLTexture | null = null;
-      if (dist) {
-        distTex = textura();
-        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.ALPHA, L, Alt, 0, gl.ALPHA, gl.UNSIGNED_BYTE, dist);
-        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-      }
+    preparar(pintura: HTMLCanvasElement, L: number, Alt: number) {
       const cartaoTex = textura();
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pintura);
@@ -1082,14 +851,13 @@ function criarPincel(tela: HTMLCanvasElement) {
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      return { cartao: cartaoTex, mascara: mascaraTex, quadro, distancia: distTex };
+      return { cartao: cartaoTex, mascara: mascaraTex, quadro };
     },
     soltar(b: Bloco) {
       if (!b.gpu) return;
       gl.deleteTexture(b.gpu.cartao);
       gl.deleteTexture(b.gpu.mascara);
       gl.deleteFramebuffer(b.gpu.quadro);
-      if (b.gpu.distancia) gl.deleteTexture(b.gpu.distancia);
       b.gpu = null;
     },
     /** Devolve o contexto ao navegador (um contexto esquecido continua ocupando a GPU). */
@@ -1108,7 +876,6 @@ function criarPincel(tela: HTMLCanvasElement) {
       let n = 0;
       for (const i of b.novos) {
         const r = b.raio[i];
-        if (!r) continue; // pousou sem carimbar (o escuro da maré)
         carimbos[n++] = b.cx[i];
         carimbos[n++] = b.cy[i];
         carimbos[n++] = r < 0 ? Math.max(r, -teto) : Math.min(r, teto / 2);
@@ -1132,30 +899,16 @@ function criarPincel(tela: HTMLCanvasElement) {
       gl.viewport(0, 0, tela.width, tela.height);
     },
     /** O card, só onde a máscara já foi carimbada (cheio: fecha os poros no fim; alfa: some na troca). */
-    cartao(b: Bloco, ox: number, oy: number, cheio: number, alfa: number, corte = 0, tempo = 0) {
+    cartao(b: Bloco, ox: number, oy: number, cheio: number, alfa: number) {
       if (!b.gpu) return;
       gl.useProgram(cartao);
-      gl.uniform1f(U.modo, NUM_MODO[b.modo]);
-      gl.uniform1f(U.corte, corte);
-      gl.uniform2f(U.tamCartao, b.L, b.A);
-      gl.uniform1f(U.escuro, b.modo === 'escrita' ? 3 : b.modo !== 'pouso' ? 0 : b.escuro === 'grao' ? 1 : b.escuro === 'frente' ? 2 : 0);
+      gl.uniform1f(U.escrita, b.modo === 'escrita' ? 1 : 0);
       gl.uniform1f(U.fundo, b.pend?.fundo ?? 0);
       const cf = b.corFundo ?? [0, 0, 0];
       gl.uniform3f(U.corFundo, cf[0], cf[1], cf[2]);
       gl.uniform1f(U.giro, b.modo === 'escrita' ? b.pend.giro : 0);
       gl.uniform1f(U.dy, b.modo === 'escrita' ? b.pend.dy : 0);
       gl.uniform2f(U.pivo, ox + (b.pvx || 0), oy + (b.pvy || 0));
-      gl.uniform1f(U.mare, b.mare);
-      gl.uniform1f(U.borda, b.modo === 'planta' ? PLANTA_BORDA : b.modo === 'planta-onda' ? 0.05 : 4 / b.A);
-      if (b.gpu.distancia) {
-        gl.activeTexture(gl.TEXTURE2);
-        gl.bindTexture(gl.TEXTURE_2D, b.gpu.distancia);
-        gl.uniform1i(U.texDist, 2);
-      }
-      gl.uniform1f(U.tempo, tempo);
-      gl.uniform1f(U.fio, FIO_H / b.A);
-      gl.uniform1f(U.atraso, FIO_ATRASO);
-      gl.uniform1f(U.dur, FIO_DUR);
       gl.uniform2f(U.cartaoRes, resW, resH);
       gl.uniform1f(U.cheio, cheio);
       gl.uniform1f(U.alfa, alfa);
@@ -1219,15 +972,15 @@ function criarPincel(tela: HTMLCanvasElement) {
 }
 
 export function particulas(calmo: boolean) {
-  const blocos: Bloco[] = [...document.querySelectorAll<HTMLElement>('.inicio [data-particulas]')]
+  const blocos: Bloco[] = [...document.querySelectorAll<HTMLElement>('.inicio [data-particulas][data-chegada="segurar"]')]
     .filter((el) => el.offsetParent)
     .map((el) => { el.classList.remove('mv-feito'); return el; }) // começa do zero (o React monta duas vezes em desenvolvimento)
-    .map((el) => ({ el, pai: null, pendurada: el.hasAttribute('data-pendurada'), chegada: el.dataset.chegada === 'fora', passeio: el.dataset.chegada === 'segurar', relogio: 0, telaX: 0, telaY: 0, pvx: 0, pvy: 0, pend: { fundo: 0, giro: 0, dy: 0 }, modo: (MODOS.includes(el.dataset.particulas as Modo) ? el.dataset.particulas : 'pouso') as Modo, corte: 0, ox: 0, oy: 0, mare: 0, escuro: (ESCUROS.includes(el.dataset.escuro as Escuro) ? el.dataset.escuro : 'esfumado') as Escuro, estado: 'espera', inicio: 0, antes: 0, amostrado: false, n: 0, L: 0, A: 0, novos: [], voando: 0, fim: -1, gpu: null, disparo: Infinity, botao: null, agora: 0 }) as unknown as Bloco);
+    .map((el) => ({ el, pai: null, pendurada: el.hasAttribute('data-pendurada'), relogio: 0, telaX: 0, telaY: 0, pvx: 0, pvy: 0, pend: { fundo: 0, giro: 0, dy: 0 }, modo: (el.dataset.particulas === 'escrita' ? 'escrita' : 'pouso') as Modo, ox: 0, oy: 0, estado: 'espera', inicio: 0, antes: 0, amostrado: false, n: 0, L: 0, A: 0, novos: [], voando: 0, fim: -1, gpu: null, disparo: Infinity, botao: null, agora: 0 }) as unknown as Bloco);
   for (const b of blocos) b.pai = blocos.find((x) => x !== b && x.el.contains(b.el)) ?? null;
   const mostrar = (b: Bloco) => b.el.classList.add('mv-feito');
   const desistir = () => {
     blocos.forEach((b) => { b.estado = 'feito'; mostrar(b); });
-    return { rever: () => {}, parar: () => {} };
+    return { parar: () => {} };
   };
   if (calmo || !blocos.length) return desistir();
 
@@ -1261,26 +1014,24 @@ export function particulas(calmo: boolean) {
   addEventListener('pointercancel', soltarDedo);
   addEventListener('blur', soltarDedo);
   // o passeio do topo vive solto: a pessoa pode descer sem construir e voltar quando quiser (sem trava, 07/12)
-  const doTopo = blocos.filter((b) => b.passeio && b.el.closest('#topo'));
   const raizHtml = document.documentElement;
   const terminar = (b: Bloco) => {
     b.estado = 'feito';
     mostrar(b);
     pincel.soltar(b);
     // no passeio o mesmo gesto segue para a etiqueta: o botão fica até o último bloco de dentro terminar
-    if (!(b.passeio && blocos.some((f) => f.pai === b && f.estado !== 'feito'))) tirarBotao(b);
+    if (!blocos.some((f) => f.pai === b && f.estado !== 'feito')) tirarBotao(b);
     else b.botao?.classList.add('so-anel'); // a folha já está lá: a legenda sai de cima do texto, fica só o anel
     if (b.pai?.botao && !blocos.some((f) => f.pai === b.pai && f.estado !== 'feito')) tirarBotao(b.pai);
     // os blocos de dentro (a etiqueta da prancheta) começam agora, sem pedir outro toque
     for (const f of blocos) if (f.pai === b) { if (f.estado === 'espera') comecar(f); disparar(f); }
-    if (regiao.modo && !blocos.some((f) => f.passeio && f.estado !== 'feito')) sairRegiao();
+    if (regiao.modo && !blocos.some((f) => f.estado !== 'feito')) sairRegiao();
   };
   /** O redemoinho recebe o toque: a montagem começa agora, de cima para baixo. */
   const disparar = (b: Bloco) => {
     if (b.estado !== 'montando' || Number.isFinite(b.disparo)) return;
     // o bloco mudou desde a pintura: pinta de novo antes de montar (é rápido, e o toque vale do mesmo jeito)
     if (b.amostrado && assinatura(b.el) !== b.assinatura) amostrar(b, pincel);
-    else if (b.amostrado && b.chegada) espalharFora(b); // de onde a tela está agora
     b.disparo = b.agora;
     tirarBotao(b);
     pedir();
@@ -1295,7 +1046,7 @@ export function particulas(calmo: boolean) {
     bt.style.height = `${b.el.offsetHeight}px`;
     // segure: com a etiqueta pendurada num lado e espaço livre do outro (PC), o indicador vai para o espaço livre,
     // na altura do meio dela; sem espaço (celular), fica no centro, abaixo dela
-    const seg = b.passeio ? bt.querySelector<HTMLElement>('.mv-segure') : null;
+    const seg = bt.querySelector<HTMLElement>('.mv-segure');
     const tag = seg ? b.el.querySelector<HTMLElement>('[data-pendurada]') : null;
     if (seg && tag) {
       const c = b.el.getBoundingClientRect();
@@ -1310,12 +1061,11 @@ export function particulas(calmo: boolean) {
   /** O botão fica ao lado do bloco no HTML (o bloco está escondido pela máscara até ser montado). */
   const criarBotao = (b: Bloco) => {
     if (b.botao) return;
-    const toque = matchMedia('(pointer: coarse)').matches;
-    const texto = b.passeio ? (em ? 'Hold to build' : 'Segure para construir') : em ? (toque ? 'Tap to build' : 'Click to build') : (toque ? 'Toque para montar' : 'Clique para montar');
+    const texto = em ? 'Hold to build' : 'Segure para construir';
     const bt = document.createElement('button');
     bt.type = 'button';
     bt.className = 'mv-montar';
-    if (b.passeio) {
+    {
       // um indicador, não um botão: um anel fino com um ponto de luz (pulsa devagar) e uma legenda pequena;
       // segurando, o anel se enche de verde com a construção
       bt.innerHTML = `<span class="mv-segure"><span class="mv-anel"><span class="led"></span></span><span class="mv-montar-texto mono">${texto}</span></span>`;
@@ -1343,9 +1093,6 @@ export function particulas(calmo: boolean) {
       });
       bt.addEventListener('keyup', soltarDedo);
       bt.addEventListener('blur', soltarDedo);
-    } else {
-      bt.innerHTML = `<span class="mv-montar-etiqueta mono chanfro"><span class="led"></span><span class="mv-montar-texto">${texto}</span></span>`;
-      bt.addEventListener('click', () => disparar(b));
     }
     b.el.after(bt);
     b.botao = bt;
@@ -1448,7 +1195,6 @@ export function particulas(calmo: boolean) {
     b.pousou[i] = t;
     b.novos.push(i);
     b.voando--;
-    b.faixaPousou[Math.floor(b.ty[i] / FAIXA)]++;
     if (b.fim < 0 && b.voando <= b.n * 0.02) b.fim = t;
     b.x[i] = b.tx[i];
     b.y[i] = b.ty[i];
@@ -1517,7 +1263,6 @@ export function particulas(calmo: boolean) {
   };
   medir();
 
-  let fontes = false;
   let quadro = 0;
   // depois de parar, nada religa: a espera das fontes e o tempo ocioso ainda podem chegar (o React em
   // desenvolvimento monta duas vezes, e a cópia parada animava escondida, dobrando o trabalho da GPU)
@@ -1531,51 +1276,16 @@ export function particulas(calmo: boolean) {
     b.antes = 0;
     b.disparo = Infinity;
     b.relogio = 0;
-    if (b.passeio && !b.pai) { b.disparo = 0; criarBotao(b); if (b.el.closest('#topo')) entrarRegiao(b); } // passeia já; monta enquanto a pessoa segura
-    else if (b.chegada && !b.pai) b.disparo = 0; // de fora: começa sozinho, sem toque
-    else if (!b.pai) criarBotao(b);
+    if (!b.pai) { b.disparo = 0; criarBotao(b); if (b.el.closest('#topo')) entrarRegiao(b); } // passeia já; monta enquanto a pessoa segura
     for (const f of blocos) if (f.pai === b && f.pendurada) comecar(f);
     pedir();
   };
 
-  const vista = new IntersectionObserver((es) => {
-    for (const e of es) {
-      // 35% do bloco à vista, ou um terço da tela tomada por ele (um bloco mais alto que a tela nunca chega a 35%)
-      if (!e.isIntersecting || (e.intersectionRatio < 0.35 && e.intersectionRect.height < innerHeight / 3)) continue;
-      const b = blocos.find((x) => x.el === e.target);
-      if (b && fontes) comecar(b);
-    }
-  }, { threshold: [0, 0.1, 0.2, 0.35] });
-  // a pintura e a amostra custam: saem antes, com o navegador livre, quando o bloco chega a uma tela de distância
-  const ocioso = (f: () => void) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(f, { timeout: 600 }) : setTimeout(f, 60));
-  const perto = new IntersectionObserver((es) => {
-    for (const e of es) {
-      if (!e.isIntersecting) continue;
-      perto.unobserve(e.target);
-      const b = blocos.find((x) => x.el === e.target);
-      const preparar = () => {
-        if (parado || !b || b.amostrado || b.estado !== 'espera') return;
-        if (entrando(b.el)) setTimeout(() => ocioso(preparar), 150); else amostrar(b, pincel);
-      };
-      if (b) ocioso(preparar);
-    }
-  }, { rootMargin: '0px 0px 100% 0px' });
-
-  // depois das fontes (a pintura precisa delas) e da entrada do topo (que termina ~1,1 s depois de abrir):
-  // quem está na metade de cima começa sozinho; quem ficou para trás (página aberta já rolada) aparece pronto;
-  // o resto espera aparecer
+  // depois das fontes (a pintura precisa delas) e da entrada do topo (que termina ~1,1 s depois de abrir), o
+  // passeio começa já (no celular, por baixo dos panos), mesmo com a página aberta mais abaixo: fica esperando a volta
   void Promise.all([document.fonts?.ready, new Promise((ok) => setTimeout(ok, Math.max(0, 1150 - performance.now())))]).then(() => {
     if (parado) return;
-    fontes = true;
-    for (const b of blocos) {
-      const r = b.el.getBoundingClientRect();
-      // o topo começa já (no celular, por baixo dos panos), mesmo com a página aberta mais abaixo: fica esperando a volta
-      if (doTopo.includes(b)) comecar(b);
-      else if (!r.width && !r.height) { vista.observe(b.el); perto.observe(b.el); }
-      else if (r.bottom <= 0) terminar(b);
-      else if (r.top < innerHeight * 0.5) comecar(b);
-      else { vista.observe(b.el); perto.observe(b.el); }
-    }
+    for (const b of blocos) comecar(b);
   });
 
   const vel = { x: 0, y: 0 };
@@ -1608,17 +1318,9 @@ export function particulas(calmo: boolean) {
     for (const [k, b] of blocos.entries()) {
       if (b.estado !== 'montando') continue;
       const r = rets[k]!;
-      // fora da tela: o redemoinho que espera fica parado (volta a girar quando o bloco voltar); a montagem
-      // que já começou termina de uma vez (ninguém está vendo)
-      // (o passeio não: ele vive na tela, e o card pode estar abaixo da dobra no celular)
-      if (!b.passeio && (r.bottom < -100 || r.top > innerHeight + 100)) {
-        if (Number.isFinite(b.disparo)) terminar(b);
-        else b.antes = 0;
-        continue;
-      }
       // o passeio, bem longe da vista (a pessoa desceu a página), pausa: ninguém vê, e o resto da página fica leve.
       // Presas ao quadro, as partículas continuam de onde estavam quando a pessoa volta
-      if (b.passeio && regiao.modo && b.amostrado && (regiao.py + regiao.h - scrollY < -innerHeight * 0.5 || regiao.py - scrollY > innerHeight * 2)) {
+      if (regiao.modo && b.amostrado && (regiao.py + regiao.h - scrollY < -innerHeight * 0.5 || regiao.py - scrollY > innerHeight * 2)) {
         b.antes = 0;
         continue;
       }
@@ -1633,12 +1335,12 @@ export function particulas(calmo: boolean) {
       const dt = Math.min(1 / 30, (agora - b.antes) / 1000);
       b.antes = agora;
       b.agora = (agora - b.inicio) / 1000;
-      if (b.quadros % 30 === 0) { posicionarBotao(b); if (b.passeio && !b.pai) posicionarRegiao(); }
+      if (b.quadros % 30 === 0) { posicionarBotao(b); if (!b.pai) posicionarRegiao(); }
       b.dTelaX = b.quadros ? r.left - b.telaX : 0;
       b.dTelaY = b.quadros ? r.top - b.telaY : 0;
       b.telaX = r.left;
       b.telaY = r.top;
-      if (b.passeio && ponteiro.segura && Number.isFinite(b.disparo)) b.relogio += dt * PASSEIO.vel;
+      if (ponteiro.segura && Number.isFinite(b.disparo)) b.relogio += dt * PASSEIO.vel;
       mover(b, b.agora, dt);
       total += b.n;
     }
@@ -1650,44 +1352,20 @@ export function particulas(calmo: boolean) {
     for (const [k, b] of blocos.entries()) {
       if (b.estado !== 'montando' || !b.amostrado || !b.antes) continue;
       const t = (agora - b.inicio) / 1000;
-      const tau = Number.isFinite(b.disparo) ? t - b.disparo : -1;
-      let corte = 0;
-      let depois: number;
-      if (b.modo === 'escrita') b.pend = pendura(b, tau);
-      if (carimba(b)) {
-        if (b.modo === 'pouso' && b.escuro === 'frente') {
-          // a maré para na primeira faixa que ainda não encheu; sobe lisa até lá
-          let f = 0;
-          while (f < b.faixaTotal.length && (!b.faixaTotal[f] || b.faixaPousou[f] >= b.faixaTotal[f] * FAIXA_CHEIA)) f++;
-          const alvo = Math.min(1.05, (f * FAIXA) / b.A);
-          b.mare += (alvo - b.mare) * 0.18;
-        }
-        pincel.carimbar(b);
-        depois = b.fim < 0 ? -1 : t - b.fim;
-      } else if (ePlanta(b)) {
-        b.novos.length = 0;
-        const v = b.fim < 0 ? -1 : t - b.fim - PLANTA_SEGURA;
-        // o quanto já virou card (0 a 1, com folga para a borda macia terminar fora)
-        const folga = b.modo === 'planta' ? PLANTA_BORDA : b.modo === 'planta-onda' ? 0.05 : b.modo === 'planta-cresce' ? 0.12 : 0.01;
-        corte = v < 0 ? 0 : (b.modo === 'planta-po' ? v / PLANTA_COBRE : suave(v / PLANTA_COBRE)) * (1 + folga);
-        depois = v < 0 ? -1 : v - PLANTA_COBRE;
-      } else {
-        b.novos.length = 0;
-        if (b.modo === 'leitura') corte = tau < REUNIR ? 0 : -0.04 + 1.08 * suave((tau - REUNIR) / LEITURA);
-        depois = tau < 0 ? -1 : tau - duracao(b);
-      }
+      if (b.modo === 'escrita') b.pend = pendura();
+      pincel.carimbar(b);
+      const depois = b.fim < 0 ? -1 : t - b.fim;
       if (depois >= FECHAR) mostrar(b); // o de verdade já está embaixo; a pintura sai por cima dele
       if (depois >= FECHAR + TROCAR) { terminar(b); continue; }
       const cheio = depois < 0 ? 0 : Math.min(1, depois / FECHAR);
       const alfa = depois < FECHAR ? 1 : 1 - (depois - FECHAR) / TROCAR;
-      b.corte = corte;
-      if (naVista) pincel.cartao(b, rets[k]!.left, rets[k]!.top, cheio, alfa, corte, tau - REUNIR);
+      if (naVista) pincel.cartao(b, rets[k]!.left, rets[k]!.top, cheio, alfa);
       vivos++;
     }
     // passeio: o rótulo do botão diz quanto já foi construído (a folha e a etiqueta juntas)
     rotulos++;
     for (const b of blocos) {
-      if (!b.passeio || !b.botao || rotulos % 6) continue;
+      if (!b.botao || rotulos % 6) continue;
       const grupo = blocos.filter((f) => f === b || f.pai === b);
       const n = grupo.reduce((s, f) => s + (f.amostrado || f.estado === 'feito' ? f.n || 1 : 1), 0);
       // conta quem já foi chamada (responde no instante do toque; o pouso vem logo depois)
@@ -1714,12 +1392,12 @@ export function particulas(calmo: boolean) {
   const mover = (b: Bloco, t: number, dt: number) => {
     if (!b.voando) return;
     // passeio: as nuvens nascem na tela que a pessoa está vendo AGORA (a pintura pode ter sido feita antes, rolada)
-    if (b.passeio && b.quadros === 0) espalharTela(b, t, { x: regiao.modo ? regiao.px - scrollX : 0, y: regiao.modo ? regiao.py - scrollY : 0, w: regiao.w, h: regiao.h });
-    const par = b.quadros++ & 1;
+    if (b.quadros === 0) espalharTela(b, t, { x: regiao.modo ? regiao.px - scrollX : 0, y: regiao.modo ? regiao.py - scrollY : 0, w: regiao.w, h: regiao.h });
+    b.quadros++;
     const u = CORRENTE.unidade();
     const oriX = regiao.modo ? regiao.px - scrollX : 0;
     const oriY = regiao.modo ? regiao.py - scrollY : 0;
-    if (b.passeio && (campo.w !== regiao.w || campo.h !== regiao.h || b.quadros - campo.feito >= cadencia || b.quadros < campo.feito)) {
+    if ((campo.w !== regiao.w || campo.h !== regiao.h || b.quadros - campo.feito >= cadencia || b.quadros < campo.feito)) {
       montarCampo(regiao.w, regiao.h, t);
       campo.feito = b.quadros;
     }
@@ -1729,25 +1407,15 @@ export function particulas(calmo: boolean) {
       let y = b.y[i];
       let vx = b.vx[i];
       let vy = b.vy[i];
-      let ax: number;
-      let ay: number;
-      const tarde = b.passeio ? (b.relogio > 0 ? b.relogio - b.vez[i] : -1) : t - b.disparo - b.vez[i]; // passeio: ninguém sai antes do primeiro toque
-      const semVaga = b.sorte[i] >= fracao;
-      if (b.passeio && b.rumo) {
-        // o monitor tirou ou devolveu esta: ninguém some nem aparece do nada
-        const e = b.rumo[i];
-        if (semVaga) {
-          if (e === 2) { if (tarde >= 0) pousar(b, i, t); continue; } // já saiu: na vez de construir, pousa direto
-          if (!(tarde >= 0)) b.rumo[i] = 1; // passeando: vai saindo do quadro, com a corrente
-        } else if (e === 1) b.rumo[i] = 0; // ganhou a vaga de volta antes de sair: só continua
-        else if (e === 2) b.rumo[i] = 3; // volta, entrando por onde saiu
-      } else if (semVaga) {
-        // fora do orçamento do monitor: não anda nem aparece; na sua vez de construir, pousa direto
-        if (tarde >= 0 && (carimba(b) || ePlanta(b))) pousar(b, i, t);
-        continue;
-      }
-      if (!(tarde >= 0) && b.chegada) continue; // espera fora da tela
-      if (!(tarde >= 0) && b.passeio) {
+      const tarde = b.relogio > 0 ? b.relogio - b.vez[i] : -1; // ninguém sai antes do primeiro toque
+      // o monitor tirou ou devolveu esta: ninguém some nem aparece do nada
+      const e = b.rumo[i];
+      if (b.sorte[i] >= fracao) {
+        if (e === 2) { if (tarde >= 0) pousar(b, i, t); continue; } // já saiu: na vez de construir, pousa direto
+        if (!(tarde >= 0)) b.rumo[i] = 1; // passeando: vai saindo do quadro, com a corrente
+      } else if (e === 1) b.rumo[i] = 0; // ganhou a vaga de volta antes de sair: só continua
+      else if (e === 2) b.rumo[i] = 3; // volta, entrando por onde saiu
+      if (!(tarde >= 0)) {
         // PASSEIO: a corrente da forja + o atrator (o ponteiro). Preso à TELA: a rolagem não a leva junto
         x -= b.dTelaX;
         y -= b.dTelaY;
@@ -1830,7 +1498,7 @@ export function particulas(calmo: boolean) {
         b.vy[i] = vy;
         continue;
       }
-      if (b.passeio && !b.dur[i]) {
+      if (!b.dur[i]) {
         // chamada agora: sai de onde está, seguindo o embalo que tinha, e chega em menos de um segundo
         const d = Math.hypot(b.tx[i] - x, b.ty[i] - y);
         b.sx[i] = x; b.sy[i] = y;
@@ -1838,117 +1506,16 @@ export function particulas(calmo: boolean) {
         b.dur[i] = 0.4 + d / 1600 + Math.random() * 0.15;
         b.parte[i] = t;
       }
-      if (b.chegada || b.passeio) {
-        // VIAGEM: a curva de onde está (ou de fora) até o ponto, rápida na saída e freando na chegada
-        const u = Math.min(1, (b.passeio ? t - b.parte[i] : tarde) / b.dur[i]);
-        const e = 1 - (1 - u) * (1 - u);
-        const a0 = (1 - e) * (1 - e), a1 = 2 * (1 - e) * e, a2 = e * e;
-        const nx = a0 * b.sx[i] + a1 * b.kx[i] + a2 * b.tx[i];
-        const ny = a0 * b.sy[i] + a1 * b.ky[i] + a2 * b.ty[i];
-        if (dt > 0) { b.vx[i] = (nx - b.x[i]) / dt; b.vy[i] = (ny - b.y[i]) / dt; }
-        b.x[i] = nx;
-        b.y[i] = ny;
-        if (u >= 1) {
-          b.pousou[i] = t;
-          b.novos.push(i);
-          b.voando--;
-          b.faixaPousou[Math.floor(b.ty[i] / FAIXA)]++;
-          if (b.fim < 0 && b.voando <= b.n * 0.02) b.fim = t;
-          b.vx[i] = 0;
-          b.vy[i] = 0;
-        }
-        continue;
-      }
-      if (!(tarde >= 0)) {
-        // REDEMOINHO: gira em volta do meio do bloco, cada uma na sua órbita, ondulando com o fluxo; espera o
-        // toque (e, depois dele, a sua vez de descer)
-        if ((i & 1) === par || b.quadros === 1) { fluxo(x, y, t, vel); b.fx[i] = vel.x; b.fy[i] = vel.y; }
-        const ox = x - b.L / 2;
-        const oy = y - b.A / 2;
-        const r = Math.sqrt(ox * ox + oy * oy) + 0.001;
-        const ux = ox / r;
-        const uy = oy / r;
-        const giro = 70 + 50 * (1 - Math.min(1, r / (b.orb[i] + 60))); // o miolo gira um pouco mais rápido
-        const volta = (b.orb[i] - r) * 2.4; // puxa de volta para a órbita
-        ax = (-uy * giro + ux * volta + b.fx[i] * 0.35 - vx) * 2.2;
-        ay = (ux * giro + uy * volta + b.fy[i] * 0.35 - vy) * 2.2;
-      } else if (b.modo === 'leitura' || b.modo === 'tear') {
-        // LEITURA e TEAR: a partícula não pousa; ela segue a cabeça do trabalho (a linha que desce, ou a ponta do
-        // seu fio) e, quando ele acaba, se solta no fluxo e se apaga
-        // o trabalho (a linha ou o fio) começa em REUNIR; antes disso, elas se juntam no ponto de partida
-        const tau = t - b.disparo - REUNIR;
-        const fio = Math.floor(b.ty[i] / FIO_H);
-        const comeca = b.modo === 'leitura' ? 0 : fio * FIO_ATRASO;
-        const dur = b.modo === 'leitura' ? LEITURA : FIO_DUR;
-        const u = (tau - comeca) / dur;
-        const desvio = b.tom[i] - 0.5;
-        if ((i & 1) === par) { fluxo(x, y, t, vel); b.fx[i] = vel.x; b.fy[i] = vel.y; }
-        if (u > 1) {
-          // terminado o seu trecho, se solta no fluxo (a linha segue caindo; o fio, para a direita)
-          ax = b.fx[i] * 2 - vx * 1.4 + (b.modo === 'tear' ? 90 : 0);
-          ay = b.fy[i] * 2 - vy * 1.4 + (b.modo === 'leitura' ? 110 : 0);
-        } else {
-          // a cabeça do trabalho e a velocidade dela (suave' = 6u(1 − u))
-          const k = Math.max(0, u);
-          const dk = u > 0 ? (6 * k * (1 - k)) / dur : 0;
-          const alvoX = b.modo === 'leitura' ? b.tx[i] : b.L * suave(k) - 4 + desvio * 16;
-          const alvoY = b.modo === 'leitura' ? b.A * (-0.04 + 1.08 * suave(k)) + desvio * 7 : b.ty[i];
-          if (u < 0) {
-            // REUNIR: mola até o ponto de partida, a tempo de estar lá quando o trabalho começa
-            const km = 60;
-            const c = 1.8 * Math.sqrt(km);
-            ax = (alvoX - x) * km - vx * c + b.fx[i] * 0.5;
-            ay = (alvoY - y) * km - vy * c + b.fy[i] * 0.5;
-          } else {
-            // NO TRABALHO: acompanha a cabeça (com a velocidade dela, para não ficar para trás)
-            const qx = (alvoX - x) * SEGUE + (b.modo === 'tear' ? b.L * dk : 0);
-            const qy = (alvoY - y) * SEGUE + (b.modo === 'leitura' ? b.A * 1.08 * dk : 0);
-            ax = (qx - vx) / dt;
-            ay = (qy - vy) / dt;
-          }
-        }
-      } else {
-        // FORJA: mola amortecida até o destino; longe dele, o fluxo ainda curva o caminho
-        const dx = b.tx[i] - x;
-        const dy = b.ty[i] - y;
-        const d2 = dx * dx + dy * dy;
-        // mola média (chega sem pressa e freando) que endurece com o tempo: ninguém fica rodando para sempre
-        // no passeio elas estão espalhadas pela tela: a mola é mais firme, para o card responder ao segurar
-        const k = b.passeio ? 110 + tarde * tarde * 60 : 40 + tarde * tarde * 25;
-        const c = 1.8 * Math.sqrt(k); // 0,9 do amortecimento crítico: chega deslizando, quase sem balanço
-        ax = dx * k - vx * c;
-        ay = dy * k - vy * c;
-        if (d2 > 25) {
-          const longe = (d2 > 19600 ? 3 : (Math.sqrt(d2) / 140) * 3) * (b.passeio ? 0.4 : 1);
-          if ((i & 1) === par) { fluxo(x, y, t, vel); b.fx[i] = vel.x; b.fy[i] = vel.y; }
-          ax += b.fx[i] * longe;
-          ay += b.fy[i] * longe;
-        }
-      }
-      vx += ax * dt;
-      vy += ay * dt;
-      x += vx * dt;
-      y += vy * dt;
-      if (tarde > 0 && (carimba(b) || ePlanta(b))) {
-        const dx = b.tx[i] - x;
-        const dy = b.ty[i] - y;
-        if ((dx * dx + dy * dy < 6 && vx * vx + vy * vy < 2500) || tarde > 1.6) {
-          b.pousou[i] = t;
-          b.novos.push(i);
-          b.voando--;
-          b.faixaPousou[Math.floor(b.ty[i] / FAIXA)]++;
-          // as últimas 2% não seguram o card: os poros delas se fecham com o resto
-          if (b.fim < 0 && b.voando <= b.n * 0.02) b.fim = t;
-          x = b.tx[i];
-          y = b.ty[i];
-          vx = 0;
-          vy = 0;
-        }
-      }
-      b.x[i] = x;
-      b.y[i] = y;
-      b.vx[i] = vx;
-      b.vy[i] = vy;
+      // VIAGEM: a curva de onde está até o ponto, rápida na saída e freando na chegada
+      const k = Math.min(1, (t - b.parte[i]) / b.dur[i]);
+      const ek = 1 - (1 - k) * (1 - k);
+      const a0 = (1 - ek) * (1 - ek), a1 = 2 * (1 - ek) * ek, a2 = ek * ek;
+      const nx = a0 * b.sx[i] + a1 * b.kx[i] + a2 * b.tx[i];
+      const ny = a0 * b.sy[i] + a1 * b.ky[i] + a2 * b.ty[i];
+      if (dt > 0) { b.vx[i] = (nx - b.x[i]) / dt; b.vy[i] = (ny - b.y[i]) / dt; }
+      b.x[i] = nx;
+      b.y[i] = ny;
+      if (k >= 1) pousar(b, i, t);
     }
   };
 
@@ -1958,22 +1525,6 @@ export function particulas(calmo: boolean) {
       const x = r.left + b.x[i];
       const y = r.top + b.y[i];
       const p = b.pousou[i];
-      if (ePlanta(b) && p >= 0) {
-        // a planta fica acesa (a linha do desenho) até o card cobrir aquele ponto; o pouso ainda dá o brilho
-        let coberto: number;
-        let passa = 0;
-        if (b.modo === 'planta') coberto = suave((b.corte - b.ty[i] / b.A) / 0.06);
-        else if (b.modo === 'planta-onda') {
-          // o anel acende a linha ao passar por ela, e ela se apaga atrás dele
-          const r = Math.hypot(b.tx[i] - b.L / 2, b.ty[i] - b.A / 2) / (0.5 * Math.hypot(b.L, b.A));
-          coberto = suave((b.corte - r) / 0.08);
-          passa = Math.max(0, 1 - Math.abs(b.corte - r) / 0.05) * 1.6;
-        } else coberto = suave(b.corte / 0.8); // cresce e pó: a linha se apaga enquanto o card enche
-        const brilho = Math.max(0, 1.2 * (1 - (t - p) / BRILHO));
-        const a = (0.85 + brilho + passa) * (1 - coberto) + (b.modo === 'planta-onda' ? passa * coberto * 0.6 : 0);
-        if (a > 0.01) pincel.particula(x, y, 0, 0, a, 1, 1, b.tom[i]);
-        continue;
-      }
       if (p >= 0) {
         // acabou de pousar: um brilho verde que se apaga na cor de verdade do que ela formou
         const brilho = 1.6 * (1 - (t - p) / BRILHO);
@@ -1982,35 +1533,23 @@ export function particulas(calmo: boolean) {
       }
       // o rastro vem da velocidade: forte na ponta, sumindo na cauda (a GPU monta o traço); ao ser chamada,
       // acende (a faísca) e vai se apagando até o brilho de viagem
-      const tarde = b.passeio ? (b.relogio > 0 ? b.relogio - b.vez[i] : -1) : t - b.disparo - b.vez[i]; // passeio: ninguém sai antes do primeiro toque
-      if (!(tarde >= 0) && b.chegada) continue;
-      if (b.passeio && b.rumo ? b.rumo[i] === 2 : b.sorte[i] >= fracao) continue;
+      const tarde = b.relogio > 0 ? b.relogio - b.vez[i] : -1; // ninguém sai antes do primeiro toque
+      if (b.rumo[i] === 2) continue; // o monitor a tirou: está fora do quadro
+
       const faisca = tarde >= 0 && tarde < FAISCA ? 1 + 2.2 * (1 - tarde / FAISCA) : 1;
       let a = entrada * faisca;
-      if (b.passeio && !(tarde >= 0)) {
+      if (!(tarde >= 0)) {
         // a entrada: ainda fora, não existe; ao entrar, acende forte e se acalma na corrente
         const idade = t - b.nasce[i];
         if (idade < 0) continue;
         a *= Math.min(1, idade / 0.25) * (1 + 1.2 * Math.max(0, 1 - idade / 0.9));
       }
-      if (b.modo === 'leitura' || b.modo === 'tear') {
-        // terminado o seu trecho, ela se solta e se apaga; enquanto trabalha, brilha mais (é a cabeça da luz)
-        const fim = REUNIR + (b.modo === 'leitura' ? LEITURA : Math.floor(b.ty[i] / FIO_H) * FIO_ATRASO + FIO_DUR);
-        const solta = t - b.disparo - fim;
-        if (solta > 0) a *= 1 - solta / APAGA;
-        else if (tarde > 0.25) a *= 1.4;
-        if (a <= 0.01) continue;
-      }
-      if (b.chegada || b.passeio) {
-        // na viagem: rastro de no máximo ~70 px (rápida demais, a luz se espalha e some no branco) e mais acesa
-        const v = Math.hypot(b.vx[i], b.vy[i]);
-        const k = v > 600 ? 600 / v : 1;
-        // passeando (ainda não chamada): mais calma, para não tomar a tela; chamada: acesa
-        const calma = b.passeio && !(tarde >= 0) ? 0.75 : 1;
-        pincel.particula(x, y, b.vx[i] * k, b.vy[i] * k, a * 1.6 * calma, 0.8, 0, b.tom[i]);
-        continue;
-      }
-      pincel.particula(x, y, b.vx[i], b.vy[i], a, 0.65, 0, b.tom[i]);
+      // na viagem: rastro de no máximo ~70 px (rápida demais, a luz se espalha e some no branco) e mais acesa
+      const v = Math.hypot(b.vx[i], b.vy[i]);
+      const k = v > 600 ? 600 / v : 1;
+      // passeando (ainda não chamada): mais calma, para não tomar a tela; chamada: acesa
+      const calma = !(tarde >= 0) ? 0.75 : 1;
+      pincel.particula(x, y, b.vx[i] * k, b.vy[i] * k, a * 1.6 * calma, 0.8, 0, b.tom[i]);
     }
   };
 
@@ -2029,34 +1568,10 @@ export function particulas(calmo: boolean) {
     pedir();
   };
   addEventListener('resize', aoRedimensionar);
-  const reverBloco = (b: Bloco) => {
-    pincel.soltar(b);
-    tirarBotao(b);
-    b.estado = 'espera';
-    b.amostrado = false;
-    b.inicio = 0;
-    b.corte = 0;
-    b.el.classList.remove('mv-feito');
-    const r = b.el.getBoundingClientRect();
-    if (r.bottom > 0 && r.top < innerHeight) comecar(b);
-    else { vista.unobserve(b.el); vista.observe(b.el); }
-  };
-  // ENSAIO (/ensaio/montagem): refaz só os blocos de dentro de um elemento
-  const aoReverBloco = (e: Event) => {
-    const dentro = (e as CustomEvent<HTMLElement>).detail;
-    blocos.forEach((b) => { if (dentro.contains(b.el)) reverBloco(b); });
-    pedir();
-  };
-  document.addEventListener('mv-rever-bloco', aoReverBloco);
-
   return {
-    rever: () => blocos.forEach(reverBloco),
     parar: () => {
       parado = true;
-      document.removeEventListener('mv-rever-bloco', aoReverBloco);
       cancelAnimationFrame(quadro);
-      vista.disconnect();
-      perto.disconnect();
       removeEventListener('scroll', pedir);
       removeEventListener('resize', aoRedimensionar);
       removeEventListener('pointermove', aoMover);
