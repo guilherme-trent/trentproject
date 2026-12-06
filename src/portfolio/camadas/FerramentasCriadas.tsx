@@ -96,7 +96,7 @@ export function FerramentasCriadas({ idioma, cabecalho }: { idioma: Idioma; cabe
       if (!e.isIntersecting || ligado) return;
       ligado = true; io.disconnect();
       import('./ferramentas-criadas.js').then((m) => { if (!saiu) desligar = m.ligarFerramentas(raiz, idioma); });
-    }, { rootMargin: '400px 0px' });
+    }, { rootMargin: '1200px 0px' });
     io.observe(raiz);
     // ao sair da página (um projeto, outro idioma), os laços param: na volta, liga de novo uma vez só
     return () => { saiu = true; io.disconnect(); desligar?.(); };

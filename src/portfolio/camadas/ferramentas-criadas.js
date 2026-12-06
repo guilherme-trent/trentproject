@@ -115,12 +115,20 @@ function particulas(raiz) {
     return out;
   }
   const chanfro = (g, x, y, w, h, c) => { g.beginPath(); g.moveTo(x, y); g.lineTo(x + w - c, y); g.lineTo(x + w, y + c); g.lineTo(x + w, y + h); g.lineTo(x + c, y + h); g.lineTo(x, y + h - c); g.closePath(); };
+  // as formas desenhadas (card, gráfico, eclipse, nome) são amostradas só quando vão aparecer, e a próxima com o
+  // navegador livre: amostrar as quatro de uma vez travava a rolagem no celular (~190 ms)
+  let receitas = {}, prontas = {};
+  const forma = (nome) => (prontas[nome] ??= amostrar(receitas[nome]));
   function montar() {
-    const r = palco.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1);
+    const r = palco.getBoundingClientRect();
+    // sem tamanho (a página saiu e o palco foi desmontado, ou está escondido): nada a amostrar
+    if (!r.width || !r.height || sinal.parado) return;
+    dpr = Math.min(2, devicePixelRatio || 1);
     W = tela.width = camada.width = Math.round(r.width * dpr); H = tela.height = camada.height = Math.round(r.height * dpr);
+    receitas = {}; prontas = {};
     const u = Math.min(r.width / 1.5, r.height - 120) * 0.82; // a unidade de desenho, dentro da área livre do HUD
     const cy = (r.height - 40) / 2 + 6;
-    alvos.card = amostrar((g, w) => {
+    receitas.card = (g, w) => {
       const cw = u * 1.25, ch = u * 0.78, x = w / 2 - cw / 2, y = cy - ch / 2;
       g.lineWidth = 3; chanfro(g, x, y, cw, ch, u * 0.1); g.stroke();
       g.fillRect(x + cw * 0.1, y + ch * 0.18, cw * 0.32, 4);
@@ -128,26 +136,26 @@ function particulas(raiz) {
       const lt = g.measureText('R$ 16,4 mil').width; if (lt > cw * 0.8) { tf = Math.floor((tf * cw * 0.8) / lt); g.font = `800 ${tf}px ${FJ}`; }
       g.fillText('R$ 16,4 mil', x + cw * 0.1, y + ch * 0.58);
       g.fillRect(x + cw * 0.1, y + ch * 0.74, cw * 0.62, 3); g.fillRect(x + cw * 0.1, y + ch * 0.84, cw * 0.4, 3);
-    });
-    alvos.grafico = amostrar((g, w) => {
+    };
+    receitas.grafico = (g, w) => {
       const gw = u * 1.4, gh = u * 0.8, x0 = w / 2 - gw / 2, base = cy + gh / 2, alt = [0.22, 0.3, 0.28, 0.42, 0.5, 0.47, 0.64, 0.78];
       g.lineWidth = 2; g.beginPath(); g.moveTo(x0, base); g.lineTo(x0 + gw, base); g.stroke();
       alt.forEach((a, i) => g.fillRect(x0 + i * (gw / alt.length) + 6, base - a * gh, gw / alt.length - 12, a * gh));
       g.lineWidth = 3; g.beginPath(); alt.forEach((a, i) => g.lineTo(x0 + (i + 0.5) * (gw / alt.length), base - a * gh - 18)); g.stroke();
       g.beginPath(); g.arc(x0 + 7.5 * (gw / alt.length), base - 0.78 * gh - 18, 9, 0, 7); g.fill();
-    });
-    alvos.eclipse = amostrar((g, w) => {
+    };
+    receitas.eclipse = (g, w) => {
       const R = u * 0.3; g.lineWidth = R * 0.32; g.beginPath(); g.arc(w / 2, cy, R, 0, 7); g.stroke();
       g.lineWidth = 7; for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2; g.beginPath(); g.moveTo(w / 2 + Math.cos(a) * R * 1.4, cy + Math.sin(a) * R * 1.4); g.lineTo(w / 2 + Math.cos(a) * R * (k % 2 ? 1.75 : 2), cy + Math.sin(a) * R * (k % 2 ? 1.75 : 2)); g.stroke(); }
-    });
-    alvos.nome = amostrar((g, w) => {
+    };
+    receitas.nome = (g, w) => {
       const t = Math.round(Math.min(u * 0.36, (w * 0.86) / 5.2));
       try { g.fontStretch = 'extra-condensed'; } catch {}
       let t2 = t; g.font = `850 ${t2}px ${FA}`;
       const larg = g.measureText('GUILHERME').width; if (larg > w * 0.8) { t2 = Math.floor((t2 * w * 0.8) / larg); g.font = `850 ${t2}px ${FA}`; } // cabe com folga
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText('GUILHERME', w / 2, cy - t2 * 0.5); g.fillText('TRENT', w / 2, cy + t2 * 0.5);
-    });
+    };
     alvos.u = u * dpr; alvos.cy = cy * dpr; alvos.abre = Math.min(1.25, (r.width * 0.46) / (u * 0.87)); // o redemoinho cabe na largura
     if (desenho && atual === 'desenho') { atual = anterior = 0; proximaEm = 0; }
     if (anterior === 'desenho') anterior = atual;
@@ -167,10 +175,10 @@ function particulas(raiz) {
       out[0] = cx + x * (1 - z * 0.35); out[1] = cy + z * u * 0.55 + Math.sin(l * (14 / COLS) + k * (17 / linhas) - t * 2.2) * u * 0.09 * (1.2 - z); return;
     }
     if (nome === 'eclipse') { // os raios giram devagar
-      const a = t * 0.25, dx = alvos.eclipse[i * 2] - cx, dy = alvos.eclipse[i * 2 + 1] - cy, d = Math.hypot(dx, dy);
+      const ec = forma('eclipse'), a = t * 0.25, dx = ec[i * 2] - cx, dy = ec[i * 2 + 1] - cy, d = Math.hypot(dx, dy);
       if (d > u * 0.3 * 1.25) { const c = Math.cos(a), s = Math.sin(a); out[0] = cx + dx * c - dy * s; out[1] = cy + dx * s + dy * c; return; }
     }
-    const fonte = nome === 'desenho' ? desenho.pts : alvos[nome];
+    const fonte = nome === 'desenho' ? desenho.pts : forma(nome);
     out[0] = fonte[i * 2]; out[1] = fonte[i * 2 + 1];
   }
 
@@ -189,6 +197,9 @@ function particulas(raiz) {
     qual.textContent = `${EN ? 'Shape' : 'Forma'} ${num}/06 · ${nome}`;
     bts.forEach((b, k) => b.setAttribute('aria-pressed', String(k === f)));
     if (calmo) quadroParado();
+    // a próxima forma desenhada já fica pronta, com o navegador livre
+    const prox = FORMAS[((f === 'desenho' ? -1 : f) + 1) % FORMAS.length][0];
+    if (receitas[prox]) ocioso(() => { if (receitas[prox]) forma(prox); });
   }
 
   // ponteiro: passar empurra, tocar espalha, arrastar desenha
@@ -496,19 +507,27 @@ function mapa(raiz) {
   bts.forEach((b, i) => b.addEventListener('click', () => { manual = true; escolherPeca(peca === i ? null : i); }));
   new ResizeObserver(medir).observe(svg);
   medir();
-  // a montagem acontece antes de aparecer: o mapa já entra organizado
-  for (let k = 0; k < 400; k++) passo();
-  escolherPeca(0);
-  for (let k = 0; k < 200; k++) passo();
+  // a montagem acontece antes de aparecer (o mapa já entra organizado), em fatias com o navegador livre: as 600
+  // rodadas de uma vez travavam a rolagem no celular (~220 ms). Se ele aparecer antes, termina na hora
+  const sinal = SINAL;
+  let assentar = 600;
+  const umaRodada = () => { passo(); assentar--; if (assentar === 200) escolherPeca(0); };
+  const fatia = () => {
+    if (sinal.parado) return;
+    const ate = performance.now() + 8;
+    while (assentar > 0 && performance.now() < ate) umaRodada();
+    if (assentar > 0) ocioso(fatia);
+  };
+  ocioso(fatia);
   if (calmo) return;
   // o relógio da troca de peça só anda com o mapa em vista (ms): na volta, continua de onde parou
-  const sinal = SINAL;
   let vis = false, relogio = 0, ult = 0, proxima = 4500;
   new IntersectionObserver(([e]) => (vis = e.isIntersecting)).observe(palco);
   const laco = (t) => {
     if (sinal.parado) return;
     requestAnimationFrame(laco);
     if (!vis) { ult = t; return; }
+    while (assentar > 0) umaRodada();
     relogio += Math.min(50, Math.max(0, t - ult)); ult = t;
     if (!manual && relogio > proxima) { proxima = relogio + 4500; escolherPeca(((peca ?? -1) + 1) % PECAS.length); }
     passo();
@@ -516,6 +535,8 @@ function mapa(raiz) {
   requestAnimationFrame(laco);
 }
 
+/** Faz depois, com o navegador livre (o trabalho pesado não cai no meio de uma rolagem). */
+const ocioso = (f) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(f, { timeout: 1200 }) : setTimeout(f, 80));
 /** O desligamento da leva atual: os laços checam a cada quadro (ao sair da página, nada fica rodando escondido). */
 let SINAL = { parado: false };
 /** Liga as três ferramentas dentro de `raiz`, depois das fontes (o nome e o card são medidos com elas). Devolve o desligar. */
@@ -528,9 +549,10 @@ export function ligarFerramentas(raiz, idioma) {
   Promise.all([document.fonts.load(`800 20px ${FJ}`, 'R$ 16,4 mil'), document.fonts.load(`850 20px ${FA}`, 'GUILHERME')]).catch(() => {}).then(() => document.fonts.ready).then(() => {
     if (sinal.parado) return;
     SINAL = sinal;
-    particulas(raiz.querySelector('[data-ars="particulas"]'));
-    motion(raiz.querySelector('[data-ars="motion"]'));
-    mapa(raiz.querySelector('[data-ars="mapa"]'));
+    // uma ferramenta por vez, cada uma com o navegador livre
+    ocioso(() => { if (sinal.parado) return; SINAL = sinal; particulas(raiz.querySelector('[data-ars="particulas"]'));
+      ocioso(() => { if (sinal.parado) return; SINAL = sinal; motion(raiz.querySelector('[data-ars="motion"]'));
+        ocioso(() => { if (sinal.parado) return; SINAL = sinal; mapa(raiz.querySelector('[data-ars="mapa"]')); }); }); });
   });
   return () => { sinal.parado = true; };
 }
