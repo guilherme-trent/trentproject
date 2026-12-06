@@ -10,7 +10,7 @@
  *
  * O CARD É FEITO DELAS: o bloco é pintado numa textura (fundos, bordas, cantos chanfrados, cada letra no lugar
  * que o navegador deu a ela) e uma máscara começa vazia. Cada partícula que pousa carimba a máscara (um
- * ladrilho no fundo, um grão nas letras), com um brilho verde que se apaga: o card aparece exatamente onde
+ * ladrilho no papel, um grão nas letras, um esfumado no fundo escuro), com um brilho verde que se apaga: o card aparece exatamente onde
  * as partículas chegam e só ali. Quando todas pousaram, a máscara fecha os últimos poros, o bloco de verdade
  * aparece por baixo e a textura sai (as duas coincidem: a troca não se vê).
  *
@@ -36,8 +36,10 @@ interface Bloco {
   vy: Float32Array;
   tx: Float32Array;
   ty: Float32Array;
-  /** O que cada uma revela ao pousar: raio do grão (letra) ou, negativo, o lado do ladrilho (fundo). */
+  /** O que cada uma revela ao pousar: raio do grão (letra, fundo escuro) ou, negativo, o lado do ladrilho (papel). */
   raio: Float32Array;
+  /** 1 = o carimbo é esfumado (fundo escuro): mancha suave, maior e meio transparente. */
+  macio: Float32Array;
   /** O centro do carimbo (no ladrilho, o meio da célula; a partícula pousa num ponto qualquer dela). */
   cx: Float32Array;
   cy: Float32Array;
@@ -306,11 +308,14 @@ function amostrar(b: Bloco, pincel: Pincel) {
   const raios: number[] = [];
   const vezes: number[] = [];
   /**
-   * FUNDO em ladrilhos: cada partícula vai para o meio de uma célula e revela a célula inteira (um quadrado
-   * sem fresta com o vizinho): a forma do card se monta peça por peça, fios de 1 px inclusive.
+   * PAPEL em ladrilhos: cada partícula vai para o meio de uma célula e revela a célula inteira (um quadrado
+   * sem fresta com o vizinho; branco sobre branco, o quadrado não se vê), fios de 1 px inclusive.
    * LETRAS em grãos: cada partícula vai para um pixel de letra da sua célula fina e revela um grão redondo.
+   * FUNDO ESCURO em esfumados: manchas suaves e meio transparentes que se somam (no escuro, o ladrilho se
+   * via: o card preto parecia montado em quadradinhos).
    */
-  const grade = (qual: number, passo: number, depois: number, ladrilho: boolean) => {
+  const macios: number[] = [];
+  const grade = (qual: number, passo: number, depois: number, ladrilho: boolean, grao = 0.9, macio = 0) => {
     for (let y0 = 0; y0 < A; y0 += passo) {
       for (let x0 = 0; x0 < L; x0 += passo) {
         const w = Math.min(passo, L - x0);
@@ -326,7 +331,8 @@ function amostrar(b: Bloco, pincel: Pincel) {
           ys.push(py + 0.5);
           cxs.push(ladrilho ? x0 + passo / 2 : px + 0.5);
           cys.push(ladrilho ? y0 + passo / 2 : py + 0.5);
-          raios.push(ladrilho ? -(passo + 0.5) : passo * 0.9); // negativo: ladrilho quadrado com esse lado
+          raios.push(ladrilho ? -(passo + 0.5) : passo * grao); // negativo: ladrilho quadrado com esse lado
+          macios.push(macio);
           vezes.push((py / A) * DESCIDA + Math.random() * 0.14 + depois);
           break;
         }
@@ -334,10 +340,12 @@ function amostrar(b: Bloco, pincel: Pincel) {
     }
   };
   // o papel quase some no fundo claro: peças largas e poucas; o escuro, que se vê, em peças menores. Num bloco
-  // quase todo escuro (a etiqueta do contato), o escuro ganha partículas até as peças ficarem perto de 12 px
-  const orcamentoEscuro = Math.max(max * 0.3, Math.min(max * 0.75, escuro / 144));
+  // quase todo escuro (a etiqueta do contato), o escuro ganha partículas até as células ficarem perto de 5 px
+  const orcamentoEscuro = Math.max(max * 0.3, Math.min(max * 0.75, escuro / 25));
   grade(1, Math.max(10, Math.ceil(Math.sqrt(papel / (max * 0.1)))), 0, true);
-  grade(3, Math.max(4, Math.ceil(Math.sqrt(escuro / orcamentoEscuro))), 0.05, true);
+  // o escuro em ESFUMADOS (o ladrilho quadrado, e depois o grão, se viam montando o card preto): manchas
+  // suaves de ~4 células, meio transparentes; somadas, o preto se condensa como névoa e nenhuma peça aparece
+  grade(3, Math.max(4, Math.ceil(Math.sqrt(escuro / orcamentoEscuro))), 0.05, false, 1.9, 1);
   grade(2, Math.max(2, Math.ceil(Math.sqrt(letra / (max * 0.6)))), 0.15, false);
 
   const n = xs.length;
@@ -345,7 +353,7 @@ function amostrar(b: Bloco, pincel: Pincel) {
   Object.assign(b, {
     n, L, A,
     x: new Float32Array(n), y: new Float32Array(n), vx: new Float32Array(n), vy: new Float32Array(n),
-    tx: Float32Array.from(xs), ty: Float32Array.from(ys), cx: Float32Array.from(cxs), cy: Float32Array.from(cys), raio: Float32Array.from(raios), vez: Float32Array.from(vezes),
+    tx: Float32Array.from(xs), ty: Float32Array.from(ys), cx: Float32Array.from(cxs), cy: Float32Array.from(cys), raio: Float32Array.from(raios), macio: Float32Array.from(macios), vez: Float32Array.from(vezes),
     pousou: new Float32Array(n).fill(-1), novos: [], voando: n, fim: n ? -1 : 0,
     fx: new Float32Array(n), fy: new Float32Array(n), quadros: 0, orb: new Float32Array(n), tom: Float32Array.from({ length: n }, () => Math.random()),
   });
@@ -446,16 +454,19 @@ function criarPincel(tela: HTMLCanvasElement) {
     precision mediump float; varying float va; varying float vl; varying vec3 vc;
     void main() { float a = va * (1.0 - vl * vl); gl_FragColor = vec4(vc * a, a); }`);
   const mascara = programa(`
-    attribute vec2 p; attribute float r; uniform vec2 tam; uniform float esc; varying float quadrado;
+    attribute vec2 p; attribute float r; attribute float m; uniform vec2 tam; uniform float esc; varying float quadrado; varying float macio;
     void main() {
       vec2 c = p / tam * 2.0 - 1.0; gl_Position = vec4(c, 0.0, 1.0);
       quadrado = r < 0.0 ? 1.0 : 0.0;
+      macio = m;
       gl_PointSize = (r < 0.0 ? -r : r * 2.0) * esc;
     }`, `
-    precision mediump float; varying float quadrado;
+    precision mediump float; varying float quadrado; varying float macio;
     void main() {
       float d = length(gl_PointCoord - 0.5) * 2.0;
-      gl_FragColor = vec4(quadrado > 0.5 ? 1.0 : 1.0 - smoothstep(0.6, 1.0, d));
+      // esfumado: uma mancha suave e meio transparente; muitas somadas fecham o escuro como névoa que adensa
+      float a = macio > 0.5 ? 0.5 * exp(-d * d * 4.0) * (1.0 - smoothstep(0.85, 1.0, d)) : 1.0 - smoothstep(0.6, 1.0, d);
+      gl_FragColor = vec4(quadrado > 0.5 ? 1.0 : a);
     }`);
   const cartao = programa(`
     attribute vec2 p; attribute vec2 uv; uniform vec2 res; varying vec2 vuv;
@@ -474,7 +485,7 @@ function criarPincel(tela: HTMLCanvasElement) {
   };
   const A = {
     canto: gl.getAttribLocation(tracos, 'canto'), pv: gl.getAttribLocation(tracos, 'pv'), ex: gl.getAttribLocation(tracos, 'ex'),
-    mp: gl.getAttribLocation(mascara, 'p'), mr: gl.getAttribLocation(mascara, 'r'),
+    mp: gl.getAttribLocation(mascara, 'p'), mr: gl.getAttribLocation(mascara, 'r'), mm: gl.getAttribLocation(mascara, 'm'),
     cp: gl.getAttribLocation(cartao, 'p'), cuv: gl.getAttribLocation(cartao, 'uv'),
   };
   const soltarAtributos = () => {
@@ -546,7 +557,7 @@ function criarPincel(tela: HTMLCanvasElement) {
     /** Carimba na máscara do bloco quem acabou de pousar. */
     carimbar(b: Bloco) {
       if (!b.gpu || !b.novos.length) return;
-      if (carimbos.length < b.novos.length * 3) carimbos = new Float32Array(b.novos.length * 3 * 2);
+      if (carimbos.length < b.novos.length * 4) carimbos = new Float32Array(b.novos.length * 4 * 2);
       const teto = limitePonto / escalaTela;
       let n = 0;
       for (const i of b.novos) {
@@ -554,6 +565,7 @@ function criarPincel(tela: HTMLCanvasElement) {
         carimbos[n++] = b.cx[i];
         carimbos[n++] = b.cy[i];
         carimbos[n++] = r < 0 ? Math.max(r, -teto) : Math.min(r, teto / 2);
+        carimbos[n++] = b.macio[i];
       }
       b.novos.length = 0;
       gl.bindFramebuffer(gl.FRAMEBUFFER, b.gpu.quadro);
@@ -565,9 +577,10 @@ function criarPincel(tela: HTMLCanvasElement) {
       gl.bindBuffer(gl.ARRAY_BUFFER, bufSoltos);
       gl.bufferData(gl.ARRAY_BUFFER, carimbos.subarray(0, n), gl.STREAM_DRAW);
       soltarAtributos();
-      ligar(A.mp, 2, 12, 0);
-      ligar(A.mr, 1, 12, 8);
-      gl.drawArrays(gl.POINTS, 0, n / 3);
+      ligar(A.mp, 2, 16, 0);
+      ligar(A.mr, 1, 16, 8);
+      ligar(A.mm, 1, 16, 12);
+      gl.drawArrays(gl.POINTS, 0, n / 4);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, tela.width, tela.height);
     },
