@@ -291,7 +291,7 @@ export const PT: Conteudo = {
       ],
     },
     {
-      cargo: 'Engenheiro de Software', onde: 'Autônomo (MEI)', quando: '2022 até hoje', atual: false,
+      cargo: 'Engenheiro de Software', onde: 'Autônomo', quando: '2022 até hoje', atual: true,
       itens: ['Sites, plataformas e aplicativos para clientes, entre eles o portal de compras, vendas, trocas e estornos de uma importadora.'],
     },
     {

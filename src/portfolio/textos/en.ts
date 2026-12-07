@@ -291,7 +291,7 @@ export const EN: Conteudo = {
       ],
     },
     {
-      cargo: 'Software Engineer', onde: 'Freelance', quando: '2022 – present', atual: false,
+      cargo: 'Software Engineer', onde: 'Freelance', quando: '2022 – present', atual: true,
       itens: ['Websites, platforms and apps for clients, including a purchasing, sales, exchanges and refunds portal for an importer.'],
     },
     {
