@@ -1294,8 +1294,17 @@ export function particulas(calmo: boolean) {
 
   const vel = { x: 0, y: 0 };
   let rotulos = 0;
+  /** O quadro do topo bem longe da vista: meia tela acima ou duas telas abaixo. */
+  const longe = () => regiao.modo && (regiao.py + regiao.h - scrollY < -innerHeight * 0.5 || regiao.py - scrollY > innerHeight * 2);
   const passo = (agora: number) => {
     quadro = 0;
+    // o topo bem longe da vista (a pessoa desceu a página): a rolagem ainda chama o passo, mas não há nada a
+    // fazer. Sai na hora, sem medir a página nem desenhar: medir a cada quadro da rolagem prendia o navegador e,
+    // no celular, a página nova chegava em branco (07/12/2026)
+    if (longe() && blocos.every((b) => b.estado !== 'montando' || b.amostrado)) {
+      for (const b of blocos) b.antes = 0;
+      return;
+    }
     monitorar(agora);
     saindoAntes = saindoAgora;
     saindoAgora = 0;
@@ -1324,7 +1333,7 @@ export function particulas(calmo: boolean) {
       const r = rets[k]!;
       // o passeio, bem longe da vista (a pessoa desceu a página), pausa: ninguém vê, e o resto da página fica leve.
       // Presas ao quadro, as partículas continuam de onde estavam quando a pessoa volta
-      if (regiao.modo && b.amostrado && (regiao.py + regiao.h - scrollY < -innerHeight * 0.5 || regiao.py - scrollY > innerHeight * 2)) {
+      if (b.amostrado && longe()) {
         b.antes = 0;
         continue;
       }

@@ -475,7 +475,7 @@ function mapa(raiz) {
     arestas.forEach((r) => { const liga = tela && (r.a === tela || r.b === tela); r.el.classList.toggle('liga', !!liga); r.el.classList.toggle('apagado', !!acesos && !liga); });
   }
   // física: molas nas portas, repulsão entre telas, tudo dentro do quadro
-  function passo() {
+  function passo(escrever = true) {
     const todos = noPeca.g.style.display === 'none' ? nos : [...nos, noPeca];
     for (let i = 0; i < todos.length; i++) for (let j = i + 1; j < todos.length; j++) {
       const a = todos[i], b = todos[j]; let dx = b.x - a.x, dy = b.y - a.y; const d2 = dx * dx + dy * dy + 0.01, d = Math.sqrt(d2);
@@ -492,6 +492,10 @@ function mapa(raiz) {
       n.x = Math.max(n.w / 2 + 6, Math.min(W - n.w / 2 - 6, n.x)); n.y = Math.max(22, Math.min(H - 22, n.y));
     }
     energia = Math.max(calmo ? 0 : 0.18, energia * 0.995);
+    if (escrever) posicionar(todos);
+  }
+  // as posições vão para o SVG: cada escrita faz o navegador recalcular e repintar o mapa
+  function posicionar(todos = noPeca.g.style.display === 'none' ? nos : [...nos, noPeca]) {
     for (const n of todos) n.g.setAttribute('transform', `translate(${n.x.toFixed(1)},${n.y.toFixed(1)})`);
     for (const r of [...arestas, ...fios]) { r.el.setAttribute('x1', r.a.x); r.el.setAttribute('y1', r.a.y); r.el.setAttribute('x2', r.b.x); r.el.setAttribute('y2', r.b.y); }
   }
@@ -508,10 +512,12 @@ function mapa(raiz) {
   new ResizeObserver(medir).observe(svg);
   medir();
   // a montagem acontece antes de aparecer (o mapa já entra organizado), em fatias com o navegador livre: as 600
-  // rodadas de uma vez travavam a rolagem no celular (~220 ms). Se ele aparecer antes, termina na hora
+  // rodadas de uma vez travavam a rolagem no celular (~220 ms). Se ele aparecer antes, termina na hora.
+  // Nas rodadas só a conta anda; o SVG recebe as posições uma vez, no fim (escrever a cada rodada fazia o
+  // navegador repintar o mapa milhares de vezes no meio da rolagem, e a página chegava em branco no celular)
   const sinal = SINAL;
   let assentar = 600;
-  const umaRodada = () => { passo(); assentar--; if (assentar === 200) escolherPeca(0); };
+  const umaRodada = () => { passo(false); assentar--; if (assentar === 200) escolherPeca(0); if (!assentar) posicionar(); };
   const fatia = () => {
     if (sinal.parado) return;
     const ate = performance.now() + 8;
@@ -522,7 +528,8 @@ function mapa(raiz) {
   if (calmo) return;
   // o relógio da troca de peça só anda com o mapa em vista (ms): na volta, continua de onde parou
   let vis = false, relogio = 0, ult = 0, proxima = 4500;
-  new IntersectionObserver(([e]) => (vis = e.isIntersecting)).observe(palco);
+  // fora de vista, o tracejado dos fios também para (ele repinta o mapa a cada quadro)
+  new IntersectionObserver(([e]) => { vis = e.isIntersecting; palco.classList.toggle('fora', !vis); }).observe(palco);
   const laco = (t) => {
     if (sinal.parado) return;
     requestAnimationFrame(laco);

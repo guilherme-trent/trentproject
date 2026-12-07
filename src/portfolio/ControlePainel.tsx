@@ -78,7 +78,7 @@ export function ControlePainel() {
 
     const vivas: Animation[] = [];
     let leitura = 0;
-    const ler = async (ficha: HTMLElement) => {
+    const ler = async (ficha: HTMLElement, varrer = true) => {
       const minha = ++leitura;
       const nome = ficha.querySelector<HTMLElement>('[data-ler]');
       if (nome) decifrar(nome, { duracao: 560, tudo: true });
@@ -87,12 +87,13 @@ export function ControlePainel() {
       lido?.classList.remove('aceso');
       void (lido as HTMLElement | null)?.offsetWidth; // recomeça a animação do "Lido"
       lido?.classList.add('aceso');
-      if (calmo) return;
-      // a varredura só passa pelo trecho que a pessoa está vendo (a ficha pode ter três telas de altura)
+      if (calmo || !varrer) return;
+      // a varredura só passa pelo trecho que a pessoa está vendo (a ficha pode ter três telas de altura) e um
+      // pouco além da borda de baixo: quem continua rolando durante a leitura não vê o resto surgir de uma vez
       const r = ficha.getBoundingClientRect();
       const H = r.height;
       const de = Math.min(H, Math.max(0, coberto() - r.top));
-      const ate = Math.min(H, Math.max(0, innerHeight - r.top));
+      const ate = Math.min(H, Math.max(0, innerHeight * 1.25 - r.top));
       if (ate - de < 40) return;
       vivas.splice(0).forEach((a) => a.cancel());
       // fecha o que ainda não foi lido enquanto a tela termina de chegar (quase sempre já chegou)
@@ -183,13 +184,19 @@ export function ControlePainel() {
     const aoMudarEndereco = () => daEndereco(false);
     addEventListener('hashchange', aoMudarEndereco);
 
-    // a primeira ficha é lida quando o painel aparece
+    // a primeira ficha é lida quando o alto dela entra na tela (a 88% da altura). Esperar um pedaço da caixa
+    // aparecer não servia no celular: a caixa tem várias telas, e a leitura escondia e revelava de novo o que a
+    // pessoa já tinha visto rolando (07/12/2026). Se a página abre com a ficha já na tela (a volta de um projeto,
+    // com a rolagem restaurada), ela é lida sem a varredura: nada do que está à vista some
+    let primeiraVista = true;
     const vista = new IntersectionObserver((es) => {
+      const jaNaTela = primeiraVista;
+      primeiraVista = false;
       if (!es.some((e) => e.isIntersecting)) return;
       vista.disconnect();
-      void ler(fichas.get(atual)!);
-    }, { threshold: 0.25 });
-    vista.observe(caixa);
+      void ler(fichas.get(atual)!, !jaNaTela);
+    }, { rootMargin: '0px 0px -12% 0px' });
+    vista.observe(fichas.get(atual)!);
 
     const fins = new IntersectionObserver(conferirFim);
     caixa.querySelectorAll('.ficha-proximo').forEach((b) => fins.observe(b));

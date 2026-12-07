@@ -13,7 +13,7 @@ import './camadas.css';
  *
  * Nitidez: a placa em foco fica plana, em escala 1 e no pixel inteiro da tela (escala quebrada ou profundidade
  * fazem o navegador reamostrar o texto, e ele borra). O palco começa em meio pixel, então --ajx/--ajy corrigem.
- * Só roda o que está na tela: a ficha escondida (outra aba do painel), fora de vista ou com a aba do navegador
+ * Prepara-se a uma tela de distância (montada e pausada) e só roda o que está na tela: a ficha escondida (outra aba do painel), fora de vista ou com a aba do navegador
  * em segundo plano PAUSA (o roteiro e a cena guardam quanto faltava de cada espera) e, ao voltar, continua de
  * onde parou, sem recomeçar a apresentação.
  */
@@ -34,7 +34,7 @@ export function PalcoCamadas({ idioma, nome, dados }: { idioma: Idioma; nome: st
     const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
     type Ctl = { parar: () => void; pausar: () => void; retomar: () => void };
     let CENAS: Record<string, (el: HTMLElement, o: { aoFim?: () => void }) => Ctl> | null = null;
-    let ctl: Ctl | null = null, geracao = 0, auto = true, qualCena = 0, rodando = false, desmontado = false, pausado = false, naVista = false;
+    let ctl: Ctl | null = null, geracao = 0, auto = true, qualCena = 0, rodando = false, desmontado = false, pausado = false, naVista = false, perto = false;
     // as esperas do roteiro pausam junto com a cena: guardam quanto faltava
     type Timer = { resta: number; desde: number; id: number; ok: () => void };
     let timers: Timer[] = [];
@@ -91,15 +91,18 @@ export function PalcoCamadas({ idioma, nome, dados }: { idioma: Idioma; nome: st
         focar(null); await espera(4500); if (!vivo()) return;
       }
     }
+    // A pilha se prepara a uma tela de distância: monta a cena e o estado inicial e fica PAUSADA. Assim o celular
+    // desenha as placas 3D fora da vista; se esperasse a chegada, o palco piscava vazio antes de a pilha reaparecer.
     async function comecar() {
       if (rodando) return;
       if (!CENAS) {
         const m = await import('./cenas.js');
         if (desmontado) return;
         m.definirIdioma(idioma); CENAS = m.CENAS as unknown as typeof CENAS;
-        if (!naVista) return; // saiu de vista enquanto as cenas carregavam: começa quando voltar
+        if (rodando || !perto) return; // longe de novo: prepara quando voltar a chegar perto
       }
       auto = true; roteiro();
+      if (!naVista || document.hidden) pausar();
     }
     const aoClicar = (b: HTMLButtonElement) => async () => {
       if (!CENAS) await comecar();
@@ -117,11 +120,13 @@ export function PalcoCamadas({ idioma, nome, dados }: { idioma: Idioma; nome: st
       else comecar();
     }, { threshold: 0.35 });
     io.observe(palco);
+    const ioPerto = new IntersectionObserver(([e]) => { perto = e.isIntersecting; if (perto) comecar(); }, { rootMargin: '100% 0px 100% 0px' });
+    ioPerto.observe(palco);
     const aoTrocarAba = () => { if (document.hidden) pausar(); else if (naVista) retomar(); };
     document.addEventListener('visibilitychange', aoTrocarAba);
     addEventListener('resize', alinhar);
     return () => {
-      desmontado = true; io.disconnect(); removeEventListener('resize', alinhar);
+      desmontado = true; io.disconnect(); ioPerto.disconnect(); removeEventListener('resize', alinhar);
       document.removeEventListener('visibilitychange', aoTrocarAba);
       ouvintes.forEach(([b, h]) => b.removeEventListener('click', h));
       geracao++; limparTimers(); ctl?.parar();

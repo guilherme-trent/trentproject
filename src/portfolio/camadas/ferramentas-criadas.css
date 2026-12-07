@@ -103,6 +103,7 @@
   .f-ar.apagado { opacity: 0.35; }
   .f-ar.liga { stroke: #1F4FD1; stroke-width: 2; opacity: 1; }
   .f-fio { stroke: #1F4FD1; stroke-width: 2; stroke-dasharray: 5 5; animation: f-corre 0.8s linear infinite; }
+  .f-palco.fora .f-fio { animation-play-state: paused; }
 
   .f-no { cursor: grab; outline: none; }
   .f-no rect { fill: #fff; stroke: #D3D8DF; stroke-width: 1; transition: fill 0.3s, stroke 0.3s; }
