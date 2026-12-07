@@ -2,16 +2,20 @@ import Image from 'next/image';
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { Animacoes } from './Animacoes';
-import { Carrossel } from './Carrossel';
-import { VerNoCelular } from './VerNoCelular';
+import { Movimento } from './Movimento';
+import { ControlePainel } from './ControlePainel';
+import { PalcoCamadas } from './camadas/PalcoCamadas';
+import { FerramentasCriadas } from './camadas/FerramentasCriadas';
+import { CAMADAS, TITULO_FERRAMENTAS } from './camadas/dados';
 import { PESSOA, rotaCaso, rotaInicio, type Caso, type Conteudo, type Destaque, type Idioma, type Link as LinkDoProjeto, type Outro } from './conteudo';
 import { CONTEUDO } from './textos';
 import { Coordenadas } from './Coordenadas';
 import { FaviconVivo } from './FaviconVivo';
-import { archivo } from './fontes';
+import { archivo, fontesProdutos } from './fontes';
 import { Barras, Regua } from './Pecas';
 import { PreviaCurriculo } from './PreviaCurriculo';
 import './portfolio.css';
+import './topo.css';
 
 /**
  * O portfólio: a porta da frente do site, em português (/) e em inglês (/en). Mesma linguagem da capa do
@@ -30,8 +34,8 @@ export function Portfolio({ idioma }: { idioma: Idioma }) {
   return (
     <Moldura c={c} outroIdioma={rotaInicio(idioma === 'pt' ? 'en' : 'pt')} ancora="">
       <Topo c={c} />
-      <Casos c={c} />
-      <Outros c={c} />
+      <PainelProjetos c={c} />
+      <FerramentasCriadas idioma={idioma} cabecalho={<CabecalhoSecao numero={2} titulo={TITULO_FERRAMENTAS[idioma][0]} id="titulo-arsenal" lado={TITULO_FERRAMENTAS[idioma][1]} />} />
       <Experiencia c={c} />
       <FormacaoEFerramentas c={c} />
       <Contato c={c} />
@@ -42,9 +46,7 @@ export function Portfolio({ idioma }: { idioma: Idioma }) {
 /** O que a página inicial e as páginas de caso têm em comum: aba, cabeçalho, rodapé e o movimento. */
 export function Moldura({ c, outroIdioma, ancora, children }: { c: Conteudo; outroIdioma: string; ancora: string; children: ReactNode }) {
   return (
-    <div className={`inicio ${archivo.variable}`} lang={c.lang}>
-      {/* Antes da primeira pintura: avisa o CSS que há JavaScript, para esconder o que ainda vai entrar em cena */}
-      <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('com-js')" }} />
+    <div className={`inicio ${archivo.variable} ${fontesProdutos}`} lang={c.lang}>
       <div className="aba mono" aria-hidden="true"><span>{c.aba}</span></div>
       <div className="miolo">
         <Cabecalho c={c} outroIdioma={outroIdioma} ancora={ancora} />
@@ -52,6 +54,7 @@ export function Moldura({ c, outroIdioma, ancora, children }: { c: Conteudo; out
         <Rodape c={c} />
       </div>
       <Animacoes />
+      <Movimento />
       <FaviconVivo />
     </div>
   );
@@ -107,30 +110,88 @@ function Topo({ c }: { c: Conteudo }) {
         </div>
       </div>
 
-      <div className="pendurada entra" style={atraso(300)}>
-        <span className="pontilhado" aria-hidden="true" />
-        <span className="cordao" aria-hidden="true" />
-        <div className="sombra">
-          <div className="etiqueta chanfro">
-            <div className="canhoto" aria-hidden="true"><span className="furo" /><span className="n mono">Nº 001</span></div>
-            <div className="corpo">
-              <p className="cab mono"><span data-cifra="500">{t.ficha.titulo}</span><span>{t.ficha.serie}</span></p>
-              <dl className="linhas">
-                {t.ficha.linhas.map((l) => (
-                  <div key={l.rotulo} className="linha">
-                    <dt className="condensada">{l.num}</dt>
-                    <dd>{l.rotulo}<small>{l.nota}</small></dd>
-                  </div>
-                ))}
-              </dl>
-              <div className="pe mono"><span>{t.ficha.pe}</span><Barras barras={22} altura={16} semente={11} className="claras" /></div>
-            </div>
-          </div>
-        </div>
-      </div>
+      {/* as partículas passeiam pelo topo na corrente; segurar o card as chama e elas o constroem (particulas.ts) */}
+      <TopoC c={c} />
 
       <Regua tracos={60} passo={8} altura={10} className="regua-topo" />
     </section>
+  );
+}
+
+/** O lado direito do topo: as habilidades (as competências confirmadas do currículo, curriculo/gerar.js) e a prova
+ *  curta dos produtos em produção. */
+const TOPO_FOLHA = {
+  pt: {
+    habilidades: 'Habilidades',
+    produtosEmProducao: 'produtos em produção',
+    folha: 'Folha 01',
+    areas: [
+      { area: 'Front-end e mobile', itens: 'React · Next.js · React Native' },
+      { area: 'Back-end e dados', itens: 'Node.js · PostgreSQL · Supabase' },
+      { area: 'Cloud e IA', itens: 'Vercel · Cloudflare · APIs de LLM' },
+      { area: 'Produto e equipes', itens: 'Gestão de projetos · 50+ pessoas contratadas e capacitadas' },
+    ],
+    produtos: [
+      { nome: 'MEI Place', num: 'No ar', dado: 'meiplace.com.br · web e Android' },
+      { nome: 'Gamifica', num: '22 mil+', dado: 'atendimentos registrados' },
+      { nome: 'SUNVOID', num: '1.700+', dado: 'membros na comunidade' },
+    ],
+  },
+  en: {
+    habilidades: 'Skills',
+    produtosEmProducao: 'products in production',
+    folha: 'Sheet 01',
+    areas: [
+      { area: 'Front end & mobile', itens: 'React · Next.js · React Native' },
+      { area: 'Back end & data', itens: 'Node.js · PostgreSQL · Supabase' },
+      { area: 'Cloud & AI', itens: 'Vercel · Cloudflare · LLM APIs' },
+      { area: 'Product & teams', itens: 'Project management · 50+ people hired and trained' },
+    ],
+    produtos: [
+      { nome: 'MEI Place', num: 'Live', dado: 'meiplace.com.br · web and Android' },
+      { nome: 'Gamifica', num: '22k+', dado: 'sessions recorded' },
+      { nome: 'SUNVOID', num: '1,700+', dado: 'community members' },
+    ],
+  },
+};
+
+/** A prancheta: a folha de habilidades e uma etiqueta pequena pendurada no canto com a prova. As duas são
+ *  construídas pelas partículas (a folha em pouso; a etiqueta já está pendurada, vazia, e é escrita). */
+function TopoC({ c }: { c: Conteudo }) {
+  const e = TOPO_FOLHA[c.idioma];
+  return (
+    <div data-particulas="pouso" data-chegada="segurar" className="topo-var topo-var-c entra" style={atraso(300)}>
+      <span className="pontilhado" aria-hidden="true" />
+      <div className="folha">
+        <p className="folha-cab mono"><span>{e.habilidades}</span><span>{e.folha}</span></p>
+        <dl className="folha-hab">
+          {e.areas.map((h, i) => (
+            <div key={h.area}><dt className="condensada"><span className="folha-n mono" aria-hidden="true">{n2(i)}</span>{h.area}</dt><dd>{h.itens}</dd></div>
+          ))}
+        </dl>
+        <Regua tracos={40} passo={8} altura={8} className="folha-regua" />
+        <MiniEtiqueta c={c} />
+      </div>
+    </div>
+  );
+}
+
+/** A etiqueta preta pendurada no canto da prancheta, com a prova (3 produtos): já está lá desde o começo, vazia,
+ *  e as partículas escrevem o conteúdo depois que a folha fica pronta. */
+function MiniEtiqueta({ c }: { c: Conteudo }) {
+  const e = TOPO_FOLHA[c.idioma];
+  return (
+    <div className="mini">
+      <span className="mini-cordao" aria-hidden="true" />
+      <div className="mini-sombra" data-particulas="escrita" data-pendurada="" data-chegada="segurar">
+        <div className="mini-etiqueta chanfro">
+          <span className="furo" aria-hidden="true" />
+          <span className="mini-num condensada" data-ler-num>3</span>
+          <b>{e.produtosEmProducao}</b>
+          <small className="mono">{e.produtos.map((p) => p.nome).join(' · ')}</small>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -143,48 +204,6 @@ export function CabecalhoSecao({ numero, titulo, id, lado }: { numero: number; t
       </div>
       {lado && <p className="lado mono">{lado}</p>}
     </div>
-  );
-}
-
-function Casos({ c }: { c: Conteudo }) {
-  return (
-    <section id="casos" className="casos secao" aria-labelledby="titulo-casos">
-      <CabecalhoSecao numero={1} titulo={c.secoes.casos.titulo} id="titulo-casos" lado={c.secoes.casos.lado} />
-      {c.casos.map((caso, i) => <CasoBloco key={caso.id} c={c} caso={caso} indice={i} />)}
-    </section>
-  );
-}
-
-/** Um projeto em destaque: as telas de um lado (presas ao rolar) e, do outro, a ideia, os destaques e os números. */
-function CasoBloco({ c, caso, indice }: { c: Conteudo; caso: Caso; indice: number }) {
-  const r = c.rotulosCaso;
-  return (
-    <article className={`caso${indice % 2 ? ' inverte' : ''}`} aria-labelledby={`caso-${caso.id}`}>
-      <div className="caso-fotos" data-revelar>
-        <div className="foto chanfro">
-          <Carrossel imagens={[caso.imagem, ...caso.galeria]} nome={caso.nome} idioma={c.idioma} />
-          {(caso.celular || caso.celularAoVivo) && <VerNoCelular telas={caso.celular} aoVivo={caso.celularAoVivo} nome={caso.nome} idioma={c.idioma} />}
-        </div>
-        <p className="stack mono">{caso.stack}</p>
-      </div>
-      <div className="caso-texto" data-revelar style={atraso(110)}>
-        <p className="caso-num mono"><span className="q" />{r.caso} {n2(indice)}</p>
-        <h3 id={`caso-${caso.id}`} className="condensada">{caso.nome}</h3>
-        <Status itens={caso.status} />
-        <p className="ideia">{caso.ideia}</p>
-        <p className="resumo">{caso.resumo}</p>
-        <div className="bloco">
-          <p className="rot mono">{r.destaques}</p>
-          <Destaques itens={caso.destaques} />
-        </div>
-        <div className="bloco"><p className="rot mono">{r.provas}</p><Numeros itens={caso.provas} /></div>
-        <p className="papel"><span className="mono">{r.papel}</span><span>{caso.papel}</span></p>
-        <div className="caso-links">
-          <Link className="botao chanfro mono" href={rotaCaso(c.idioma, caso.id)}>{r.conhecer} <span className="seta" aria-hidden="true">→</span></Link>
-          {caso.links.map((l) => <LinkExterno key={l.href} link={l} className="botao vazado mono" />)}
-        </div>
-      </div>
-    </article>
   );
 }
 
@@ -233,39 +252,127 @@ function cifraFixa(tamanho: number, semente: number) {
   return Array.from({ length: tamanho }, () => simbolos[(s = (s * 9301 + 49297) % 233280) % simbolos.length]).join('');
 }
 
-function Outros({ c }: { c: Conteudo }) {
+/* ─────────────── O painel de projetos (os destaques e os outros, em abas) ─────────────── */
+
+const TEXTO_PAINEL = {
+  pt: { menu: 'Projetos', destaque: 'Em destaque', mais: 'Mais projetos', registro: 'Registro', lido: 'Lido', proximo: 'Próximo', primeiro: 'Voltar ao primeiro', semFoto: 'Produto sob sigilo' },
+  en: { menu: 'Projects', destaque: 'Featured', mais: 'More projects', registro: 'Record', lido: 'Read', proximo: 'Next', primeiro: 'Back to the first', semFoto: 'Product under NDA' },
+};
+
+/** Um item do painel: um projeto em destaque ou um da lista curta, com o que a aba e a barra mostram. */
+type ItemPainel = { id: string; nome: string; sub: string; caso?: Caso; outro?: Outro };
+
+/**
+ * O painel de controle dos projetos: menu lateral com uma aba por projeto (os 3 em destaque e os outros) e a
+ * ficha do projeto escolhido ao lado. Todas as fichas saem no HTML (busca e leitor de tela leem tudo); o
+ * ControlePainel troca a aba, cuida do teclado e do endereço (#p-<id>) e faz a leitura de cada ficha nova.
+ * No celular as abas viram uma faixa deslizante presa logo abaixo do cabeçalho.
+ */
+function PainelProjetos({ c }: { c: Conteudo }) {
+  const t = TEXTO_PAINEL[c.idioma];
+  const itens: ItemPainel[] = [
+    ...c.casos.map((caso) => ({ id: caso.id, nome: caso.nome, sub: caso.status[0], caso })),
+    ...c.outros.map((o) => ({ id: o.id, nome: o.nome, sub: (o.estado ?? o.stack).split('·')[0].trim(), outro: o })),
+  ];
+  const total = itens.length;
+  const aba = (it: ItemPainel, i: number) => (
+    <button key={it.id} type="button" role="tab" id={`aba-${it.id}`} aria-controls={`ficha-${it.id}`} aria-selected={i === 0} tabIndex={i === 0 ? 0 : -1} className={`painel-aba${it.caso ? ' destaque' : ''}`} data-id={it.id}>
+      <span className="painel-aba-n mono">{n2(i)}</span>
+      <span className="painel-aba-nome">{it.nome}</span>
+      <span className="painel-aba-sub mono">{it.sub}</span>
+      <span className="painel-aba-luz" aria-hidden="true" />
+    </button>
+  );
   return (
-    <section id="outros" className="outros secao" aria-labelledby="titulo-outros">
-      <CabecalhoSecao numero={2} titulo={c.secoes.outros.titulo} id="titulo-outros" lado={c.secoes.outros.lado} />
-      <ul className="lista">
-        {c.outros.map((o, i) => <ItemOutro key={o.id} o={o} indice={i} />)}
-      </ul>
+    <section id="casos" className="painel secao" aria-labelledby="titulo-casos">
+      <CabecalhoSecao numero={1} titulo={c.secoes.casos.titulo} id="titulo-casos" lado={c.secoes.casos.lado} />
+      <div className="painel-grade">
+        <nav className="painel-menu" aria-label={t.menu}>
+          <div className="painel-abas" role="tablist" aria-label={t.menu}>
+            <span className="painel-grupo mono" role="presentation">{t.destaque}</span>
+            {itens.slice(0, c.casos.length).map((it, i) => aba(it, i))}
+            <span id="outros" className="painel-grupo mono" role="presentation">{t.mais}</span>
+            {itens.slice(c.casos.length).map((it, i) => aba(it, i + c.casos.length))}
+            <span className="painel-indicador" aria-hidden="true" />
+          </div>
+        </nav>
+        <div className="painel-fichas">
+          {itens.map((it, i) => {
+            const proximo = itens[(i + 1) % total];
+            return (
+              <article key={it.id} id={`ficha-${it.id}`} role="tabpanel" aria-labelledby={`aba-${it.id}`} className={`ficha${it.caso ? ' ficha-caso' : ' ficha-outro'}`} hidden={i !== 0} tabIndex={-1}>
+                <p className="ficha-barra mono" aria-hidden="true">
+                  <span>{t.registro} {n2(i)}/{String(total).padStart(2, '0')}</span>
+                  <span className="ficha-caminho">{c.idioma === 'pt' ? 'projetos' : 'projects'} / {it.id}</span>
+                  <span className="ficha-lido"><span className="led" />{t.lido}</span>
+                </p>
+                {it.caso ? <FichaCaso c={c} caso={it.caso} /> : <FichaOutro o={it.outro!} semFoto={t.semFoto} />}
+                <button type="button" className="ficha-proximo" data-proximo={proximo.id}>
+                  <span className="mono">{i === total - 1 ? t.primeiro : t.proximo}</span>
+                  <span className="condensada">{proximo.nome}</span>
+                  <span className="seta" aria-hidden="true">→</span>
+                </button>
+              </article>
+            );
+          })}
+        </div>
+      </div>
+      <ControlePainel />
     </section>
   );
 }
 
 /**
- * Um projeto na lista curta. A Atomtech (sob acordo de confidencialidade) não tem foto: a miniatura vira um
- * painel de cifra viva ([data-sigilo], que o Animacoes embaralha sem parar) e o fim do texto vem tarjado.
+ * A ficha de um projeto em destaque: o produto desmontado nas camadas (a função viva, o visual e as
+ * ferramentas) e, embaixo, a ideia, os números e o papel. As telas do app ficam no GitHub (o link "Telas no
+ * GitHub"); os destaques escritos, na página do projeto.
  */
-function ItemOutro({ o, indice }: { o: Outro; indice: number }) {
+function FichaCaso({ c, caso }: { c: Conteudo; caso: Caso }) {
+  const r = c.rotulosCaso;
   return (
-    <li className="item" data-revelar style={atraso((indice % 3) * 70)}>
-      <div className="miniatura chanfro">
-        {o.imagem
-          ? <Image src={o.imagem.src} alt={o.imagem.alt} fill sizes="168px" />
-          : <span className="sigilo" aria-hidden="true"><pre className="mono" data-sigilo>{Array.from({ length: 6 }, (_, i) => cifraFixa(18, 101 + i * 7)).join('\n')}</pre><span className="cadeado" /></span>}
+    <>
+      <header className="ficha-cab">
+        <h3 className="condensada" data-ler>{caso.nome}</h3>
+        <Status itens={caso.status} />
+      </header>
+      <PalcoCamadas idioma={c.idioma} nome={caso.nome} dados={CAMADAS[c.idioma][caso.id]} />
+      <div className="ficha-camadas-texto">
+        <div><p className="ideia">{caso.ideia}</p><p className="resumo">{caso.resumo}</p></div>
+        <div className="bloco"><p className="rot mono">{r.provas}</p><Numeros itens={caso.provas} /></div>
+        <div>
+          <p className="papel"><span className="mono">{r.papel}</span><span>{caso.papel}</span></p>
+          <div className="caso-links">
+            <Link className="botao chanfro mono" href={rotaCaso(c.idioma, caso.id)}>{r.conhecer} <span className="seta" aria-hidden="true">→</span></Link>
+            {caso.links.map((l) => <LinkExterno key={l.href} link={l} className="botao vazado mono" />)}
+          </div>
+        </div>
       </div>
-      <div className="item-texto">
-        <h3 className="condensada">{o.nome}</h3>
-        <p>{o.texto}{o.sigilo && <> <span className="tarja mono" data-sigilo aria-hidden="true">{cifraFixa(16, 57)}</span></>}</p>
+    </>
+  );
+}
+
+function FichaOutro({ o, semFoto }: { o: Outro; semFoto: string }) {
+  return (
+    <>
+      <header className="ficha-cab">
+        <h3 className="condensada" data-ler>{o.nome}</h3>
+        {o.estado && <p className="status mono"><span className="vivo"><span className="led" />{o.estado}</span></p>}
+      </header>
+      <div className="ficha-corpo">
+        <div className="ficha-tela">
+          <div className="foto chanfro">
+            {o.imagem
+              ? <Image src={o.imagem.src} alt={o.imagem.alt} fill sizes="(max-width: 980px) 100vw, 900px" />
+              : <span className="sigilo" aria-label={semFoto}><pre className="mono painel-cifra" data-sigilo>{Array.from({ length: 14 }, (_, i) => cifraFixa(48, 101 + i * 7)).join('\n')}</pre><span className="cadeado" /></span>}
+          </div>
+          <p className="stack mono">{o.stack}</p>
+        </div>
+        <div className="ficha-texto">
+          <p className="resumo">{o.texto}{o.sigilo && <> <span className="tarja mono" data-sigilo aria-hidden="true">{cifraFixa(16, 57)}</span></>}</p>
+          {o.links.length > 0 && <div className="caso-links">{o.links.map((l) => <LinkExterno key={l.href} link={l} className="botao vazado mono" />)}</div>}
+        </div>
       </div>
-      <p className="item-stack mono">{o.stack}</p>
-      <div className="item-fim">
-        {o.estado && <span className="mono">{o.estado}</span>}
-        {o.links.map((l) => <LinkExterno key={l.href} link={l} className="link" />)}
-      </div>
-    </li>
+    </>
   );
 }
 

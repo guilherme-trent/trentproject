@@ -36,6 +36,8 @@ function desenhar(ctx: CanvasRenderingContext2D, feixe: number | null, quadrado:
  */
 export function FaviconVivo() {
   useEffect(() => {
+    // no celular o ícone da aba quase não aparece, e gerar a imagem a cada passo pesava na rolagem
+    if (matchMedia('(pointer: coarse)').matches) return;
     const tela = document.createElement('canvas');
     tela.width = tela.height = LADO;
     const ctx = tela.getContext('2d');

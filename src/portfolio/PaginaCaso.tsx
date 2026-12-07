@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { Carrossel } from './Carrossel';
+import { PalcoCamadas } from './camadas/PalcoCamadas';
+import { CAMADAS } from './camadas/dados';
 import { rotaCaso, rotaInicio, type Bloco, type Caso, type Idioma } from './conteudo';
 import { Destaques, Moldura, Numeros, Status, n2 } from './Portfolio';
 import { CONTEUDO } from './textos';
@@ -41,9 +42,7 @@ export function PaginaCaso({ idioma, caso }: { idioma: Idioma; caso: Caso }) {
               ))}
             </div>
           </div>
-          <div className="foto chanfro">
-            <Carrossel imagens={[caso.imagem, ...caso.galeria]} nome={caso.nome} idioma={idioma} />
-          </div>
+          <PalcoCamadas idioma={idioma} nome={caso.nome} dados={CAMADAS[idioma][caso.id]} />
         </header>
 
         <div className="pc-corpo">

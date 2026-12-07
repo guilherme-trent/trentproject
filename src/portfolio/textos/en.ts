@@ -30,7 +30,7 @@ export const EN: Conteudo = {
     },
   },
   secoes: {
-    casos: { titulo: 'Projects', lado: '3 products in real use' },
+    casos: { titulo: 'Projects', lado: '9 projects · web, mobile, games and 3D' },
     outros: { titulo: 'More projects', lado: 'Experiments and work under NDA' },
     experiencia: { titulo: 'Experience', lado: 'Since 2020' },
     formacao: 'Education',
@@ -45,9 +45,9 @@ export const EN: Conteudo = {
       ideia: 'The everyday app for Brazilian micro-entrepreneurs: it talks to them and follows the business from day one to the revenue cap.',
       resumo: 'For Brazil’s 13+ million micro-entrepreneurs (MEI), who almost always run everything without an accountant. On the phone, it is where sales happen; on desktop, it becomes a dashboard to close the month.',
       destaques: [
-        { titulo: 'An app that talks and learns.', texto: 'As people use it, the app speaks to them, one message at a time and only when it matters: the tax due tomorrow, the client who owes money, the yearly cap getting close, the regular client who stopped buying. In the full subscription, Rumo ao teto learns the pace of sales, forecasts the year and leaves the actions ready to confirm, like a trusted assistant.' },
+        { titulo: 'An app that talks and learns.', texto: 'As people use it, the app speaks to them, one message at a time and only when it matters: the tax due tomorrow, the client who owes money, the yearly cap getting close, the regular client who stopped buying. In the full subscription, Road to the Cap learns the pace of sales, forecasts the year and leaves the actions ready to confirm, like a trusted assistant.' },
         { titulo: 'It teaches, then does.', texto: 'The 17-chapter MEI guide, written without legalese, is wired to the tools: read about the cap, open the yearly forecast; read about receipts, issue one. People never have to leave the app to find where to do it.' },
-        { titulo: 'A product with a business model.', texto: 'Free and ad-free, with two Google Play subscription plans that add scheduling, inventory, quotes, documents, a professional page, planning and Rumo ao teto.' },
+        { titulo: 'A product with a business model.', texto: 'Free and ad-free, with two Google Play subscription plans that add scheduling, inventory, quotes, documents, a professional page, planning and Road to the Cap.' },
       ],
       provas: [
         { num: '242', rotulo: 'automated tests' },
@@ -57,17 +57,9 @@ export const EN: Conteudo = {
       ],
       papel: 'I conceived, designed and built it from scratch.',
       stack: 'React Native (Expo) · TypeScript · Hono · Neon / PostgreSQL · Better Auth · Vercel',
-      imagem: { src: '/portfolio/cotton.webp', alt: 'MEI Place home on desktop: yearly revenue, cap usage, upcoming dates and shortcuts (sample data)', legenda: 'Home' },
-      galeria: [
-        { src: '/portfolio/cotton/vendas.webp', alt: 'Sales: what is still owed, by how late, and the payment request ready for WhatsApp (sample data)', legenda: 'Sales' },
-        { src: '/portfolio/cotton/dinheiro.webp', alt: 'Money: monthly profit, income, expenses and where the money went (sample data)', legenda: 'Money' },
-        { src: '/portfolio/cotton/meumei.webp', alt: 'My MEI: monthly tax, monthly report, annual return, yearly cap and documents (sample data)', legenda: 'My MEI' },
-        { src: '/portfolio/cotton/guia.webp', alt: 'The MEI guide in 17 chapters and three levels', legenda: 'MEI guide' },
-      ],
-      celularAoVivo: { endereco: 'https://meiplace.com.br/painel?demo', nota: 'the real app, with a sample business (in Portuguese)' },
       links: [
         { rotulo: 'Use the app', href: 'https://meiplace.com.br' },
-        { rotulo: 'GitHub showcase', href: 'https://github.com/guilherme-trent/mei-place' },
+        { rotulo: 'Screens on GitHub', href: 'https://github.com/guilherme-trent/mei-place' },
       ],
       pagina: {
         ideia: [
@@ -79,7 +71,7 @@ export const EN: Conteudo = {
             titulo: 'Why it is different',
             tipo: 'destaques',
             itens: [
-              { titulo: 'An app that talks and learns.', texto: 'It speaks to people as they use it, one message at a time and only when it matters, and each message goes away once the issue is solved. In Rumo ao teto, it learns the rhythm of the business: it combines what was sold, what is already agreed and the pace of recent months, forecasts the year and delivers the summary as notes, with the actions one tap away.' },
+              { titulo: 'An app that talks and learns.', texto: 'It speaks to people as they use it, one message at a time and only when it matters, and each message goes away once the issue is solved. In Road to the Cap, it learns the rhythm of the business: it combines what was sold, what is already agreed and the pace of recent months, forecasts the year and delivers the summary as notes, with the actions one tap away.' },
               { titulo: 'It teaches, then does.', texto: 'What the guide teaches, the app helps do, in the same place: the lesson on the cap leads to the yearly forecast, the one on invoices and receipts leads to a ready receipt, the one on the annual return leads to the numbers already calculated.' },
               { titulo: 'Built for both kinds of MEI.', texto: 'People with their own business, with clients and sales, and people who provide services to one company every month. For them, a fixed contract becomes revenue that lands on its own on the agreed day and counts toward the yearly cap.' },
               { titulo: 'A product with a business model.', texto: 'Free and ad-free. Two Google Play subscription plans add the tools for those who want to grow, and the subscription also works on desktop.' },
@@ -128,21 +120,7 @@ export const EN: Conteudo = {
       ],
       papel: 'I built it on my own initiative, from the database to the UI. It became the program’s official system.',
       stack: 'React · TypeScript · Vite · Supabase / PostgreSQL (RLS) · Vercel · Anthropic API',
-      imagem: { src: '/portfolio/gamifica.webp', alt: 'Gamifica dashboard overview: students, sessions, volume per track and sessions per region (sample data)', legenda: 'Overview' },
-      galeria: [
-        { src: '/portfolio/gamifica/05.webp', alt: 'Photo import: the team picks region, site and class, then photographs the attendance list', legenda: 'Photo import' },
-        { src: '/portfolio/gamifica/04.webp', alt: 'A team submission under review, with approve, change site and reject (sample data)', legenda: 'Review and approval' },
-        { src: '/portfolio/gamifica/02.webp', alt: 'Student list with each student’s 7 tracks (sample data)', legenda: 'Students' },
-        { src: '/portfolio/gamifica/03.webp', alt: 'Student record with attendance per track and personal data hidden (sample data)', legenda: 'Student record' },
-      ],
-      celular: [
-        { src: '/portfolio/gamifica/celular/visao.webp', alt: 'Overview on mobile: students, sessions and the target (sample data)', legenda: 'Overview' },
-        { src: '/portfolio/gamifica/celular/importar.webp', alt: 'Photo import on mobile: region, site and class before photographing the list', legenda: 'Photo import' },
-        { src: '/portfolio/gamifica/celular/revisao-envio.webp', alt: 'A team submission under review on mobile (sample data)', legenda: 'Review' },
-        { src: '/portfolio/gamifica/celular/alunos.webp', alt: 'Student list on mobile, with search, filters and tracks (sample data)', legenda: 'Students' },
-        { src: '/portfolio/gamifica/celular/aluno.webp', alt: 'Student record on mobile, with attendance per track (sample data)', legenda: 'Attendance' },
-      ],
-      links: [{ rotulo: 'GitHub showcase', href: 'https://github.com/guilherme-trent/dashboard-gamifica' }],
+      links: [{ rotulo: 'Screens on GitHub', href: 'https://github.com/guilherme-trent/dashboard-gamifica' }],
       pagina: {
         ideia: [
           'Gamifica brings programming, game development, design and marketing courses to public schools in Brasília, with mobile labs across 7 tracks, in partnership with the Federal District’s Department of Science, Technology and Innovation. Every class becomes a number the program has to prove to the government.',
@@ -199,21 +177,13 @@ export const EN: Conteudo = {
         { num: '1,700+', rotulo: 'Discord members' },
         { num: '14 days', rotulo: 'between tournament editions' },
         { num: '4', rotulo: 'staff panel roles' },
-        { num: '0–100', rotulo: 'tier list score with an open formula' },
+        { num: '1', rotulo: 'own bot serving the whole server' },
       ],
       papel: 'I founded the community at the game’s launch and built the whole platform, from the visual identity to the bot.',
       stack: 'Next.js · TypeScript · Neon / PostgreSQL · Drizzle · Better Auth · Cloudflare R2 · Vercel',
-      imagem: { src: '/portfolio/sunvoid/noticias.webp', alt: 'Official game news gathered in one place, with partner creators in a tab', legenda: 'News' },
-      galeria: [
-        { src: '/portfolio/sunvoid/ofertas.webp', alt: 'Game deals: free games to claim and sales picked by the team', legenda: 'Deals' },
-        { src: '/portfolio/sunvoid/apoie.webp', alt: 'Support page: Pix through Mercado Pago, with Discord roles granted automatically', legenda: 'Support with Pix' },
-        { src: '/portfolio/sunvoid/builds.webp', alt: 'Verified Lighter build: discs, W-engines and main stats', legenda: 'Verified builds' },
-        { src: '/portfolio/sunvoid/selecao.webp', alt: 'SUNVOID agent select in dark mode', legenda: 'Agent select' },
-      ],
-      celularAoVivo: { endereco: 'https://sunvoid.com.br/', nota: 'the live site (in Portuguese)' },
       links: [
         { rotulo: 'Visit the site', href: 'https://sunvoid.com.br' },
-        { rotulo: 'GitHub showcase', href: 'https://github.com/guilherme-trent/sunvoid' },
+        { rotulo: 'Screens on GitHub', href: 'https://github.com/guilherme-trent/sunvoid' },
       ],
       pagina: {
         ideia: [

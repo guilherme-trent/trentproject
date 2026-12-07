@@ -70,13 +70,6 @@ export interface Caso {
   provas: Numero[];
   papel: string;
   stack: string;
-  /** A capa; `galeria` são as telas seguintes do carrossel. */
-  imagem: Imagem;
-  galeria: Imagem[];
-  /** Telas do celular (390×844 em 2x) para o botão "Ver no celular". */
-  celular?: Imagem[];
-  /** O app de verdade dentro do aparelho (iframe), no lugar das telas. */
-  celularAoVivo?: { endereco: string; nota: string };
   links: Link[];
   /**
    * A página do projeto: a ideia contada com mais calma e, se houver, blocos próprios (o que o torna

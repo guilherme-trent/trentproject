@@ -38,10 +38,16 @@ export function Animacoes() {
     limpar.push(textosCifrados(calmo));
     limpar.push(sigilo(calmo));
 
+    // a classe no <html> só muda quando o estado muda (mexer nela a cada quadro da rolagem custava no celular)
     let quadro = 0;
+    let rolou: boolean | null = null;
     const aoRolar = () => {
-      cancelAnimationFrame(quadro);
-      quadro = requestAnimationFrame(() => raiz.classList.toggle('rolou', scrollY > 24));
+      if (quadro) return;
+      quadro = requestAnimationFrame(() => {
+        quadro = 0;
+        const agora = scrollY > 24;
+        if (agora !== rolou) { rolou = agora; raiz.classList.toggle('rolou', agora); }
+      });
     };
     aoRolar();
     addEventListener('scroll', aoRolar, { passive: true });

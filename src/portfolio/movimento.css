@@ -1,0 +1,120 @@
+/*
+ * O MOVIMENTO DO SITE: as peças de cada animação do Movimento.tsx.
+ * Tudo dentro de .inicio, como o resto do portfólio; as classes mv-<id> no <html> (antes-da-pintura.ts) ligam cada uma.
+ */
+
+/* ── A. Títulos lidos ── */
+.inicio {
+  .cabecalho-secao { position: relative; }
+  .mv-feixe {
+    position: absolute; z-index: 1; top: -14px; bottom: -14px; left: 0; width: 2px; pointer-events: none;
+    background: var(--verde); box-shadow: 0 0 10px var(--verde), 0 0 26px rgba(31, 163, 92, 0.45);
+  }
+  /* o rastro de luz atrás do feixe */
+  .mv-feixe::before { content: ''; position: absolute; top: 0; bottom: 0; right: 2px; width: 110px; background: linear-gradient(to right, transparent, rgba(31, 163, 92, 0.14)); }
+  .mv-trilha { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--verde); transform-origin: left; pointer-events: none; }
+  .estado.mv-bip .led { animation-duration: 0.3s; }
+}
+
+/* ── D. Progresso: a régua na aba ── */
+.inicio {
+  .aba > span { position: relative; z-index: 1; }
+  .mv-regua { position: absolute; inset: 32px 0 16px; }
+  /* os traços: um a cada 8 px, na borda de fora */
+  .mv-regua::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 6px; background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.22) 0 1px, transparent 1px 8px); }
+  .mv-regua-trilha { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; background: var(--verde); transform-origin: top; transform: scaleY(0); }
+  .mv-regua-marca { position: absolute; left: 0; width: 40px; height: 22px; margin-top: -11px; cursor: pointer; }
+  .mv-regua-marca::before { content: ''; position: absolute; left: 0; top: 10px; width: 14px; height: 2px; background: rgba(255, 255, 255, 0.4); transition: background-color 0.3s, width 0.3s var(--curva); }
+  .mv-regua-marca.acesa::before { width: 18px; background: var(--verde); }
+  .mv-regua-ponteiro { position: absolute; top: 0; left: 0; right: 0; height: 2px; margin-top: -1px; background: var(--verde); box-shadow: 0 0 8px var(--verde); }
+  .mv-placa {
+    position: fixed; z-index: 31; top: 0; right: 40px; pointer-events: none;
+    padding: 7px 18px 6px 12px; background: var(--tinta); color: #fff; letter-spacing: 0.16em;
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%);
+    opacity: 0; transition: opacity 0.25s;
+  }
+  .mv-placa.visivel { opacity: 1; }
+}
+@media (max-width: 680px) { .inicio .mv-placa { display: none; } }
+
+/* ── Confirmação da leitura no celular (onde o estado do cabeçalho não cabe) ── */
+.inicio {
+  .cabecalho-linha { position: relative; }
+  .mv-lido {
+    position: absolute; left: var(--margem); top: 50%; display: flex; align-items: center; gap: 10px;
+    padding: 6px 10px 6px 0; background: #fff; color: var(--verde-texto); white-space: nowrap;
+    opacity: 0; transform: translateY(-50%) translateY(6px); pointer-events: none;
+    transition: opacity 0.22s, transform 0.22s var(--curva);
+  }
+  .mv-lido .led { animation-duration: 0.3s; }
+  .cabecalho-linha.mv-avisando .mv-lido { opacity: 1; transform: translateY(-50%); }
+  .cabecalho-linha .marca { transition: opacity 0.22s; }
+  .cabecalho-linha.mv-avisando .marca { opacity: 0; }
+}
+
+/* ── Progresso no celular: a barra fina na base do cabeçalho ── */
+.inicio {
+  .mv-barra { display: none; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; pointer-events: none; }
+  .mv-barra-cheia { position: absolute; inset: 0; background: var(--verde); transform-origin: left; transform: scaleX(0); }
+  .mv-barra-tique { position: absolute; top: -3px; width: 2px; height: 8px; margin-left: -1px; background: var(--fio-forte); transition: background-color 0.3s; }
+  .mv-barra-tique.acesa { background: var(--verde); }
+}
+@media (max-width: 680px) { .inicio .mv-barra { display: block; } }
+
+/* ── Partículas: o bloco de verdade só existe acima da linha de leitura ── */
+@media (prefers-reduced-motion: no-preference) {
+  html.mv-particulas.com-js:not(.mv-topo-feito) .inicio [data-particulas]:not(.mv-feito) {
+    /* a altura da máscara é a linha de leitura (o JS muda só o mask-size, que não é herdado: o quadro não
+       recalcula o estilo de tudo que está dentro do bloco) */
+    -webkit-mask: linear-gradient(#000, #000) top left / 100% 0px no-repeat;
+    mask: linear-gradient(#000, #000) top left / 100% 0px no-repeat;
+  }
+  /* quem as partículas constroem não entra também deslizando: seria a mesma ideia duas vezes (e a amostra
+     pegaria o bloco fora do lugar) */
+  html.mv-particulas.com-js:not(.mv-topo-feito) .inicio [data-particulas][data-revelar] { opacity: 1; transform: none; transition: none; }
+  /* o que balança espera parado enquanto é construído: a pintura das partículas e o card de verdade coincidem
+     na troca (senão, um fantasma do texto) */
+  html.mv-particulas.com-js:not(.mv-topo-feito) .inicio [data-particulas]:not(.mv-feito) * { animation-play-state: paused; }
+  /* a peça pendurada desde o começo: o fundo já está lá; o conteúdo espera ser escrito pelas partículas */
+  html.mv-particulas.com-js:not(.mv-topo-feito) .inicio [data-pendurada]:not(.mv-feito) { -webkit-mask: none; mask: none; }
+  /* o bloco que a contém ainda não existe, mas ela (e o cordão) já: em vez da máscara, o bloco some e só elas ficam */
+  html.mv-particulas.com-js:not(.mv-topo-feito) .inicio [data-particulas]:not(.mv-feito):has([data-pendurada]) { -webkit-mask: none; mask: none; }
+  html.mv-particulas.com-js:not(.mv-topo-feito) .inicio [data-particulas]:not(.mv-feito):not(.mv-pintando):has([data-pendurada]) { visibility: hidden; }
+  html.mv-particulas.com-js:not(.mv-topo-feito) .inicio [data-particulas]:not(.mv-feito):has([data-pendurada]) :is(.mini-cordao, [data-pendurada]) { visibility: visible; }
+  html.mv-particulas.com-js:not(.mv-topo-feito) .inicio [data-pendurada]:not(.mv-feito):not(.mv-pintando) .chanfro > * { visibility: hidden; }
+  /* a peça escrita (a etiqueta) também espera parada: ela mesma é o que balança */
+  html.mv-particulas.com-js:not(.mv-topo-feito) .inicio [data-particulas="escrita"]:not(.mv-feito) { animation-play-state: paused; }
+  /* as sombras não são feitas de partículas: enquanto o card é construído elas não existem, e chegam devagar
+     depois que ele fica pronto (antes, apareciam de uma vez na troca) */
+  html.mv-particulas.com-js:not(.mv-topo-feito) .inicio [data-particulas]:not(.mv-feito) .folha { box-shadow: inset 0 0 0 1px var(--fio-forte), 0 18px 30px rgba(12, 12, 14, 0); }
+  html.mv-particulas.com-js:not(.mv-topo-feito) .inicio [data-particulas]:not(.mv-feito) .mini-sombra { filter: drop-shadow(0 14px 22px rgba(12, 12, 14, 0)); }
+  html.mv-particulas.com-js:not(.mv-topo-feito) .inicio [data-particulas] .folha { transition: box-shadow 0.9s ease-out 0.15s; }
+  html.mv-particulas.com-js:not(.mv-topo-feito) .inicio [data-particulas] .mini-sombra { transition: filter 0.9s ease-out 0.15s; }
+}
+.inicio .mv-particulas-tela { position: fixed; inset: 0; z-index: 12; width: 100vw; height: 100vh; pointer-events: none; display: none; }
+.inicio .mv-particulas-tela.ativa { display: block; }
+/* na região do topo: a tela de desenho é do tamanho do quadro e rola com ele (sem depender do scrollY) */
+.inicio .mv-particulas-tela.mv-na-regiao { position: absolute; inset: auto; }
+/* o indicador "Segure para construir": um botão transparente sobre o card e, no espaço livre, o anel e a legenda */
+.inicio .mv-montar { position: absolute; z-index: 13; display: grid; place-items: center; padding: 0; border: 0; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: opacity 0.3s; }
+.inicio .mv-montar:focus-visible { outline: none; }
+.inicio .mv-montar.saindo { opacity: 0; pointer-events: none; }
+/* segurar (passeio): o dedo parado constrói; arrastar na vertical ainda rola a página; nada de menu nem seleção */
+.inicio .mv-montar[data-segurar] { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.inicio .mv-segure { display: inline-flex; flex-direction: column; align-items: center; gap: 12px; }
+/* ao lado da etiqueta (PC): o centro do anel no ponto livre; a legenda logo abaixo */
+.inicio .mv-segure.ao-lado { position: absolute; transform: translate(-50%, -22px); }
+.inicio .mv-anel { --p: 0; position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+/* o anel: o fio cinza que o verde vai enchendo (conic-gradient recortado num aro de 1,5 px) */
+.inicio .mv-anel::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(var(--verde) calc(var(--p) * 1turn), var(--suave) 0); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1px)); mask: radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1px)); }
+/* o convite: um aro verde que se abre e some, devagar */
+.inicio .mv-anel::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 1px solid var(--verde); opacity: 0; animation: mv-anel-chama 2.6s var(--curva) 0.6s infinite; }
+.inicio .mv-anel .led { width: 8px; height: 8px; }
+.inicio .mv-segure .mv-montar-texto { color: var(--suave); font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; white-space: nowrap; transition: color 0.2s; }
+.inicio .mv-montar:hover .mv-montar-texto, .inicio .mv-montar.segurando .mv-montar-texto { color: var(--verde-texto); }
+.inicio .mv-montar[data-segurar]:hover .led, .inicio .mv-montar[data-segurar]:focus-visible .led { background: var(--verde); box-shadow: 0 0 8px var(--verde); }
+.inicio .mv-montar.segurando .mv-anel::after { animation: none; }
+.inicio .mv-montar.so-anel .mv-montar-texto { opacity: 0; transition: opacity 0.3s; }
+.inicio .mv-montar.segurando .mv-anel .led { animation: none; box-shadow: 0 0 12px var(--verde); }
+.inicio .mv-montar[data-segurar]:focus-visible .mv-anel { outline: 2px solid var(--tinta); outline-offset: 4px; }
+@keyframes mv-anel-chama { 0% { transform: scale(1); opacity: 0.7; } 100% { transform: scale(2); opacity: 0; } }
