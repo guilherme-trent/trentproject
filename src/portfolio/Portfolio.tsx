@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { Animacoes } from './Animacoes';
+import { Email } from './Email';
 import { Movimento } from './Movimento';
 import { ControlePainel } from './ControlePainel';
 import { PalcoCamadas } from './camadas/PalcoCamadas';
@@ -427,7 +428,7 @@ function Contato({ c }: { c: Conteudo }) {
             <p className="num mono" data-cifra>{`// 06 · ${c.contato.titulo}`}</p>
             <h2 id="titulo-contato" className="condensada">{PESSOA.nome}</h2>
             <p className="contato-cargo mono">{c.topo.cargo}</p>
-            <a className="email" href={`mailto:${PESSOA.email}`}>{PESSOA.email} <span aria-hidden="true">→</span></a>
+            <Email {...PESSOA.email} />
           </div>
           <div className="links mono">
             <a href={PESSOA.linkedin} target="_blank" rel="noreferrer">LinkedIn ↗</a>

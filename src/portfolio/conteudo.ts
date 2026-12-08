@@ -15,7 +15,8 @@ export const rotaCaso = (idioma: Idioma, id: string) => (idioma === 'pt' ? `/pro
 
 export const PESSOA = {
   nome: 'Guilherme Trent',
-  email: 'trent.guilherme@gmail.com',
+  /** Em pedaços de propósito: o endereço inteiro não aparece no HTML (ver Email.tsx). */
+  email: { usuario: 'trent.guilherme', dominio: 'gmail.com' },
   linkedin: 'https://www.linkedin.com/in/guilhermetrent/',
   github: 'https://github.com/guilherme-trent',
 };
